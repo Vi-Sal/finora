@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 308 96" role="img" aria-labelledby="title">
+  <title id="title">Finora</title>
+  <defs>
+    <linearGradient id="ice" x1=".09" y1=".04" x2=".88" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#7de8f4"/><stop offset=".34" stop-color="#38bdf8"/><stop offset=".72" stop-color="#1679f9"/><stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="glint" x1="0" y1="0" x2=".92" y2=".8" gradientUnits="objectBoundingBox">
+      <stop stop-color="white" stop-opacity=".82"/><stop offset=".37" stop-color="white" stop-opacity=".22"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".45" y1=".2" x2="1" y2=".95" gradientUnits="objectBoundingBox">
+      <stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#8bddff" stop-opacity=".48"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="1" y="1" width="94" height="94" rx="26"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="96" height="96" fill="url(#ice)"/>
+    <path d="M5 63V31Q5 6 31 6h54C58 11 22 30 5 63Z" fill="url(#glint)"/>
+    <path d="M6 95c25-5 42-10 57-21 10-8 23-15 33-18v40Z" fill="url(#edge)"/>
+    <path d="m19 68 18-19 11 11 30-33m-15 0h15v14" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect x="1.5" y="1.5" width="93" height="93" rx="25.5" fill="none" stroke="#ccefff" stroke-opacity=".42"/>
+  <text x="111" y="67" fill="#f0f9ff" font-family="system-ui, -apple-system, sans-serif" font-size="58" font-weight="750" letter-spacing="-3.2">Finora.</text>
+</svg>

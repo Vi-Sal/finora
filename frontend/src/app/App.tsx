@@ -1,0 +1,325 @@
+import { GlassSidebar, GlassNavbar } from "../components/glass/Controls";
+import { lazy, useState, useEffect, Suspense } from "react";
+import {
+  Routes,
+  Route,
+  Navigate,
+  NavLink,
+  Link,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  House,
+  ArrowLeftRight,
+  Wallet,
+  ChartPie,
+  Target,
+  Repeat2,
+  CalendarDays,
+  ChartNoAxesColumnIncreasing,
+  Settings,
+  Bell,
+  Plus,
+  PanelLeftClose,
+  Eye,
+  EyeOff,
+  Menu,
+  Sun,
+  Moon,
+  ChevronDown,
+} from "lucide-react";
+import { useData, useSave, ApiError } from "../services/api";
+import { Workspace } from "./context";
+import { useUI } from "../stores/ui";
+import { Brand, Busy, ErrorBox, Empty } from "../components/glass/System";
+import { GlassModal } from "../components/ui/dialog";
+import type { Datum, Profile, Preferences } from "../types";
+import Login from "../features/auth/Login";
+const QuickAdd = lazy(() =>
+  import("../components/forms/QuickAdd").then((m) => ({ default: m.QuickAdd })),
+);
+const Dashboard = lazy(() => import("../features/dashboard/Overview")),
+  Demo = lazy(() =>
+    import("../features/dashboard/Overview").then((x) => ({ default: x.Demo })),
+  ),
+  Onboarding = lazy(() => import("../features/onboarding/Onboarding")),
+  Transactions = lazy(() => import("../features/transactions/Transactions")),
+  Wallets = lazy(() => import("../features/wallets/Wallets")),
+  Budgets = lazy(() => import("../features/budgets/Budgets")),
+  Savings = lazy(() => import("../features/savings/Savings")),
+  Recurring = lazy(() => import("../features/recurring/Recurring")),
+  Calendar = lazy(() => import("../features/calendar/Calendar")),
+  Analytics = lazy(() => import("../features/analytics/Analytics")),
+  SettingsView = lazy(() => import("../features/settings/Settings"));
+const links = [
+  ["Dashboard", "/dashboard", House],
+  ["Transactions", "/transactions", ArrowLeftRight],
+  ["Wallets", "/wallets", Wallet],
+  ["Budgets", "/budgets", ChartPie],
+  ["Savings", "/savings", Target],
+  ["Recurring", "/recurring", Repeat2],
+  ["Calendar", "/calendar", CalendarDays],
+  ["Analytics", "/analytics", ChartNoAxesColumnIncreasing],
+  ["Settings", "/settings", Settings],
+] as const;
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/demo" element={<Demo />} />
+      <Route path="*" element={<Session />} />
+    </Routes>
+  );
+}
+function Session() {
+  const me = useData<Profile>("/auth/me"),
+    prefs = useData<Preferences>("/preferences", !!me.data),
+    client = useQueryClient(),
+    go = useNavigate();
+  useEffect(() => {
+    const expired = () => {
+      client.clear();
+      go("/?auth=expired", { replace: true });
+    };
+    window.addEventListener("finora-expired", expired);
+    return () => window.removeEventListener("finora-expired", expired);
+  }, [client, go]);
+  useEffect(() => {
+    if (prefs.data) {
+      useUI.getState().setTheme(prefs.data.theme);
+      useUI.getState().setPrivacy(prefs.data.privacy);
+      document.documentElement.dataset.reduce = String(
+        prefs.data.reduced_motion,
+      );
+    }
+  }, [prefs.data?.theme, prefs.data?.privacy, prefs.data?.reduced_motion]);
+  if (me.isLoading) return <Busy />;
+  if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
+  if (me.error || prefs.error)
+    return (
+      <div className="session-error">
+        <Brand />
+        <ErrorBox
+          error={me.error || prefs.error}
+          retry={() => {
+            me.refetch();
+            if (me.data) prefs.refetch();
+          }}
+        />
+        <Link to="/demo">Explore the demo</Link>
+      </div>
+    );
+  if (!me.data || !prefs.data) return <Busy />;
+  if (!prefs.data.onboarded) return <Onboarding user={me.data} />;
+  return <Shell user={me.data} prefs={prefs.data} />;
+}
+function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
+  const { pathname } = useLocation(),
+    go = useNavigate(),
+    save = useSave(),
+    { privacy, setPrivacy, theme, setTheme } = useUI();
+  const [collapse, setCollapse] = useState(false),
+    [more, setMore] = useState(false),
+    [panel, setPanel] = useState(""),
+    [entry, setEntry] = useState<{ initial?: Datum; date?: string } | null>(
+      null,
+    ),
+    notices = useData<Datum[]>("/notifications");
+  const add = (initial?: Datum, date?: string) => setEntry({ initial, date }),
+    nav = links.map(([name, path, I]) => (
+      <NavLink
+        aria-label={name}
+        title={name}
+        key={path}
+        to={path}
+        onClick={() => setMore(false)}
+      >
+        <I size={19} />
+        <span>{name}</span>
+      </NavLink>
+    ));
+  const privacyToggle = () => {
+    setPrivacy(!privacy);
+    save.mutate({
+      path: "/preferences",
+      method: "PATCH",
+      body: { privacy: !privacy },
+    });
+  };
+  const changeTheme = () => {
+    const t =
+      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    setTheme(t);
+    save.mutate({ path: "/preferences", method: "PATCH", body: { theme: t } });
+  };
+  return (
+    <Workspace.Provider value={{ user, prefs, add }}>
+      <div
+        className={
+          "workspace " +
+          (collapse ? "collapsed " : "") +
+          (prefs.dashboard_layout === "compact" ? "compact" : "")
+        }
+      >
+        <GlassSidebar>
+          <Link to="/dashboard">
+            <Brand />
+          </Link>
+          <nav>{nav}</nav>
+          <Link className="profile-button" to="/settings">
+            <span className="avatar">{user.full_name[0]}</span>
+            <span>
+              <strong>{user.full_name}</strong>
+              <small>Personal account</small>
+            </span>
+            <ChevronDown size={14} />
+          </Link>
+        </GlassSidebar>
+        <main className="main-pane">
+          <GlassNavbar>
+            <button
+              className="icon collapse"
+              title="Toggle sidebar"
+              onClick={() => setCollapse(!collapse)}
+            >
+              <PanelLeftClose size={19} />
+            </button>
+            <span className="crumb">
+              Workspace <span>/</span>{" "}
+              {links.find((l) => l[1] === pathname)?.[0] || "Dashboard"}
+            </span>
+            <Link to="/dashboard" className="mobile-brand">
+              <Brand />
+            </Link>
+            <div className="top-actions">
+              <button
+                className="icon"
+                aria-label="Toggle privacy"
+                onClick={privacyToggle}
+              >
+                {privacy ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+              <button
+                className="icon"
+                aria-label="Toggle theme"
+                onClick={changeTheme}
+              >
+                {theme === "dark" ? <Moon size={17} /> : <Sun size={17} />}
+              </button>
+              <button
+                className="icon notification-button"
+                aria-label="Notifications"
+                onClick={() => setPanel("notifications")}
+              >
+                <Bell size={17} />
+                {notices.data?.some((n) => !n.is_read) && <i />}
+              </button>
+              <button className="primary top-add" onClick={() => add()}>
+                <Plus size={16} />
+                Quick add
+              </button>
+            </div>
+          </GlassNavbar>
+          <section className="page-content">
+            <Suspense fallback={<Busy />}>
+              <Routes>
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/transactions" element={<Transactions />} />
+                <Route path="/wallets" element={<Wallets />} />
+                <Route path="/budgets" element={<Budgets />} />
+                <Route path="/savings" element={<Savings />} />
+                <Route path="/recurring" element={<Recurring />} />
+                <Route path="/calendar" element={<Calendar />} />
+                <Route path="/analytics" element={<Analytics />} />
+                <Route path="/settings" element={<SettingsView />} />
+                <Route
+                  path="*"
+                  element={<Navigate to="/dashboard" replace />}
+                />
+              </Routes>
+            </Suspense>
+          </section>
+        </main>
+        <nav className="bottom-nav">
+          <NavLink to="/dashboard">
+            <House />
+            Home
+          </NavLink>
+          <NavLink to="/transactions">
+            <ArrowLeftRight />
+            Activity
+          </NavLink>
+          <button
+            className="mobile-add"
+            aria-label="Quick add transaction"
+            onClick={() => add()}
+          >
+            <Plus />
+          </button>
+          <NavLink to="/savings">
+            <Target />
+            Savings
+          </NavLink>
+          <button onClick={() => setMore(!more)}>
+            <Menu />
+            More
+          </button>
+        </nav>
+      </div>
+      {more && (
+        <GlassModal title="Navigation" onClose={() => setMore(false)}>
+          <nav className="mobile-menu">{nav}</nav>
+        </GlassModal>
+      )}
+      {entry && (
+        <Suspense fallback={<Busy />}>
+          <QuickAdd {...entry} onClose={() => setEntry(null)} />
+        </Suspense>
+      )}
+      {panel === "notifications" && (
+        <GlassModal title="Notifications" onClose={() => setPanel("")}>
+          {notices.isLoading ? (
+            <Busy />
+          ) : notices.error ? (
+            <ErrorBox error={notices.error} />
+          ) : notices.data?.length ? (
+            <>
+              <button
+                className="text-button"
+                onClick={() => save.mutate({ path: "/notifications/read-all" })}
+              >
+                Mark all as read
+              </button>
+              {notices.data.map((n) => (
+                <button
+                  className="notice"
+                  key={String(n.id)}
+                  onClick={() => {
+                    save.mutate({
+                      path: "/notifications/" + n.id + "/read",
+                      method: "PATCH",
+                    });
+                    setPanel("");
+                    go(String(n.path));
+                  }}
+                >
+                  <strong>
+                    {n.is_read ? "" : "● "}
+                    {n.title}
+                  </strong>
+                  <span>{n.body}</span>
+                  <small>
+                    {new Date(String(n.created_at)).toLocaleDateString()}
+                  </small>
+                </button>
+              ))}
+            </>
+          ) : (
+            <Empty title="You’re all caught up" />
+          )}
+        </GlassModal>
+      )}
+    </Workspace.Provider>
+  );
+}

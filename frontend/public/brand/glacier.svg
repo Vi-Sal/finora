@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#eaf8ff"/><stop offset=".45" stop-color="#c9e9fd"/><stop offset="1" stop-color="#86c4f4"/></linearGradient>
+    <linearGradient id="fold" x1=".1" y1=".2" x2=".9" y2=".7" gradientUnits="objectBoundingBox"><stop stop-color="#e6f5ff" stop-opacity=".15"/><stop offset=".58" stop-color="#f8fdff" stop-opacity=".84"/><stop offset=".84" stop-color="#cee9ff"/><stop offset="1" stop-color="#87bdeb"/></linearGradient>
+    <linearGradient id="face" x1=".22" y1=".2" x2=".81" y2=".62" gradientUnits="objectBoundingBox"><stop stop-color="#fcffff"/><stop offset=".44" stop-color="#e4f5ff"/><stop offset=".75" stop-color="#a2ccef"/><stop offset="1" stop-color="#7bb8ed"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="1" x2=".8" y2=".2" gradientUnits="objectBoundingBox"><stop stop-color="#edfaff" stop-opacity=".15"/><stop offset=".57" stop-color="#fff"/><stop offset="1" stop-color="#dbf4ff" stop-opacity=".35"/></linearGradient>
+    <radialGradient id="haze"><stop stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <path d="M-180 875C80 661 172 525 318 272 389 149 555 56 745-90h386C862 128 619 299 461 502 293 719 157 806-180 956Z" fill="url(#fold)" opacity=".53"/>
+  <path d="M83 1060c275-111 477-227 672-412C976 438 1075 137 1402-94h267v293c-254 78-435 217-674 414C731 827 435 962 83 1060Z" fill="url(#fold)"/>
+  <path d="M-133 1112C154 984 374 898 611 819c200-67 378-190 511-325C1313 299 1449 176 1646 71v979Z" fill="url(#face)" opacity=".82"/>
+  <path d="M-133 1112C154 984 374 898 611 819c200-67 378-190 511-325C1313 299 1449 176 1646 71" fill="none" stroke="url(#rim)" stroke-width="4"/>
+  <path d="M416 1048c236-81 346-148 504-261 176-126 413-219 712-247v489Z" fill="url(#fold)"/>
+  <path d="M436 1043c178-68 318-138 486-258 185-132 440-226 697-244" fill="none" stroke="url(#rim)" stroke-width="2"/>
+  <ellipse cx="590" cy="385" rx="639" ry="482" fill="url(#haze)"/>
+</svg>

@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+**/node_modules
+**/.gradle
+**/build
+**/dist
+**/test-results
+**/playwright-report
+docs
+.idea
+*.log

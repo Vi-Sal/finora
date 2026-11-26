@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.gradle/
+build/
+node_modules/
+dist/
+test-results/
+playwright-report/
+.idea/
+.DS_Store
+*.log
