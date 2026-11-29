@@ -566,33 +566,38 @@ class TelegramIT {
   }
 
   @Test
-  void telegramIdentityMismatchesAreRefused() throws Exception {
-    tgName = "Mean_" + updates.incrementAndGet();
-    // Telegram username differs from the Finora username.
-    String token = init("Dara Sok", "other_" + updates.incrementAndGet());
+  void finoraUsernameIsFreeChoiceButTelegramIdentityIsChecked() throws Exception {
+    // Any Finora username works, even when it differs from the Telegram username.
+    tgName = "tg_" + updates.incrementAndGet();
+    String chosen = "my_finora_" + updates.incrementAndGet();
+    String token = init("Dara Sok", chosen);
     text("/start reg_" + token);
-    assertTrue(lastText().contains("doesn't match"), lastText());
-    assertEquals("USERNAME_MISMATCH", body(call("GET", "/api/v1/auth/register/status", null, reg)).get("problem").asText());
-    // No Telegram username at all.
-    String expected = tgName;
+    assertTrue(lastText().contains("Connect Telegram to Finora") && lastText().contains("@" + chosen), lastText());
+    press("ra:y:" + db.row("select code from auth_registrations where normalized_username=:n", "n", chosen).get("code"));
+    assertEquals("OTP_PENDING", regStatus());
+    assertEquals(tgName, body(call("GET", "/api/v1/auth/register/status", null, reg)).get("telegram_username").asText());
+    call("POST", "/api/v1/auth/register/cancel", null, reg).andExpect(status().isOk());
+
+    // A Telegram account without a username can register too.
+    tg = tg + 100;
     tgName = null;
-    var r = call("POST", "/api/v1/auth/register/regenerate-link", null, reg).andExpect(status().isOk());
-    String token2 = body(r).get("deep_link").asText().split("start=reg_")[1];
-    text("/start reg_" + token2);
-    assertTrue(lastText().contains("no username"), lastText());
+    String chosen2 = "no_tg_name_" + updates.incrementAndGet();
+    text("/start reg_" + init("Dara Sok", chosen2));
+    press("ra:y:" + db.row("select code from auth_registrations where normalized_username=:n", "n", chosen2).get("code"));
+    assertEquals("OTP_PENDING", regStatus());
+    call("POST", "/api/v1/auth/register/cancel", null, reg).andExpect(status().isOk());
+
     // Group chats can never register.
-    tgName = expected;
-    String token3 = init("Dara Sok", expected);
+    tgName = "grp_" + updates.incrementAndGet();
+    String token3 = init("Dara Sok", "group_user_" + updates.incrementAndGet());
     text("/start reg_" + token3, "group");
     assertTrue(lastText().contains("private chat"), lastText());
-    assertEquals("TELEGRAM_PENDING", regStatus());
     assertFalse(body(call("GET", "/api/v1/auth/register/status", null, reg)).get("awaiting_confirmation").asBoolean());
     // A Telegram account that already belongs to a Finora account cannot create another.
     link();
     text("/start reg_" + token3);
     assertTrue(lastText().contains("already connected"), lastText());
     assertEquals("TELEGRAM_ALREADY_REGISTERED", body(call("GET", "/api/v1/auth/register/status", null, reg)).get("problem").asText());
-    // Cancel ends it.
     call("POST", "/api/v1/auth/register/cancel", null, reg).andExpect(status().isOk());
     call("GET", "/api/v1/auth/register/status", null, reg).andExpect(status().isGone());
   }

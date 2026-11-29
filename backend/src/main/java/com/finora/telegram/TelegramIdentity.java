@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.finora.common.Db;
 import com.finora.security.AuthPolicy;
 import com.finora.security.Otp;
-import com.finora.security.Usernames;
 import com.google.i18n.phonenumbers.NumberParseException;
 import com.google.i18n.phonenumbers.PhoneNumberUtil;
 import java.time.ZoneId;
@@ -113,17 +112,9 @@ public class TelegramIdentity {
       out.message(null, chat, text.t(lang, "auth.link.invalid"), null);
       return;
     }
+    // The Finora username is the user's own choice; identity is the numeric Telegram user id.
+    // A Telegram username is optional and stored for display only.
     String tgUsername = from.path("username").asText("");
-    if (tgUsername.isBlank()) {
-      problem(id, "TELEGRAM_USERNAME_MISSING");
-      out.message(null, chat, text.t(lang, "auth.username.missing"), null);
-      return;
-    }
-    if (!Usernames.normalize(tgUsername).equals(r.get("normalized_username"))) {
-      problem(id, "USERNAME_MISMATCH");
-      out.message(null, chat, text.t(lang, "auth.username.mismatch", tgUsername, r.get("username")), null);
-      return;
-    }
     var linked = db.rows("select user_id from telegram_accounts where telegram_user_id=:t and status<>'DISCONNECTED'", "t", tgUser);
     boolean sameUser = !linked.isEmpty() && Objects.equals(linked.getFirst().get("user_id"), r.get("user_id"));
     if (!linked.isEmpty() && !sameUser) {
@@ -138,7 +129,7 @@ public class TelegramIdentity {
           telegram_username=:un,telegram_first_name=:fn,telegram_last_name=:ln,telegram_language_code=:lc,
           updated_at=now(),version=version+1 where id=:id
         """,
-        "t", tgUser, "c", chat, "un", trim(tgUsername, 64), "fn", trim(from.path("first_name").asText(null), 128),
+        "t", tgUser, "c", chat, "un", tgUsername.isBlank() ? null : trim(tgUsername, 64), "fn", trim(from.path("first_name").asText(null), 128),
         "ln", trim(from.path("last_name").asText(null), 128), "lc", trim(from.path("language_code").asText(null), 16), "id", id);
     String key = "MIGRATION".equals(r.get("kind")) ? "auth.mig.confirm" : "auth.reg.confirm";
     var kb = TelegramApi.keyboard(

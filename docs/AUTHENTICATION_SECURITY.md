@@ -30,7 +30,7 @@ Codes have these properties:
 - **Source of identity:** it comes only from the verified bot update, meaning the numeric user ID and the private chat ID. The browser never submits Telegram data.
 - **Who can act:** group chats and channels are refused. The admin channel is ignored. Only the Telegram account that opened the link, in its own chat, can press Confirm.
 - **Durable webhook processing:** the inbox's idempotency means a retried webhook can't double-process anything.
-- **Usernames:** the Telegram username must equal the Finora username at registration, but it isn't stored as an identity key. Changing it later doesn't change the Finora login.
+- **Usernames:** the Finora username is the user's free choice and is independent of Telegram. The Telegram username is optional, stored for display only, and never used as an identity key. Changing it later doesn't change the Finora login.
 - **Phone numbers:**
   - Only the sender's own contact is accepted (`contact.user_id == from.id`).
   - Numbers are normalised to E.164 with libphonenumber, with KH as the default region.

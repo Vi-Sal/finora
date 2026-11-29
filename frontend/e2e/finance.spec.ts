@@ -272,10 +272,11 @@ test("register through Telegram, verify the code, set a password and onboard", a
   expect(link).toMatch(/^https:\/\/t\.me\/FinoraPeronalFinanceBot\?start=reg_[A-Za-z0-9_-]{43}$/);
   await page.screenshot({ path: resolve("../docs/register-telegram.png") });
   // The fixture plays the Telegram user: open the link as @name and press "Yes, connect".
-  const params = new URLSearchParams({ link, username: name });
+  // The Telegram username may differ from the Finora username the user chose.
+  const params = new URLSearchParams({ link, username: "tg_" + name });
   expect((await page.request.get(`/__fixture/telegram/connect?${params}`)).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
-  await expect(page.getByText(`Telegram connected as @${name}`)).toBeVisible();
+  await expect(page.getByText(`@tg_${name}`)).toBeVisible();
   const verify = page.getByRole("button", { name: "Verify", exact: true });
   await expect(verify).toBeDisabled();
   const { code } = await (await page.request.get("/__fixture/telegram/code")).json();

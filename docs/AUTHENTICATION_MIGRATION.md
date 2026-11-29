@@ -13,7 +13,7 @@ No account uses Google, so Google sign-in was removed outright. The one existing
 1. `V9__native_telegram_auth.sql` sets `auth_migration_required = true` for every active account that existed at deploy time. Nothing is deleted.
 2. The user signs in with their current username (or old username) and password. `/auth/me` returns `migration_required: true`, and `PasswordChangeGate` blocks every financial API with 403.
 3. The web app shows **Upgrade your account**:
-   - The user chooses a native username, which must match their Telegram username.
+   - The user chooses any available native username (it doesn't need to match Telegram).
    - They open the `mig_` deep link and confirm in the bot, which checks that the Telegram account isn't linked to another Finora account.
    - They enter the six-digit code (purpose `ACCOUNT_MIGRATION`) and set a new password of 15 or more characters.
 4. Completion updates the **same `users` row**:

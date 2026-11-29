@@ -4,8 +4,6 @@
 
 1. **Start:** `/start reg_…` (from **Open Telegram** or the QR code) shows **🔐 Connect Telegram to Finora**, with their name and username and the buttons **✅ Yes, connect** and **✖️ Cancel**.
 2. **Problems are explained in the chat and on the web page:**
-   - **The Telegram username doesn't match the Finora username:** change one of them and connect again.
-   - **No Telegram username:** set one under Settings → Username.
    - **This Telegram account already belongs to Finora:** sign in, or use Forgot password.
    - **Link expired or already used:** create a new link on the web page.
 3. **After Yes:**

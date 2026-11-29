@@ -32,10 +32,6 @@ type Status = {
 };
 
 const PROBLEMS: Record<string, string> = {
-  USERNAME_MISMATCH:
-    "Your Telegram username doesn't match the username you entered. Go back, use your Telegram username and connect again.",
-  TELEGRAM_USERNAME_MISSING:
-    "Your Telegram account has no username yet. In Telegram open Settings → Username, choose one, then use it here.",
   TELEGRAM_ALREADY_REGISTERED:
     "This Telegram account already belongs to a Finora account. Sign in instead, or use Forgot password.",
   OTP_DELIVERY_FAILED:
@@ -269,7 +265,7 @@ export default function Register({
                       ? availability.message || "That username is taken."
                       : availability.result === "error"
                         ? "Couldn't check the username. Try again."
-                        : "Use your Telegram username (Settings → Username in Telegram)."}
+                        : "Choose any username — you'll use it to sign in to Finora."}
             </small>
           </label>
           {error && (
@@ -327,7 +323,12 @@ export default function Register({
         >
           <h2>Enter your code</h2>
           <p className="connected">
-            <CheckCircle2 size={16} /> Telegram connected as <strong>@{status.telegram_username}</strong>
+            <CheckCircle2 size={16} /> Telegram connected
+            {status.telegram_username ? (
+              <>
+                {" "}as <strong>@{status.telegram_username}</strong>
+              </>
+            ) : null}
           </p>
           <p className="auth-lead">We sent a 6-digit code to your Telegram chat with @{status.bot_username}.</p>
           <OtpInput value={code} onChange={setCode} disabled={busy} />
@@ -446,7 +447,7 @@ function TelegramStep({
       <h2>Connect Telegram</h2>
       {status.status === "TELEGRAM_CONNECTED" ? (
         <p className="connected">
-          <CheckCircle2 size={16} /> Connected as @{status.telegram_username}. Sending your code…
+          <CheckCircle2 size={16} /> Telegram connected. Sending your code…
         </p>
       ) : status.awaiting_confirmation ? (
         <p className="waiting">

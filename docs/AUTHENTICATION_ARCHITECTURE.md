@@ -20,12 +20,11 @@ Finora signs users in with a **native username and password**. **Telegram** (Fin
 
 ## Flows
 
-**Registration.** The user enters full name and username, which must equal their Telegram username. The server creates a request bound to this browser by the HttpOnly cookie `FINORA_REG`. The browser receives a deep link `t.me/FinoraPeronalFinanceBot?start=reg_<43-char token>`.
+**Registration.** The user enters a full name and any available username of their choice; it's their Finora sign-in name and doesn't need to match Telegram. The server creates a request bound to this browser by the HttpOnly cookie `FINORA_REG`. The browser receives a deep link `t.me/FinoraPeronalFinanceBot?start=reg_<43-char token>`.
 
 The user presses Start in Telegram. The bot checks:
 - the chat is private
 - the token is valid, unexpired and unused
-- the Telegram username matches
 - the Telegram user ID isn't already linked to another Finora account
 
 The bot asks for explicit confirmation. On "Yes, connect":
@@ -51,7 +50,7 @@ The status becomes `COMPLETED`, and the bot sends a welcome message.
 
 ```
 TELEGRAM_PENDING ──/start reg_ + checks──▶ (awaiting confirmation) ──Yes──▶ TELEGRAM_CONNECTED
-   │  (problem: USERNAME_MISMATCH | TELEGRAM_USERNAME_MISSING | TELEGRAM_ALREADY_REGISTERED)
+   │  (problem: TELEGRAM_ALREADY_REGISTERED)
 TELEGRAM_CONNECTED ──code sent──▶ OTP_PENDING ──code verified──▶ OTP_VERIFIED ──password──▶ COMPLETED
 any open state ──timeout──▶ EXPIRED      any open state ──Cancel (web or bot)──▶ CANCELLED
 ```
