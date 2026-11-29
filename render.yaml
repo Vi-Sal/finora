@@ -22,13 +22,9 @@ services:
         sync: false
       - key: DATABASE_POOL_SIZE
         value: "5"
-      - key: MAIL_USERNAME
-        sync: false
-      - key: MAIL_PASSWORD
-        sync: false
-      - key: MAIL_FROM
-        sync: false
       - key: JWT_SECRET
+        generateValue: true
+      - key: AUTH_OTP_HMAC_SECRET
         generateValue: true
       - key: TELEGRAM_ENABLED
         value: "true"

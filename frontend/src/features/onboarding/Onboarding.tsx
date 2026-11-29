@@ -108,7 +108,7 @@ export default function Onboarding({ user }: { user: Profile }) {
             void advance();
           }}
         >
-          {step === 0 && <span>{user.email}</span>}
+          {step === 0 && user.username && <span>@{user.username}</span>}
           {step === 1 && (
             <label>
               Base currency

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Send, ShieldCheck, Unlink, Bell, CheckCircle2, Clock3 } from "lucide-react";
+import { Send, ShieldCheck, Bell, CheckCircle2, Clock3 } from "lucide-react";
 import qrcode from "qrcode-generator";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, useData, useSave } from "../../services/api";
@@ -191,10 +191,10 @@ export function TelegramCard() {
             Connect <b>@{s.bot_username}</b> to record expenses like <code>Lunch $3.50</code> or{" "}
             <code>បាយ 12000 រៀល</code> straight from Telegram. Every entry asks for your confirmation.
           </p>
-          <button className="primary" disabled={busy} onClick={() => run("/link")}>
-            <Send size={15} />
-            {s.status === "DISCONNECTED" ? "Reconnect Telegram" : "Connect Telegram"}
-          </button>
+          <p className="auth-lead">
+            Telegram is connected and verified when you create or upgrade your Finora account.
+            Connecting a different Telegram account isn't available yet.
+          </p>
         </div>
       )}
     </Card>
@@ -257,16 +257,9 @@ function Connected({
         <button className="secondary" disabled={busy} onClick={() => run("/test-notification", "POST", "Test message sent")}>
           <Bell size={15} /> Send test message
         </button>
-        <button
-          className="danger"
-          disabled={busy}
-          onClick={() => {
-            if (confirm("Disconnect Telegram? Finora Bot will stop answering financial requests. Messages already sent stay in your Telegram history."))
-              void run("/link", "DELETE", "Telegram disconnected");
-          }}
-        >
-          <Unlink size={15} /> Disconnect
-        </button>
+        <small className="auth-lead">
+          🔒 Telegram is your verified sign-in recovery channel, so it stays connected.
+        </small>
       </div>
       <h3>What Telegram may do</h3>
       {perms.isLoading ? (

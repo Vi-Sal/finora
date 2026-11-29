@@ -82,7 +82,6 @@ public class TelegramBot {
           new Command("currency", "Report currency", "រូបិយប័ណ្ណរបាយការណ៍", null, true),
           new Command("account", "Linked account details", "ព័ត៌មានគណនី", null, true),
           new Command("link", "Connect your Finora account", "ភ្ជាប់គណនី Finora", null, false),
-          new Command("unlink", "Disconnect Telegram", "ផ្តាច់ Telegram", null, true),
           new Command("cancel", "Cancel the current operation", "បោះបង់សកម្មភាព", null, false));
 
   private final Db db;
@@ -99,6 +98,7 @@ public class TelegramBot {
   private final Recurring recurring;
   private final TransactionTemplate tx;
   private final AdminAlerts alerts;
+  private final TelegramIdentity identity;
   private final Map<Long, long[]> rate = new ConcurrentHashMap<>();
 
   public TelegramBot(
@@ -115,9 +115,11 @@ public class TelegramBot {
       Recurrence recurrence,
       Recurring recurring,
       TransactionTemplate tx,
-      AdminAlerts alerts) {
+      AdminAlerts alerts,
+      TelegramIdentity identity) {
     this.db = db;
     this.alerts = alerts;
+    this.identity = identity;
     this.store = store;
     this.out = out;
     this.text = text;
@@ -157,9 +159,11 @@ public class TelegramBot {
       if (callbackId != null) out.answer(callbackId, text.t(lang, "rate.limited"));
       return;
     }
+    String input = update.has("callback_query") ? null : message.path("text").asText("").strip();
+    // Registration, migration and phone sharing never reach the financial bot.
+    if (identity.handle(update, message, from, chat, lang, input, callbackId)) return;
     var account = store.byTelegramUser(user);
     account.ifPresent(a -> store.touch(a.id()));
-    String input = update.has("callback_query") ? null : message.path("text").asText("").strip();
 
     // Unlinked: only welcome, help and the /start link flow; never financial data.
     if (account.isEmpty()) {
@@ -219,6 +223,11 @@ public class TelegramBot {
   private void command(Ctx c, String input) {
     String name = input.substring(1).split("[\\s@]", 2)[0].toLowerCase(Locale.ROOT);
     String args = input.contains(" ") ? input.substring(input.indexOf(' ') + 1).strip() : "";
+    if (name.equals("unlink")) {
+      // Not advertised any more: Telegram is the account's verified recovery channel (Finora 1.7).
+      reply(c, text.t(c.lang(), "auth.unlink.blocked"), home(c));
+      return;
+    }
     var cmd = COMMANDS.stream().filter(x -> x.name().equals(name)).findFirst();
     if (cmd.isEmpty()) {
       reply(c, text.t(c.lang(), "parse.unknown"), home(c));
@@ -287,10 +296,6 @@ public class TelegramBot {
           reply(c, text.t(c.lang(), "currency.choose"), keyboard(List.of(button("USD $", "cur:USD"), button("KHR ៛", "cur:KHR"))));
       case "account" -> account(c);
       case "link" -> reply(c, text.t(c.lang(), "link.already"), home(c));
-      case "unlink" -> {
-        var p = store.createPending(c.a(), "UNLINK", store.node());
-        reply(c, text.t(c.lang(), "unlink.ask"), confirmKeyboard(c, p, false));
-      }
       default -> reply(c, text.t(c.lang(), "parse.unknown"), home(c));
     }
   }

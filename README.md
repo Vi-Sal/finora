@@ -2,7 +2,7 @@
 
 **Your money. Your goals. Your future.**
 
-Finora is a personal finance web application for USD and Cambodian riel. Each Google account has its own wallets, signed ledger, budgets, saving allocations, recurring schedules and preferences. A new personal workspace starts empty. The separate **Explore demo** option opens a read-only set of illustrative records.
+Finora is a personal finance web application for USD and Cambodian riel. Each account (username and password, verified through Telegram) has its own wallets, signed ledger, budgets, saving allocations, recurring schedules and preferences. A new personal workspace starts empty. The separate **Explore demo** option opens a read-only set of illustrative records.
 
 ![Finora sign-in screen](docs/login.png)
 
@@ -16,7 +16,7 @@ Install Java 21, Node 22.12+ with npm, and Docker for the PostgreSQL integration
 cp .env.example .env
 ```
 
-Fill in the PostgreSQL password, Google OAuth client ID and secret, and authorized email addresses. Quote shell-special characters in values if sourcing the file. For Vite development use `APP_BASE_URL=http://localhost:8080` and `FRONTEND_URL=http://localhost:5173`. The Vite proxy and OAuth callback must use the same hostname so that the browser sends the session cookie to both local ports.
+Fill in the PostgreSQL password, `JWT_SECRET`, `AUTH_OTP_HMAC_SECRET` and a Telegram bot token (use a separate test bot locally). Quote shell-special characters in values if sourcing the file. For Vite development use `APP_BASE_URL=http://localhost:8080` and `FRONTEND_URL=http://localhost:5173`. The Vite proxy must use the same hostname so that the browser sends the session cookie to both local ports.
 
 In the first terminal, from the repository root:
 
@@ -36,7 +36,7 @@ npm ci
 npm run dev
 ```
 
-Open [Finora on Vite](http://localhost:5173). With only the frontend running, [the read-only demo](http://localhost:5173/demo) works without credentials. The backend uses port 8080 by default. See [deployment and Google Cloud setup](docs/deployment.md) before connecting an existing database.
+Open [Finora on Vite](http://localhost:5173). With only the frontend running, [the read-only demo](http://localhost:5173/demo) works without credentials. The backend uses port 8080 by default. See [deployment](docs/deployment.md) before connecting an existing database.
 
 ## Features
 
@@ -56,7 +56,7 @@ Open [Finora on Vite](http://localhost:5173). With only the frontend running, [t
 ```mermaid
 flowchart LR
     Browser["React PWA"] -->|HTTPS| Spring["Spring Boot modular monolith"]
-    Spring <-->|OpenID Connect| Google["Google"]
+    Spring <-->|Bot API: codes, notices| Telegram["Telegram (Finora Bot)"]
     Spring -->|JDBC over TLS| PG["Supabase PostgreSQL · finora schema"]
     Spring -->|Optional private receipts| Storage["Supabase Storage"]
     Future["Future Flutter client"] -. versioned DTOs .-> Spring
@@ -85,7 +85,7 @@ docker compose up --build
 
 The JAR is `backend/build/libs/finora.jar`. Build the frontend before a local JAR so Gradle copies the current assets. The Dockerfile performs both builds automatically. For a local bundled JAR leave `FRONTEND_URL` empty. Install the PWA using the browser’s install command or **Share → Add to Home Screen** on iOS. Installation needs HTTPS or a localhost secure context.
 
-With Docker running, the browser suite can exercise the actual backend without Google or Supabase credentials:
+With Docker running, the browser suite can exercise the actual backend, including Telegram registration, without Telegram or Supabase credentials:
 
 ```sh
 (cd frontend && npm ci && npm run build)
@@ -104,7 +104,8 @@ The fixture binds to 127.0.0.1:18080, creates a disposable PostgreSQL container 
 
 ## Setup and operations
 
-- [Environment, Google OAuth, Supabase migration, Render deployment and troubleshooting](docs/deployment.md)
+- [Environment, Supabase migration, Render deployment and troubleshooting](docs/deployment.md)
+- [Authentication architecture](docs/AUTHENTICATION_ARCHITECTURE.md), [API](docs/AUTHENTICATION_API.md), [security](docs/AUTHENTICATION_SECURITY.md), [migration](docs/AUTHENTICATION_MIGRATION.md), [Telegram registration](docs/TELEGRAM_REGISTRATION.md), [database migrations](docs/DATABASE_MIGRATIONS.md)
 - [Financial definitions, concurrency, security and future Flutter integration](docs/architecture.md)
 - [Database model, ER diagram, migration and recovery](docs/database.md)
 - [API routes, contracts and interactive documentation](docs/api.md)

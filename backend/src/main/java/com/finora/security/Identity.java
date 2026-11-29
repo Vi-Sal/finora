@@ -1,57 +1,15 @@
 package com.finora.security;
 
 import com.finora.common.Db;
-import java.util.*;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.oauth2.core.*;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+/** Default data (preferences and categories) for a new Finora account. */
 @Service
 public class Identity {
   private final Db db;
-  private final Set<String> allowed;
-  private final com.finora.telegram.AdminAlerts alerts;
 
-  public Identity(
-      Db db,
-      com.finora.telegram.AdminAlerts alerts,
-      @Value("${finora.allowed-emails}") String emails) {
+  public Identity(Db db) {
     this.db = db;
-    this.alerts = alerts;
-    allowed = new HashSet<>();
-    Arrays.stream(emails.split(","))
-        .map(String::strip)
-        .filter(e -> !e.isBlank())
-        .map(e -> e.toLowerCase(Locale.ROOT))
-        .forEach(allowed::add);
-  }
-
-  @Transactional
-  public void provision(OidcUser user) {
-    if (!Boolean.TRUE.equals(user.getEmailVerified())
-        || user.getEmail() == null
-        || !allowed.contains(user.getEmail().toLowerCase(Locale.ROOT))) throw denied();
-    var rows =
-        db.rows(
-            """
-            insert into users(google_sub,email,full_name,picture) values(:sub,:email,:name,:pic)
-            on conflict(google_sub) do update set email=excluded.email,picture=excluded.picture,last_login=now(),updated_at=now()
-            where users.status='ACTIVE' returning id, (xmax = 0) as created
-            """,
-            "sub",
-            user.getSubject(),
-            "email",
-            user.getEmail(),
-            "name",
-            Objects.toString(user.getFullName(), user.getEmail()),
-            "pic",
-            user.getPicture());
-    if (rows.isEmpty()) throw denied();
-    seedDefaults(rows.getFirst().get("id"));
-    if (Boolean.TRUE.equals(rows.getFirst().get("created")))
-      alerts.accountCreated((UUID) rows.getFirst().get("id"), "Google");
   }
 
   /** Creates preferences and default categories once for a newly provisioned account. */
@@ -87,9 +45,5 @@ public class Identity {
           type,
           "c",
           palette[i++ % palette.length]);
-  }
-
-  private OAuth2AuthenticationException denied() {
-    return new OAuth2AuthenticationException(new OAuth2Error("access_denied"));
   }
 }

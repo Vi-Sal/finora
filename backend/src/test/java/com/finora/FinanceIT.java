@@ -20,9 +20,9 @@ import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.oidc.*;
-import org.springframework.security.oauth2.core.oidc.user.*;
+import com.finora.security.FinoraPrincipal;
+import com.finora.security.Passwords;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.*;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
@@ -32,11 +32,8 @@ import org.testcontainers.junit.jupiter.*;
 @Testcontainers
 @SpringBootTest(
     properties = {
-      "GOOGLE_CLIENT_ID=test-client",
-      "GOOGLE_CLIENT_SECRET=test-only",
-      "GOOGLE_ALLOWED_EMAILS=test@example.invalid",
       "finora.scheduler-delay=600000",
-      "MAIL_USERNAME=mailer@example.invalid",
+      "AUTH_BREACHED_PASSWORD_CHECK=false",
       "finora.auth-requests-per-minute=1000",
       "finora.jwt.secret=test-only-secret-key-with-at-least-32-bytes"
     })
@@ -58,48 +55,32 @@ class FinanceIT {
   @Autowired Reports reports;
   @Autowired Recurrence recurrence;
   @Autowired MockMvc http;
-  @Autowired CapturingMail mail;
-
-  @org.springframework.boot.test.context.TestConfiguration
-  static class Mail {
-    @org.springframework.context.annotation.Bean
-    CapturingMail capturingMail() {
-      return new CapturingMail();
-    }
-  }
+  @Autowired Passwords passwords;
+  static final String PASSWORD = "Glacier-Test-Pass-2026";
   UUID u, w, category, income;
-  OidcUser principal;
+  FinoraPrincipal principal;
   LocalDate today;
 
-  private OidcUser principal(String email, boolean verified) {
-    var now = Instant.now();
-    return new DefaultOidcUser(
-        List.of(),
-        new OidcIdToken(
-            "test",
-            now,
-            now.plusSeconds(60),
-            Map.of(
-                "sub",
-                UUID.randomUUID().toString(),
-                "email",
-                email,
-                "email_verified",
-                verified,
-                "name",
-                "Test User")));
+  /** A fresh native account (username + Argon2id password) with default categories. */
+  private FinoraPrincipal principal(String ignored, boolean ignoredToo) {
+    String name = "user_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+    UUID id =
+        db.insert(
+            "insert into users(username,normalized_username,full_name,password_hash) values(:n,:n,'Test User',:h) returning id",
+            "n", name, "h", passwords.hash(PASSWORD));
+    identity.seedDefaults(id);
+    return new FinoraPrincipal(id, name, false, null);
+  }
+
+  /** Signs the request in as the given account (what the JWT cookie filter would do). */
+  static org.springframework.test.web.servlet.request.RequestPostProcessor as(FinoraPrincipal p) {
+    return authentication(new UsernamePasswordAuthenticationToken(p, null, List.of()));
   }
 
   @BeforeEach
   void setup() {
     principal = principal("test@example.invalid", true);
-    identity.provision(principal);
-    u =
-        db.jdbc
-            .sql("select id from users where google_sub=?")
-            .param(principal.getSubject())
-            .query(UUID.class)
-            .single();
+    u = principal.id();
     today = db.today(u);
     w = wallet("USD");
     category = cat("EXPENSE");
@@ -166,21 +147,15 @@ class FinanceIT {
   @Test
   void migrationAndAllowlist() {
     assertEquals(
-        31,
+        35,
         db.jdbc
             .sql(
                 "select count(*) from information_schema.tables where table_schema='finora' and"
                     + " table_type='BASE TABLE' and table_name<>'flyway_schema_history'")
             .query(Integer.class)
             .single());
-    identity.provision(principal);
+    identity.seedDefaults(u);
     assertEquals(26, db.rows("select id from categories where user_id=:u", "u", u).size());
-    assertThrows(
-        OAuth2AuthenticationException.class,
-        () -> identity.provision(principal("other@example.invalid", true)));
-    assertThrows(
-        OAuth2AuthenticationException.class,
-        () -> identity.provision(principal("test@example.invalid", false)));
   }
 
   int rows(String table) {
@@ -368,11 +343,10 @@ class FinanceIT {
   @Test
   void csrfIsolationAndSavingLimits() throws Exception {
     http.perform(get("/api/v1/wallets")).andExpect(status().isUnauthorized());
-    http.perform(post("/api/v1/wallets").with(oidcLogin().oidcUser(principal)))
+    http.perform(post("/api/v1/wallets").with(as(principal)))
         .andExpect(status().isForbidden());
     var other = principal("test@example.invalid", true);
-    identity.provision(other);
-    http.perform(get("/api/v1/wallets/" + w).with(oidcLogin().oidcUser(other)))
+    http.perform(get("/api/v1/wallets/" + w).with(as(other)))
         .andExpect(status().isNotFound());
     fund("100");
     UUID goal =
@@ -390,7 +364,7 @@ class FinanceIT {
       http.perform(
               post(endpoint + "/contributions")
                   .with(csrf())
-                  .with(oidcLogin().oidcUser(principal))
+                  .with(as(principal))
                   .header("Idempotency-Key", key)
                   .contentType("application/json")
                   .content(body))
@@ -398,7 +372,7 @@ class FinanceIT {
     http.perform(
             post(endpoint + "/contributions")
                 .with(csrf())
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json")
                 .content(body))
@@ -411,7 +385,7 @@ class FinanceIT {
     http.perform(
             post(endpoint + "/withdrawals")
                 .with(csrf())
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json")
                 .content(body))
@@ -461,7 +435,7 @@ class FinanceIT {
         "e",
         YearMonth.from(today).atEndOfMonth());
     amount("75", summary().get("budget_remaining"));
-    http.perform(get("/api/v1/budgets").with(oidcLogin().oidcUser(principal)))
+    http.perform(get("/api/v1/budgets").with(as(principal)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].spent").isString());
     for (String route :
@@ -476,7 +450,7 @@ class FinanceIT {
             "/analytics/overview",
             "/analytics/patterns",
             "/users/me/export"))
-      http.perform(get("/api/v1" + route).with(oidcLogin().oidcUser(principal)))
+      http.perform(get("/api/v1" + route).with(as(principal)))
           .andExpect(status().isOk());
   }
 
@@ -556,16 +530,16 @@ class FinanceIT {
   void simulatorAndFormErrorsAreSafe() throws Exception {
     http.perform(
             post("/api/v1/saving-goals/simulate")
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .with(csrf())
                 .contentType("application/json")
                 .content("{}"))
         .andExpect(status().isUnprocessableEntity())
         .andExpect(jsonPath("$.fields.target").exists());
-    http.perform(get("/api/v1/receipts/config").with(oidcLogin().oidcUser(principal)))
+    http.perform(get("/api/v1/receipts/config").with(as(principal)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.enabled").value(false));
-    http.perform(get("/v3/api-docs").with(oidcLogin().oidcUser(principal)))
+    http.perform(get("/v3/api-docs").with(as(principal)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.paths['/api/v1/transactions']").exists());
   }
@@ -586,17 +560,17 @@ class FinanceIT {
         u + "/test");
     http.perform(
             delete("/api/v1/users/me")
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .with(csrf())
                 .contentType("application/json")
                 .content("{\"confirmation\":\"no\"}"))
         .andExpect(status().isUnprocessableEntity());
     http.perform(
             delete("/api/v1/users/me")
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .with(csrf())
                 .contentType("application/json")
-                .content("{\"confirmation\":\"DELETE FINORA\"}"))
+                .content("{\"confirmation\":\"DELETE FINORA\",\"password\":\"" + PASSWORD + "\"}"))
         .andExpect(status().isNoContent());
     assertTrue(db.rows("select id from users where id=:u", "u", u).isEmpty());
     assertEquals(
@@ -624,7 +598,7 @@ class FinanceIT {
     for (int i = 0; i < 2; i++)
       http.perform(
               post("/api/v1/saving-goals/" + goal + "/fund-with-transfer")
-                  .with(oidcLogin().oidcUser(principal))
+                  .with(as(principal))
                   .with(csrf())
                   .header("Idempotency-Key", key)
                   .contentType("application/json")
@@ -637,7 +611,7 @@ class FinanceIT {
     db.run("update saving_goals set status='PAUSED' where id=:id", "id", goal);
     http.perform(
             post("/api/v1/saving-goals/" + goal + "/fund-with-transfer")
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .with(csrf())
                 .header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json")
@@ -659,7 +633,7 @@ class FinanceIT {
       http.perform(
               post("/api/v1/wallets/" + w + "/reconcile")
                   .with(csrf())
-                  .with(oidcLogin().oidcUser(principal))
+                  .with(as(principal))
                   .contentType("application/json")
                   .content("{\"actual_balance\":\"87.5\"}"))
           .andExpect(status().isOk());
@@ -675,7 +649,7 @@ class FinanceIT {
     http.perform(
             post("/api/v1/wallets/" + w + "/reconcile")
                 .with(csrf())
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .contentType("application/json")
                 .content("{\"actual_balance\":\"-1\"}"))
         .andExpect(status().isUnprocessableEntity());
@@ -686,14 +660,14 @@ class FinanceIT {
     fund("100");
     ledger.post(u, titled("EXPENSE", "100% juice", "3", category), UUID.randomUUID());
     ledger.post(u, titled("EXPENSE", "Lunch", "4", category), UUID.randomUUID());
-    http.perform(get("/api/v1/transactions").param("search", "%").with(oidcLogin().oidcUser(principal)))
+    http.perform(get("/api/v1/transactions").param("search", "%").with(as(principal)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.total").value(1));
-    http.perform(get("/api/v1/transactions").param("search", "_").with(oidcLogin().oidcUser(principal)))
+    http.perform(get("/api/v1/transactions").param("search", "_").with(as(principal)))
         .andExpect(jsonPath("$.total").value(0));
     // Expenses report a negative direction for display.
     http.perform(
-            get("/api/v1/transactions?search=lunch").with(oidcLogin().oidcUser(principal)))
+            get("/api/v1/transactions?search=lunch").with(as(principal)))
         .andExpect(jsonPath("$.items[0].direction").value(-1));
   }
 
@@ -745,7 +719,7 @@ class FinanceIT {
     http.perform(
             post("/api/v1/saving-goals/" + goal + "/contributions")
                 .with(csrf())
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .header("Idempotency-Key", UUID.randomUUID())
                 .contentType("application/json")
                 .content("{\"wallet_id\":\"" + w + "\",\"amount\":\"50\"}"))
@@ -753,7 +727,7 @@ class FinanceIT {
     http.perform(
             put("/api/v1/saving-goals/" + goal)
                 .with(csrf())
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .contentType("application/json")
                 .content(
                     "{\"name\":\"Bike\",\"currency\":\"USD\",\"target_amount\":\"80\","
@@ -772,7 +746,7 @@ class FinanceIT {
     http.perform(
             post("/api/v1/wallets")
                 .with(csrf())
-                .with(oidcLogin().oidcUser(principal))
+                .with(as(principal))
                 .contentType("application/json")
                 .content("{\"name\":\"X\",\"type\":\"CRYPTO\",\"currency\":\"USD\"}"))
         .andExpect(status().isUnprocessableEntity())
@@ -787,136 +761,10 @@ class FinanceIT {
                     .with(csrf())
                     .contentType("application/json")
                     .content(
-                        "{\"identifier\":\"" + identifier + "\",\"password\":\"" + password + "\"}"))
+                        "{\"username\":\"" + identifier + "\",\"password\":\"" + password + "\"}"))
             .andExpect(status().is(status))
             .andReturn();
     return r.getResponse().getCookies();
-  }
-
-  String register(String username, String email) throws Exception {
-    http.perform(
-            post("/api/v1/auth/register")
-                .with(csrf())
-                .contentType("application/json")
-                .content(
-                    "{\"full_name\":\"Dara Sok\",\"username\":\""
-                        + username
-                        + "\",\"email\":\""
-                        + email
-                        + "\"}"))
-        .andExpect(status().isCreated());
-    var otp = mail.lastOneTimePassword();
-    assertNotNull(otp);
-    return otp;
-  }
-
-  @Test
-  void passwordSignUpForcesAPasswordChangeBeforeFinancialAccess() throws Exception {
-    String name = "dara" + UUID.randomUUID().toString().substring(0, 6);
-    String otp = register(name, name + "@example.invalid");
-    assertTrue(mail.sent.getLast().getText().contains(name));
-    // The same username or email cannot register twice (case-insensitive).
-    http.perform(
-            post("/api/v1/auth/register")
-                .with(csrf())
-                .contentType("application/json")
-                .content(
-                    "{\"full_name\":\"X\",\"username\":\"other1\",\"email\":\""
-                        + name.toUpperCase()
-                        + "@example.invalid\"}"))
-        .andExpect(status().isConflict());
-    // The one-time password is stored hashed, never in plain text.
-    var row =
-        db.row("select * from users where username=:n", "n", name);
-    assertNotEquals(otp, row.get("otp_hash"));
-    assertNull(row.get("password_hash"));
-    assertEquals(
-        26, db.rows("select id from categories where user_id=:u", "u", row.get("id")).size());
-
-    login(name, "wrong-password1", 401);
-    var session = login(name + "@EXAMPLE.invalid", otp, 200);
-    http.perform(get("/api/v1/auth/me").cookie(session))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.must_change_password").value(true))
-        .andExpect(jsonPath("$.auth_method").value("password"));
-    // Financial endpoints stay closed until the password is changed.
-    http.perform(get("/api/v1/wallets").cookie(session)).andExpect(status().isForbidden());
-    // The forced change right after the one-time-password sign-in does not ask for it again.
-    String change = "{\"new_password\":\"%s\"}";
-    http.perform(
-            post("/api/v1/auth/change-password")
-                .cookie(session)
-                .with(csrf())
-                .contentType("application/json")
-                .content(change.formatted("short1")))
-        .andExpect(status().isUnprocessableEntity());
-    var changed =
-        http.perform(
-                post("/api/v1/auth/change-password")
-                    .cookie(session)
-                    .with(csrf())
-                    .contentType("application/json")
-                    .content(change.formatted("Glacier-2026-safe")))
-            .andExpect(status().isNoContent())
-            .andReturn();
-    assertNotNull(changed);
-    // The same tokens now reach financial data: the gate re-reads the account on each request.
-    http.perform(get("/api/v1/wallets").cookie(session)).andExpect(status().isOk());
-    // The one-time password is single-purpose and is cleared after the change.
-    login(name, otp, 401);
-    var again = login(name, "Glacier-2026-safe", 200);
-    http.perform(get("/api/v1/auth/me").cookie(again))
-        .andExpect(jsonPath("$.must_change_password").value(false));
-    // A voluntary change still requires the current password.
-    for (String body :
-        List.of(
-            "{\"new_password\":\"Another-pass-42\"}",
-            "{\"current_password\":\"wrong-password-1\",\"new_password\":\"Another-pass-42\"}"))
-      http.perform(
-              post("/api/v1/auth/change-password")
-                  .cookie(again)
-                  .with(csrf())
-                  .contentType("application/json")
-                  .content(body))
-          .andExpect(status().isUnprocessableEntity());
-    // Signed-out requests are rejected.
-    http.perform(get("/api/v1/wallets")).andExpect(status().isUnauthorized());
-  }
-
-  @Test
-  void repeatedFailuresLockAndResetKeepsTheOldPassword() throws Exception {
-    String name = "sok" + UUID.randomUUID().toString().substring(0, 6);
-    String otp = register(name, name + "@example.invalid");
-    var s = login(name, otp, 200);
-    http.perform(
-            post("/api/v1/auth/change-password")
-                .cookie(s)
-                .with(csrf())
-                .contentType("application/json")
-                .content(
-                    "{\"current_password\":\"" + otp + "\",\"new_password\":\"Mekong-River-77\"}"))
-        .andExpect(status().isNoContent());
-    // Reset emails a new one-time password but the current password still works.
-    http.perform(
-            post("/api/v1/auth/password-reset")
-                .with(csrf())
-                .contentType("application/json")
-                .content("{\"email\":\"" + name + "@example.invalid\"}"))
-        .andExpect(status().isAccepted());
-    String resetOtp = mail.lastOneTimePassword();
-    assertNotNull(resetOtp);
-    login(name, "Mekong-River-77", 200);
-    // Unknown emails get the same answer and no email.
-    int before = mail.sent.size();
-    http.perform(
-            post("/api/v1/auth/password-reset")
-                .with(csrf())
-                .contentType("application/json")
-                .content("{\"email\":\"nobody@example.invalid\"}"))
-        .andExpect(status().isAccepted());
-    assertEquals(before, mail.sent.size());
-    for (int i = 0; i < 5; i++) login(name, "Wrong-guess-" + i, 401);
-    login(name, "Mekong-River-77", 429);
   }
 
   static jakarta.servlet.http.Cookie cookie(jakarta.servlet.http.Cookie[] all, String name) {
@@ -939,7 +787,7 @@ class FinanceIT {
                 .with(csrf())
                 .contentType("application/json")
                 .content(
-                    "{\"identifier\":\"" + name + "\",\"password\":\"" + password
+                    "{\"username\":\"" + name + "\",\"password\":\"" + password
                         + "\",\"remember\":true}"))
         .andExpect(status().isOk())
         .andReturn()
@@ -947,20 +795,59 @@ class FinanceIT {
         .getCookies();
   }
 
-  /** Registers, signs in with the emailed one-time password and sets a real password. */
+  /** A native account with the given password, created directly (registration is in TelegramIT). */
   String activeAccount(String prefix, String password) throws Exception {
-    String name = prefix + UUID.randomUUID().toString().substring(0, 6);
-    String otp = register(name, name + "@example.invalid");
-    http.perform(
-            post("/api/v1/auth/change-password")
-                .cookie(login(name, otp, 200))
-                .with(csrf())
-                .contentType("application/json")
-                .content(
-                    "{\"current_password\":\"" + otp + "\",\"new_password\":\"" + password
-                        + "\"}"))
-        .andExpect(status().isNoContent());
+    String name = prefix + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+    UUID id =
+        db.insert(
+            "insert into users(username,normalized_username,full_name,password_hash) values(:n,:n,'Dara Sok',:h) returning id",
+            "n", name, "h", passwords.hash(password));
+    identity.seedDefaults(id);
     return name;
+  }
+
+  @Test
+  void nativeLoginIsGenericLimitedAndUpgradesLegacyHashes() throws Exception {
+    String name = activeAccount("sok", "Mekong-River-7788");
+    // Generic failure for a wrong password and for an unknown username.
+    http.perform(post("/api/v1/auth/login").with(csrf()).contentType("application/json")
+            .content("{\"username\":\"" + name + "\",\"password\":\"wrong-password-1\"}"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value("Incorrect username or password."));
+    http.perform(post("/api/v1/auth/login").with(csrf()).contentType("application/json")
+            .content("{\"username\":\"nobody_here\",\"password\":\"wrong-password-1\"}"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value("Incorrect username or password."));
+    // Usernames are case-insensitive and may be typed with @.
+    var s = login("@" + name.toUpperCase(), "Mekong-River-7788", 200);
+    http.perform(get("/api/v1/auth/me").cookie(s))
+        .andExpect(jsonPath("$.username").value(name))
+        .andExpect(jsonPath("$.must_change_password").value(false))
+        .andExpect(jsonPath("$.email").doesNotExist());
+    // Passwords are Argon2id.
+    assertTrue(db.row("select password_hash from users where username=:n", "n", name).get("password_hash").toString().startsWith("$argon2id$"));
+    // A legacy BCrypt hash still verifies once and is upgraded.
+    String legacy = activeAccount("old", "x");
+    db.run("update users set password_hash=:h where username=:n", "h",
+        new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode("Legacy-Password-2025"), "n", legacy);
+    login(legacy, "Legacy-Password-2025", 200);
+    assertTrue(db.row("select password_hash from users where username=:n", "n", legacy).get("password_hash").toString().startsWith("$argon2id$"));
+    // Voluntary change: current password required, 15+ characters, sessions elsewhere end.
+    for (String body : List.of(
+        "{\"new_password\":\"Another-pass-4242\"}",
+        "{\"current_password\":\"wrong-password-1\",\"new_password\":\"Another-pass-4242\"}",
+        "{\"current_password\":\"Mekong-River-7788\",\"new_password\":\"short-1\"}"))
+      http.perform(post("/api/v1/account/change-password").cookie(s).with(csrf()).contentType("application/json").content(body))
+          .andExpect(status().is4xxClientError());
+    http.perform(post("/api/v1/account/change-password").cookie(s).with(csrf()).contentType("application/json")
+            .content("{\"current_password\":\"Mekong-River-7788\",\"new_password\":\"Kampot pepper and sea salt\",\"confirm_password\":\"Kampot pepper and sea salt\"}"))
+        .andExpect(status().isNoContent());
+    login(name, "Kampot pepper and sea salt", 200);
+    // Repeated failures restrict the account temporarily (not permanently).
+    for (int i = 0; i < 5; i++) login(name, "Wrong-guess-" + i, 401);
+    login(name, "Kampot pepper and sea salt", 429);
+    db.run("update users set locked_until=now()-interval '1 second' where username=:n", "n", name);
+    login(name, "Kampot pepper and sea salt", 200);
   }
 
   @Test
@@ -1069,7 +956,7 @@ class FinanceIT {
                     .with(csrf())
                     .contentType("application/json")
                     .content(
-                        "{\"identifier\":\"" + name + "\",\"password\":\"Siem-Reap-2026\"}"))
+                        "{\"username\":\"" + name + "\",\"password\":\"Siem-Reap-2026\"}"))
             .andReturn()
             .getResponse()
             .getCookies();

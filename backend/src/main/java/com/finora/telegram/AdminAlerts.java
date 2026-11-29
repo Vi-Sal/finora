@@ -74,14 +74,13 @@ public class AdminAlerts {
   private void send(UUID user, String title, String method, String timeLabel) {
     if (!enabled()) return;
     try {
-      var rows = db.rows("select username,email,full_name from users where id=:id", "id", user);
+      var rows = db.rows("select username,full_name from users where id=:id", "id", user);
       if (rows.isEmpty()) return;
       Map<String, Object> u = rows.getFirst();
       String text =
           title
               + "\n\n👤 Username: <b>" + TelegramApi.html(or(u.get("username"), "—")) + "</b>"
               + "\n🪪 Name: " + TelegramApi.html(or(u.get("full_name"), "—"))
-              + "\n📧 Email: " + TelegramApi.html(or(u.get("email"), "—"))
               + "\n🔐 Method: " + TelegramApi.html(method)
               + "\n🕒 " + timeLabel + ": " + ZonedDateTime.now(zone).format(TIME);
       outbox.message(null, chatId, text, null);

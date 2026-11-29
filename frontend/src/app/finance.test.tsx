@@ -38,13 +38,20 @@ describe("financial presentation", () => {
     expect(money(subtractDecimal("5", "7.5"))).toBe("−$2.50");
     expect(subtractDecimal("abc", "1")).toBeNull();
   });
-  it("offers password sign-in, sign-up, reset, optional Google and the demo", async () => {
+  it("signs in with username and password only, and gates Connect Telegram on valid fields", async () => {
+    const calls: string[] = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        text: async () => JSON.stringify({ google: true, email: true }),
-      })),
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push(`${init?.method || "GET"} ${url}`);
+        if (url.endsWith("/auth/register/status"))
+          return { ok: false, status: 404, text: async () => JSON.stringify({ detail: "none" }) };
+        if (url.endsWith("/auth/csrf"))
+          return { ok: true, json: async () => ({ header: "X-XSRF-TOKEN", token: "t" }) };
+        if (url.endsWith("/auth/username/check"))
+          return { ok: true, status: 200, text: async () => JSON.stringify({ available: true }) };
+        return { ok: true, status: 200, text: async () => "{}" };
+      }),
     );
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -53,25 +60,36 @@ describe("financial presentation", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(screen.getByLabelText("Username or email")).toBeInTheDocument();
-    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
-    expect(await screen.findByText("Continue with Google")).toHaveAttribute(
-      "href",
-      "/oauth2/authorization/google",
-    );
-    expect(screen.getByText("Explore demo")).toHaveAttribute("href", "/demo");
-    fireEvent.click(screen.getByText("Create account"));
-    expect(screen.getByLabelText("Full name")).toBeInTheDocument();
     expect(screen.getByLabelText("Username")).toBeInTheDocument();
-    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+    expect(screen.queryByText(/Google/)).toBeNull();
+    expect(screen.queryByLabelText(/email/i)).toBeNull();
+    expect(screen.getByText("Forgot password?")).toBeInTheDocument();
+    expect(screen.getByText("Explore demo")).toHaveAttribute("href", "/demo");
+    fireEvent.click(screen.getByText("Create an account"));
+    const connect = await screen.findByRole("button", { name: /Connect Telegram/ });
+    expect(connect).toBeDisabled();
+    expect(screen.queryByLabelText(/email/i)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "សុខ ដារ៉ា" } });
+    expect(connect).toBeDisabled(); // username still missing
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "dara" } });
+    expect(await screen.findByText("Use 5 to 32 characters.")).toBeInTheDocument();
+    expect(connect).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "@dara_sok" } });
+    expect(connect).toBeDisabled(); // availability is still being checked
+    expect(await screen.findByText("✓ Available", {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(connect).toBeEnabled();
+    expect(calls.some((c) => c.includes("/auth/username/check"))).toBe(true);
     vi.unstubAllGlobals();
   });
   it("checks new passwords before sending them", () => {
-    expect(passwordProblem("short1", "short1")).toMatch(/10 to 64/);
-    expect(passwordProblem("onlyletters", "onlyletters")).toMatch(/number/);
-    expect(passwordProblem("dara2026pass", "dara2026pass", "dara")).toMatch(/username/);
-    expect(passwordProblem("Glacier-2026", "Glacier-2027")).toMatch(/match/);
-    expect(passwordProblem("Glacier-2026", "Glacier-2026")).toBe("");
+    expect(passwordProblem("Glacier-2026", "Glacier-2026")).toMatch(/15/);
+    expect(passwordProblem("aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa")).toMatch(/predictable/);
+    expect(passwordProblem("dara_sok river walk", "dara_sok river walk", "@dara_sok")).toMatch(/username/);
+    expect(passwordProblem("correct horse battery", "correct horse batter")).toMatch(/match/);
+    expect(passwordProblem("x".repeat(129), "x".repeat(129))).toMatch(/128/);
+    expect(passwordProblem("correct horse battery", "correct horse battery")).toBe("");
+    expect(passwordProblem("ពាក្យសម្ងាត់វែងល្អណាស់ណា", "ពាក្យសម្ងាត់វែងល្អណាស់ណា")).toBe("");
   });
   it("changes theme and persists appearance", () => {
     render(<ThemeSwitch />);

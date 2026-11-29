@@ -35,9 +35,19 @@ public class Accounts {
   @GetMapping({"/auth/me", "/users/me"})
   public Map<String, Object> me() {
     return db.row(
-        "select id,email,full_name,picture,status,created_at,last_login,username,must_change_password,"
-            + "case when username is null then 'google' else 'password' end auth_method from users"
-            + " where id=:u",
+        """
+        select u.id,u.full_name,u.picture,u.status,u.created_at,u.last_login,u.username,
+          (u.must_change_password or u.auth_migration_required) must_change_password,
+          u.auth_migration_required migration_required,'password' auth_method,
+          u.phone_number is not null has_phone,
+          case when u.phone_number is null then null
+            else left(u.phone_number,4)||repeat('•',greatest(length(u.phone_number)-7,0))||right(u.phone_number,3) end phone_masked,
+          u.phone_number_source phone_source,u.phone_number_shared_at phone_shared_at,
+          a.telegram_username,a.linked_at telegram_linked_at,a.verified_at telegram_verified_at,
+          (select count(*) from auth_recovery_codes r where r.user_id=u.id and r.used_at is null) recovery_codes_left
+        from users u left join telegram_accounts a on a.user_id=u.id and a.status<>'DISCONNECTED'
+        where u.id=:u
+        """,
         "u",
         db.user());
   }
@@ -143,30 +153,10 @@ public class Accounts {
       jakarta.servlet.http.HttpServletResponse response) {
     require("DELETE FINORA".equals(confirm.confirmation()), "Type DELETE FINORA to confirm");
     UUID u = db.user();
-    var principal =
-        org.springframework.security.core.context.SecurityContextHolder.getContext()
-            .getAuthentication()
-            .getPrincipal();
     boolean hasPassword =
         !db.rows("select id from users where id=:u and password_hash is not null", "u", u)
             .isEmpty();
-    if (principal instanceof org.springframework.security.oauth2.core.oidc.user.OidcUser oidc)
-      require(
-          oidc.getIdToken().getIssuedAt().isAfter(java.time.Instant.now().minusSeconds(300)),
-          "Sign in again before deleting your account");
-    else if (hasPassword)
-      require(passwords.verify(u, confirm.password()), "Enter your current password to confirm");
-    else
-      // Google-only accounts must have signed in within the last five minutes.
-      require(
-          principal instanceof com.finora.security.FinoraPrincipal p
-              && !db.rows(
-                      "select id from auth_sessions where id=:s and created_at>now()-interval '5"
-                          + " minutes'",
-                      "s",
-                      p.sessionId())
-                  .isEmpty(),
-          "Sign in again before deleting your account");
+    require(hasPassword && passwords.verify(u, confirm.password()), "Enter your current password to confirm");
     changed(db.run("delete from users where id=:u", "u", u));
     tokens.clear(response);
   }

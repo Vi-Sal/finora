@@ -19,8 +19,9 @@ import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.oauth2.core.oidc.OidcIdToken;
-import org.springframework.security.oauth2.core.oidc.user.*;
+import com.finora.security.FinoraPrincipal;
+import com.finora.security.Tokens;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.*;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,9 +33,6 @@ import org.testcontainers.junit.jupiter.*;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
-      "GOOGLE_CLIENT_ID=test-client",
-      "GOOGLE_CLIENT_SECRET=test-only",
-      "GOOGLE_ALLOWED_EMAILS=tg@example.invalid",
       "finora.scheduler-delay=600000",
       "finora.auth-requests-per-minute=1000",
       "finora.jwt.secret=test-only-secret-key-with-at-least-32-bytes",
@@ -43,7 +41,9 @@ import org.testcontainers.junit.jupiter.*;
       "TELEGRAM_WEBHOOK_SECRET=test-webhook-secret-123",
       "TELEGRAM_MODE=webhook",
       "TELEGRAM_SCHEDULER_SECRET=test-scheduler-secret-1",
-      "TELEGRAM_ADMIN_CHAT_ID=-1009990001"
+      "TELEGRAM_ADMIN_CHAT_ID=-1009990001",
+      "AUTH_BREACHED_PASSWORD_CHECK=false",
+      "AUTH_OTP_HMAC_SECRET=test-only-otp-secret-with-at-least-32-bytes"
     })
 @AutoConfigureMockMvc
 class TelegramIT {
@@ -71,7 +71,13 @@ class TelegramIT {
 
   static final AtomicLong updates = new AtomicLong(1000);
   final List<Map<String, Object>> sent = Collections.synchronizedList(new ArrayList<>());
-  OidcUser principal;
+  FinoraPrincipal principal;
+  @Autowired com.finora.security.Passwords passwords;
+  static final String PASSWORD = "Glacier-Test-Pass-2026";
+
+  static org.springframework.test.web.servlet.request.RequestPostProcessor as(FinoraPrincipal p) {
+    return authentication(new UsernamePasswordAuthenticationToken(p, null, List.of()));
+  }
   UUID user, wallet;
   long tg;
 
@@ -86,13 +92,12 @@ class TelegramIT {
               sent.add(body);
               return json.createObjectNode().put("message_id", 77);
             });
-    var now = Instant.now();
-    principal =
-        new DefaultOidcUser(
-            List.of(),
-            new OidcIdToken("t", now, now.plusSeconds(600), Map.of("sub", UUID.randomUUID().toString(), "email", "tg@example.invalid", "email_verified", true, "name", "Dara Sok")));
-    identity.provision(principal);
-    user = db.jdbc.sql("select id from users where google_sub=?").param(principal.getSubject()).query(UUID.class).single();
+    String name = "owner_" + updates.incrementAndGet();
+    user = db.insert(
+        "insert into users(username,normalized_username,full_name,password_hash) values(:n,:n,'Dara Sok',:h) returning id",
+        "n", name, "h", passwords.hash(PASSWORD));
+    identity.seedDefaults(user);
+    principal = new FinoraPrincipal(user, name, false, null);
     wallet = db.insert("insert into wallets(user_id,name,type,currency) values(:u,'ABA Bank','BANK_ACCOUNT','USD') returning id", "u", user);
     db.insert("insert into wallets(user_id,name,type,currency) values(:u,'Cash KHR','CASH','KHR') returning id", "u", user);
     db.run("update user_preferences set onboarded=true,default_wallet=:w where user_id=:u", "w", wallet, "u", user);
@@ -104,8 +109,13 @@ class TelegramIT {
 
   // ------------------------------------------------------------------ helpers
 
+  /** Telegram username of the simulated user (null = none). */
+  String tgName = "dara_tg";
+
   Map<String, Object> from(long id) {
-    return Map.of("id", id, "is_bot", false, "first_name", "Dara", "username", "dara_tg", "language_code", "en");
+    var m = new HashMap<String, Object>(Map.of("id", id, "is_bot", false, "first_name", "Dara", "language_code", "en"));
+    if (tgName != null) m.put("username", tgName);
+    return m;
   }
 
   long text(String body) throws Exception {
@@ -179,23 +189,12 @@ class TelegramIT {
     return db.rows("select id from transactions where user_id=:u and source='TELEGRAM'", "u", user).size();
   }
 
+  /** The verified Telegram link a completed registration creates. */
   void link() throws Exception {
-    var r = http.perform(post("/api/v1/integrations/telegram/link").with(oidcLogin().oidcUser(principal)).with(csrf())).andExpect(status().isOk()).andReturn();
-    String deep = json.readTree(r.getResponse().getContentAsString()).get("deep_link").asText();
-    assertTrue(deep.startsWith("https://t.me/FinoraPeronalFinanceBot?start=link_"));
-    String token = deep.substring(deep.indexOf("start=") + 6);
-    // Only the hash is stored.
-    assertTrue(db.rows("select id from telegram_link_tokens where token_hash=:t", "t", token.substring(5)).isEmpty());
-    text("/start " + token);
-    assertTrue(lastText().contains("approve"), lastText());
-    http.perform(post("/api/v1/integrations/telegram/link/approve").with(oidcLogin().oidcUser(principal)).with(csrf()))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("CONNECTED"));
-    drain();
-    assertTrue(lastText().contains("Connected"), () -> lastText() + " | outbox=" + db.rows("select notification_type,delivery_status,sanitized_error,retry_count from telegram_outbox order by created_at desc limit 3"));
-    // The token cannot be replayed.
-    text("/start " + token);
-    assertTrue(lastText().contains("already connected") || lastText().contains("menu") || !lastText().isEmpty());
+    UUID account = db.insert(
+        "insert into telegram_accounts(user_id,telegram_user_id,telegram_chat_id,telegram_username,first_name,verified_at) values(:u,:t,:t,'dara_tg','Dara',now()) returning id",
+        "u", user, "t", tg);
+    db.run("insert into telegram_preferences(telegram_account_id) values(:a)", "a", account);
   }
 
   // ------------------------------------------------------------------ tests
@@ -304,7 +303,7 @@ class TelegramIT {
         .andExpect(status().isOk());
     assertEquals(1, telegramTransactions());
     // The web sees it, labelled as a Telegram entry.
-    http.perform(get("/api/v1/transactions").param("source", "TELEGRAM").with(oidcLogin().oidcUser(principal)))
+    http.perform(get("/api/v1/transactions").param("source", "TELEGRAM").with(as(principal)))
         .andExpect(jsonPath("$.total").value(1))
         .andExpect(jsonPath("$.items[0].title").value("Lunch"));
   }
@@ -332,7 +331,7 @@ class TelegramIT {
     link();
     text("Transfer $10 ABA to Cash KHR rate 4100");
     assertTrue(lastText().contains("isn't allowed"), lastText());
-    http.perform(patch("/api/v1/integrations/telegram/permissions").with(oidcLogin().oidcUser(principal)).with(csrf())
+    http.perform(patch("/api/v1/integrations/telegram/permissions").with(as(principal)).with(csrf())
             .contentType("application/json").content("{\"TRANSFERS\":true}"))
         .andExpect(jsonPath("$.TRANSFERS").value(true));
     text("Transfer $10 ABA to Cash KHR rate 4100");
@@ -343,13 +342,13 @@ class TelegramIT {
     // Revoking the permission blocks a draft that was created before.
     text("Transfer $5 ABA to Cash KHR rate 4100");
     var later = pending();
-    http.perform(patch("/api/v1/integrations/telegram/permissions").with(oidcLogin().oidcUser(principal)).with(csrf())
+    http.perform(patch("/api/v1/integrations/telegram/permissions").with(as(principal)).with(csrf())
             .contentType("application/json").content("{\"TRANSFERS\":false}"))
         .andExpect(status().isOk());
     press("c:" + later.get("code") + ":" + later.get("version"));
     assertEquals(0, new BigDecimal("90").compareTo(balance()));
     // Unavailable features cannot be switched on.
-    http.perform(patch("/api/v1/integrations/telegram/permissions").with(oidcLogin().oidcUser(principal)).with(csrf())
+    http.perform(patch("/api/v1/integrations/telegram/permissions").with(as(principal)).with(csrf())
             .contentType("application/json").content("{\"VOICE\":true}"))
         .andExpect(status().isUnprocessableEntity());
   }
@@ -362,20 +361,16 @@ class TelegramIT {
 
   @Test
   void newAccountsAndSignInsAreAlertedToTheAdminChat() throws Exception {
-    drain();
-    // setup() provisioned a brand-new Google account.
-    assertTrue(adminAlerts().stream().anyMatch(t -> t.contains("New Finora account") && t.contains("tg@example.invalid") && t.contains("Created:")), adminAlerts().toString());
-
     String name = "alert" + updates.incrementAndGet();
     db.run(
-        "insert into users(username,email,full_name,password_hash,must_change_password) values(:n,:e,'Alert <Tester>',:h,false)",
-        "n", name, "e", name + "@example.invalid", "h", new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode("Correct-horse-9"));
+        "insert into users(username,normalized_username,full_name,password_hash) values(:n,:n,'Alert <Tester>',:h)",
+        "n", name, "h", passwords.hash("Correct-horse-battery-9"));
     http.perform(post("/api/v1/auth/login").with(csrf()).contentType("application/json")
-            .content("{\"identifier\":\"" + name + "\",\"password\":\"Correct-horse-9\"}"))
+            .content("{\"username\":\"" + name + "\",\"password\":\"Correct-horse-battery-9\"}"))
         .andExpect(status().isOk());
     for (int i = 0; i < 200 && adminAlerts().stream().noneMatch(t -> t.contains(name)); i++) Thread.sleep(25);
     String alert = adminAlerts().stream().filter(t -> t.contains(name)).findFirst().orElseThrow();
-    assertTrue(alert.contains("Finora sign-in") && alert.contains(name + "@example.invalid") && alert.contains("Login time:"), alert);
+    assertTrue(alert.contains("Finora sign-in") && !alert.contains("@example") && alert.contains("Login time:"), alert);
     assertTrue(alert.contains("Alert &lt;Tester&gt;"), "names are HTML-escaped: " + alert);
 
     // The bot never answers anything posted in the admin chat.
@@ -403,16 +398,21 @@ class TelegramIT {
   }
 
   @Test
-  void groupChatsAreRefusedAndUnlinkingRevokesAccess() throws Exception {
+  void groupChatsAreRefusedAndTelegramCannotBeUnlinked() throws Exception {
     link();
     text("Lunch $3.50", "group");
     assertTrue(lastText().contains("private chat"), lastText());
     assertTrue(db.rows("select id from telegram_pending_actions where user_id=:u", "u", user).isEmpty());
     text("Lunch $3.50");
     var p = pending();
-    http.perform(delete("/api/v1/integrations/telegram/link").with(oidcLogin().oidcUser(principal)).with(csrf()))
-        .andExpect(jsonPath("$.status").value("DISCONNECTED"));
-    assertEquals("CANCELLED", db.row("select status from telegram_pending_actions where code=:c", "c", p.get("code")).get("status"));
+    // Telegram is the recovery channel: it cannot be disconnected from the web or the bot.
+    http.perform(delete("/api/v1/integrations/telegram/link").with(as(principal)).with(csrf()))
+        .andExpect(status().isConflict());
+    text("/unlink");
+    assertTrue(lastText().contains("recovery channel"), lastText());
+    assertEquals("PENDING", db.row("select status from telegram_pending_actions where code=:c", "c", p.get("code")).get("status"));
+    // An unlinked Telegram account sees only the welcome.
+    db.run("update telegram_accounts set status='DISCONNECTED' where user_id=:u", "u", user);
     press("c:" + p.get("code") + ":" + p.get("version"));
     assertEquals(0, telegramTransactions());
     text("/balance");
@@ -432,5 +432,285 @@ class TelegramIT {
     press("c:" + undo.get("code") + ":" + undo.get("version"));
     assertEquals(0, telegramTransactions());
     assertEquals(0, new BigDecimal("100").compareTo(balance()));
+  }
+
+  // ================================================================== Finora 1.7 identity
+
+  jakarta.servlet.http.Cookie reg;
+
+  org.springframework.test.web.servlet.ResultActions call(String method, String path, String body, jakarta.servlet.http.Cookie... cookies) throws Exception {
+    var req = (method.equals("GET") ? get(path) : post(path).with(csrf()).contentType("application/json").content(body == null ? "{}" : body));
+    for (var c : cookies) if (c != null) req.cookie(c);
+    return http.perform(req);
+  }
+
+  com.fasterxml.jackson.databind.JsonNode body(org.springframework.test.web.servlet.ResultActions r) throws Exception {
+    return json.readTree(r.andReturn().getResponse().getContentAsString());
+  }
+
+  /** The last code the bot delivered (from its native copy button). */
+  String lastCode() {
+    synchronized (sent) {
+      for (int i = sent.size() - 1; i >= 0; i--)
+        if (sent.get(i).get("reply_markup") instanceof Map<?, ?> m && m.get("inline_keyboard") instanceof List<?> rows
+            && !rows.isEmpty() && ((List<?>) rows.getFirst()).getFirst() instanceof Map<?, ?> b && b.get("copy_text") instanceof Map<?, ?> c)
+          return String.valueOf(c.get("text"));
+    }
+    return null;
+  }
+
+  void contact(long owner, String phone) throws Exception {
+    long id = updates.incrementAndGet();
+    deliver(Map.of("update_id", id, "message", Map.of("message_id", id, "from", from(tg), "chat", Map.of("id", tg, "type", "private"),
+        "date", 0, "contact", Map.of("phone_number", phone, "first_name", "Dara", "user_id", owner))));
+  }
+
+  /** init → returns the deep-link token; keeps the FINORA_REG cookie. */
+  String init(String fullName, String username) throws Exception {
+    var r = call("POST", "/api/v1/auth/register/init", json.writeValueAsString(Map.of("full_name", fullName, "username", username))).andExpect(status().isOk());
+    reg = r.andReturn().getResponse().getCookie("FINORA_REG");
+    assertNotNull(reg);
+    assertTrue(reg.isHttpOnly());
+    String link = body(r).get("deep_link").asText();
+    assertTrue(link.startsWith("https://t.me/FinoraPeronalFinanceBot?start=reg_"), link);
+    String payload = link.substring(link.indexOf("start=") + 6);
+    assertTrue(payload.length() <= 64 && payload.matches("[A-Za-z0-9_-]+"), payload);
+    return payload.substring(4);
+  }
+
+  String regStatus() throws Exception {
+    return body(call("GET", "/api/v1/auth/register/status", null, reg).andExpect(status().isOk())).get("status").asText();
+  }
+
+  String regCode() {
+    return (String) db.row("select code from auth_registrations where normalized_username=:n order by created_at desc limit 1", "n", tgName.toLowerCase()).get("code");
+  }
+
+  @Test
+  void registrationThroughTelegramCreatesAVerifiedAccount() throws Exception {
+    tgName = "Sok_" + updates.incrementAndGet();
+    // Availability and profile validation happen on the server too.
+    assertTrue(body(call("POST", "/api/v1/auth/username/check", "{\"username\":\"@" + tgName + "\"}")).get("available").asBoolean());
+    assertFalse(body(call("POST", "/api/v1/auth/username/check", "{\"username\":\"" + principal.username() + "\"}")).get("available").asBoolean());
+    assertFalse(body(call("POST", "/api/v1/auth/username/check", "{\"username\":\"ab\"}")).get("available").asBoolean());
+    call("POST", "/api/v1/auth/register/init", "{\"full_name\":\"D\",\"username\":\"" + tgName + "\"}").andExpect(status().isBadRequest());
+    call("POST", "/api/v1/auth/register/init", "{\"full_name\":\"Dara <script>\",\"username\":\"" + tgName + "\"}").andExpect(status().isBadRequest());
+    call("POST", "/api/v1/auth/register/init", "{\"full_name\":\"Dara Sok\",\"username\":\"bad name!\"}").andExpect(status().isBadRequest());
+    String token = init("សុខ ដារ៉ា", "@" + tgName);
+    assertEquals("TELEGRAM_PENDING", regStatus());
+    // Stages cannot be skipped.
+    call("POST", "/api/v1/auth/register/verify-otp", "{\"code\":\"123456\"}", reg).andExpect(status().isConflict());
+    call("POST", "/api/v1/auth/register/complete", "{\"password\":\"Kampot pepper and sea salt\",\"confirm_password\":\"Kampot pepper and sea salt\"}", reg)
+        .andExpect(status().isConflict());
+    // Another browser (no cookie) cannot see or drive it.
+    call("GET", "/api/v1/auth/register/status", null).andExpect(status().isNotFound());
+
+    text("/start reg_" + token);
+    assertTrue(lastText().contains("Connect Telegram to Finora"), lastText());
+    assertTrue(body(call("GET", "/api/v1/auth/register/status", null, reg)).get("awaiting_confirmation").asBoolean());
+    // The link is single-use.
+    text("/start reg_" + token);
+    assertTrue(lastText().contains("invalid or has expired"), lastText());
+    press("ra:y:" + regCode());
+    assertEquals("OTP_PENDING", regStatus());
+    String code = lastCode();
+    assertNotNull(code);
+    assertTrue(code.matches("\\d{6}"));
+    // The code is never stored or queued in plain text.
+    assertTrue(db.rows("select 1 from auth_otp_challenges where otp_hash=:c", "c", code).isEmpty());
+    assertTrue(db.rows("select 1 from telegram_outbox where message_data::text like :c", "c", "%" + code + "%").isEmpty());
+    // Optional phone: asked with Telegram's own contact button; only the sender's own contact counts.
+    assertTrue(sent.stream().anyMatch(m -> String.valueOf(m.get("reply_markup")).contains("request_contact=true")), sent.toString());
+    contact(tg + 1, "+85512345678");
+    assertEquals("REQUESTED", db.row("select phone_status from auth_registrations where code=:c", "c", regCode()).get("phone_status"));
+    contact(tg, "85512345678");
+    assertEquals("+85512345678", db.row("select phone_number from auth_registrations where code=:c", "c", regCode()).get("phone_number"));
+
+    var wrong = call("POST", "/api/v1/auth/register/verify-otp", "{\"code\":\"" + (code.equals("000000") ? "111111" : "000000") + "\"}", reg);
+    wrong.andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("4 attempts left")));
+    call("POST", "/api/v1/auth/register/verify-otp", "{\"code\":\"" + code + "\"}", reg).andExpect(status().isOk());
+    assertEquals("OTP_VERIFIED", regStatus());
+    // Password rules are enforced by the backend.
+    call("POST", "/api/v1/auth/register/complete", "{\"password\":\"short\",\"confirm_password\":\"short\"}", reg).andExpect(status().isBadRequest());
+    call("POST", "/api/v1/auth/register/complete", "{\"password\":\"Kampot pepper and sea salt\",\"confirm_password\":\"Kampot pepper and sea sal\"}", reg)
+        .andExpect(status().isBadRequest());
+    call("POST", "/api/v1/auth/register/complete", "{\"password\":\"passwordpassword\",\"confirm_password\":\"passwordpassword\"}", reg)
+        .andExpect(status().isBadRequest());
+    var done = call("POST", "/api/v1/auth/register/complete", "{\"password\":\"Kampot pepper and sea salt\",\"confirm_password\":\"Kampot pepper and sea salt\"}", reg)
+        .andExpect(status().isOk());
+    var result = body(done);
+    assertEquals(10, result.get("recovery_codes").size());
+    assertNotNull(done.andReturn().getResponse().getCookie(Tokens.ACCESS));
+    // A retried completion never creates a second account.
+    call("POST", "/api/v1/auth/register/complete", "{\"password\":\"Kampot pepper and sea salt\",\"confirm_password\":\"Kampot pepper and sea salt\"}", reg)
+        .andExpect(status().isConflict());
+    var u = db.row("select id,username,normalized_username,full_name,email,password_hash,phone_number,phone_number_source,auth_migration_required from users where normalized_username=:n",
+        "n", tgName.toLowerCase());
+    assertEquals(tgName, u.get("username"));
+    assertEquals("សុខ ដារ៉ា", u.get("full_name"));
+    assertNull(u.get("email"));
+    assertTrue(u.get("password_hash").toString().startsWith("$argon2id$"));
+    assertEquals("+85512345678", u.get("phone_number"));
+    assertEquals("TELEGRAM_CONTACT", u.get("phone_number_source"));
+    assertEquals(Boolean.FALSE, u.get("auth_migration_required"));
+    assertEquals(26, db.rows("select id from categories where user_id=:u", "u", u.get("id")).size());
+    var link = db.row("select telegram_user_id,verified_at,status from telegram_accounts where user_id=:u", "u", u.get("id"));
+    assertEquals(tg, ((Number) link.get("telegram_user_id")).longValue());
+    assertNotNull(link.get("verified_at"));
+    // Recovery codes are stored hashed only.
+    assertTrue(db.rows("select 1 from auth_recovery_codes where code_hash=:c", "c", result.get("recovery_codes").get(0).asText()).isEmpty());
+    // The new account signs in with username + password; the bot now serves it.
+    call("POST", "/api/v1/auth/login", "{\"username\":\"" + tgName + "\",\"password\":\"Kampot pepper and sea salt\"}").andExpect(status().isOk());
+    text("/balance");
+    assertFalse(lastText().contains("Welcome to Finora!"), lastText());
+  }
+
+  @Test
+  void telegramIdentityMismatchesAreRefused() throws Exception {
+    tgName = "Mean_" + updates.incrementAndGet();
+    // Telegram username differs from the Finora username.
+    String token = init("Dara Sok", "other_" + updates.incrementAndGet());
+    text("/start reg_" + token);
+    assertTrue(lastText().contains("doesn't match"), lastText());
+    assertEquals("USERNAME_MISMATCH", body(call("GET", "/api/v1/auth/register/status", null, reg)).get("problem").asText());
+    // No Telegram username at all.
+    String expected = tgName;
+    tgName = null;
+    var r = call("POST", "/api/v1/auth/register/regenerate-link", null, reg).andExpect(status().isOk());
+    String token2 = body(r).get("deep_link").asText().split("start=reg_")[1];
+    text("/start reg_" + token2);
+    assertTrue(lastText().contains("no username"), lastText());
+    // Group chats can never register.
+    tgName = expected;
+    String token3 = init("Dara Sok", expected);
+    text("/start reg_" + token3, "group");
+    assertTrue(lastText().contains("private chat"), lastText());
+    assertEquals("TELEGRAM_PENDING", regStatus());
+    assertFalse(body(call("GET", "/api/v1/auth/register/status", null, reg)).get("awaiting_confirmation").asBoolean());
+    // A Telegram account that already belongs to a Finora account cannot create another.
+    link();
+    text("/start reg_" + token3);
+    assertTrue(lastText().contains("already connected"), lastText());
+    assertEquals("TELEGRAM_ALREADY_REGISTERED", body(call("GET", "/api/v1/auth/register/status", null, reg)).get("problem").asText());
+    // Cancel ends it.
+    call("POST", "/api/v1/auth/register/cancel", null, reg).andExpect(status().isOk());
+    call("GET", "/api/v1/auth/register/status", null, reg).andExpect(status().isGone());
+  }
+
+  @Test
+  void codesHaveCooldownsAttemptLimitsAndSingleUse() throws Exception {
+    tgName = "Code_" + updates.incrementAndGet();
+    text("/start reg_" + init("Dara Sok", tgName));
+    press("ra:y:" + regCode());
+    String first = lastCode();
+    // Resend is refused during the cooldown.
+    call("POST", "/api/v1/auth/register/resend-otp", null, reg).andExpect(status().isTooManyRequests());
+    db.run("update auth_otp_challenges set created_at=created_at-interval '2 minutes' where registration_id=(select id from auth_registrations where code=:c)", "c", regCode());
+    call("POST", "/api/v1/auth/register/resend-otp", null, reg).andExpect(status().isOk());
+    String second = lastCode();
+    // A resent code replaces the old one.
+    if (!first.equals(second))
+      call("POST", "/api/v1/auth/register/verify-otp", "{\"code\":\"" + first + "\"}", reg).andExpect(status().isUnprocessableEntity());
+    // Five wrong attempts end the code, even the correct one afterwards.
+    String wrong = second.equals("999999") ? "999998" : "999999";
+    for (int i = 0; i < 5; i++) call("POST", "/api/v1/auth/register/verify-otp", "{\"code\":\"" + wrong + "\"}", reg);
+    call("POST", "/api/v1/auth/register/verify-otp", "{\"code\":\"" + second + "\"}", reg).andExpect(status().is4xxClientError());
+    assertEquals("OTP_PENDING", regStatus());
+    // Malformed codes are rejected before counting.
+    call("POST", "/api/v1/auth/register/verify-otp", "{\"code\":\"12a456\"}", reg).andExpect(status().isBadRequest());
+    // Expired codes fail.
+    db.run("update auth_otp_challenges set created_at=created_at-interval '2 minutes' where registration_id=(select id from auth_registrations where code=:c)", "c", regCode());
+    call("POST", "/api/v1/auth/register/resend-otp", null, reg).andExpect(status().isOk());
+    String third = lastCode();
+    db.run("update auth_otp_challenges set expires_at=now()-interval '1 second' where registration_id=(select id from auth_registrations where code=:c)", "c", regCode());
+    call("POST", "/api/v1/auth/register/verify-otp", "{\"code\":\"" + third + "\"}", reg).andExpect(status().isGone());
+  }
+
+  @Test
+  void forgottenPasswordsResetThroughTelegramOrARecoveryCode() throws Exception {
+    link();
+    // Unknown usernames get the same answer and no code.
+    int before = sent.size();
+    String generic = body(call("POST", "/api/v1/auth/forgot-password", "{\"username\":\"nobody_at_all\"}").andExpect(status().isOk())).get("message").asText();
+    assertEquals(before, sent.size());
+    var asked = call("POST", "/api/v1/auth/forgot-password", "{\"username\":\"" + principal.username() + "\"}").andExpect(status().isOk());
+    assertEquals(generic, body(asked).get("message").asText());
+    var resetCookie = asked.andReturn().getResponse().getCookie("FINORA_RESET");
+    String code = lastCode();
+    assertNotNull(code);
+    // The code only works from the browser that asked for it.
+    call("POST", "/api/v1/auth/reset-password/verify", "{\"username\":\"" + principal.username() + "\",\"code\":\"" + code + "\"}")
+        .andExpect(status().isGone());
+    var verified = call("POST", "/api/v1/auth/reset-password/verify", "{\"username\":\"" + principal.username() + "\",\"code\":\"" + code + "\"}", resetCookie)
+        .andExpect(status().isOk());
+    var auth = verified.andReturn().getResponse().getCookie("FINORA_RESET_AUTH");
+    // A registration code can never be used here and vice versa (purpose-bound), and codes are single-use.
+    call("POST", "/api/v1/auth/reset-password/verify", "{\"username\":\"" + principal.username() + "\",\"code\":\"" + code + "\"}", resetCookie)
+        .andExpect(status().isGone());
+    var session = call("POST", "/api/v1/auth/login", "{\"username\":\"" + principal.username() + "\",\"password\":\"" + PASSWORD + "\"}")
+        .andReturn().getResponse().getCookie(Tokens.ACCESS);
+    call("POST", "/api/v1/auth/reset-password/complete", "{\"password\":\"Bokor mountain sunrise\",\"confirm_password\":\"Bokor mountain sunrise\"}", auth)
+        .andExpect(status().isOk());
+    // Every session ends; no automatic sign-in; the reset authorization is single-use.
+    http.perform(get("/api/v1/wallets").cookie(session)).andExpect(status().isUnauthorized());
+    call("POST", "/api/v1/auth/reset-password/complete", "{\"password\":\"Another sunrise over Bokor\",\"confirm_password\":\"Another sunrise over Bokor\"}", auth)
+        .andExpect(status().isGone());
+    call("POST", "/api/v1/auth/login", "{\"username\":\"" + principal.username() + "\",\"password\":\"Bokor mountain sunrise\"}").andExpect(status().isOk());
+
+    // Backup recovery codes: regenerate (password required), redeem once.
+    var signedIn = call("POST", "/api/v1/auth/login", "{\"username\":\"" + principal.username() + "\",\"password\":\"Bokor mountain sunrise\"}")
+        .andReturn().getResponse().getCookie(Tokens.ACCESS);
+    call("POST", "/api/v1/account/recovery-codes/generate", "{\"password\":\"wrong\"}", signedIn).andExpect(status().isUnprocessableEntity());
+    var codes = body(call("POST", "/api/v1/account/recovery-codes/generate", "{\"password\":\"Bokor mountain sunrise\"}", signedIn).andExpect(status().isOk()))
+        .get("recovery_codes");
+    String recovery = codes.get(3).asText();
+    call("POST", "/api/v1/auth/recovery-codes/redeem", "{\"username\":\"" + principal.username() + "\",\"recovery_code\":\"wrong-code1\"}")
+        .andExpect(status().isUnprocessableEntity());
+    var redeemed = call("POST", "/api/v1/auth/recovery-codes/redeem", "{\"username\":\"" + principal.username() + "\",\"recovery_code\":\"" + recovery.toUpperCase() + "\"}")
+        .andExpect(status().isOk());
+    call("POST", "/api/v1/auth/reset-password/complete", "{\"password\":\"Recovered by a backup code\",\"confirm_password\":\"Recovered by a backup code\"}",
+        redeemed.andReturn().getResponse().getCookie("FINORA_RESET_AUTH")).andExpect(status().isOk());
+    call("POST", "/api/v1/auth/recovery-codes/redeem", "{\"username\":\"" + principal.username() + "\",\"recovery_code\":\"" + recovery + "\"}")
+        .andExpect(status().isUnprocessableEntity());
+    call("POST", "/api/v1/auth/login", "{\"username\":\"" + principal.username() + "\",\"password\":\"Recovered by a backup code\"}").andExpect(status().isOk());
+  }
+
+  @Test
+  void existingAccountsMigrateKeepingTheirIdAndData() throws Exception {
+    // A pre-1.7 account: legacy BCrypt password, no Telegram, data of its own.
+    db.run("update users set password_hash=:h,auth_migration_required=true where id=:u", "h",
+        new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode("old-password-1"), "u", user);
+    int transactions = db.rows("select id from transactions where user_id=:u", "u", user).size();
+    var login = call("POST", "/api/v1/auth/login", "{\"username\":\"" + principal.username() + "\",\"password\":\"old-password-1\"}").andExpect(status().isOk());
+    assertTrue(body(login).get("migration_required").asBoolean());
+    var session = login.andReturn().getResponse().getCookie(Tokens.ACCESS);
+    http.perform(get("/api/v1/wallets").cookie(session)).andExpect(status().isForbidden());
+    http.perform(get("/api/v1/auth/me").cookie(session)).andExpect(jsonPath("$.migration_required").value(true));
+    // New sign-ups are not possible from a session that must migrate.
+    tgName = "Mig_" + updates.incrementAndGet();
+    var started = call("POST", "/api/v1/auth/migration/init", "{\"username\":\"" + tgName + "\"}", session).andExpect(status().isOk());
+    reg = started.andReturn().getResponse().getCookie("FINORA_REG");
+    String token = body(started).get("deep_link").asText().split("start=mig_")[1];
+    text("/start mig_" + token);
+    assertTrue(lastText().contains("Verify your Finora account"), lastText());
+    press("ra:y:" + regCode());
+    String code = lastCode();
+    call("POST", "/api/v1/auth/migration/verify-otp", "{\"code\":\"" + code + "\"}", reg, session).andExpect(status().isOk());
+    var done = call("POST", "/api/v1/auth/migration/complete", "{\"password\":\"Phnom Penh riverside walk\",\"confirm_password\":\"Phnom Penh riverside walk\"}", reg, session)
+        .andExpect(status().isOk());
+    assertEquals(10, body(done).get("recovery_codes").size());
+    // Same user id, same data, now verified through Telegram with a native username.
+    var u = db.row("select id,username,auth_migration_required,password_hash from users where id=:u", "u", user);
+    assertEquals(tgName, u.get("username"));
+    assertEquals(Boolean.FALSE, u.get("auth_migration_required"));
+    assertTrue(u.get("password_hash").toString().startsWith("$argon2id$"));
+    assertEquals(transactions, db.rows("select id from transactions where user_id=:u", "u", user).size());
+    assertEquals(1, db.rows("select id from users where normalized_username=:n", "n", tgName.toLowerCase()).size());
+    assertEquals(tg, ((Number) db.row("select telegram_user_id from telegram_accounts where user_id=:u and status='CONNECTED'", "u", user).get("telegram_user_id")).longValue());
+    // The old password is gone; the new one works and reaches financial data.
+    call("POST", "/api/v1/auth/login", "{\"username\":\"" + tgName + "\",\"password\":\"old-password-1\"}").andExpect(status().isUnauthorized());
+    var fresh = call("POST", "/api/v1/auth/login", "{\"username\":\"" + tgName + "\",\"password\":\"Phnom Penh riverside walk\"}").andExpect(status().isOk())
+        .andReturn().getResponse().getCookie(Tokens.ACCESS);
+    http.perform(get("/api/v1/wallets").cookie(fresh)).andExpect(status().isOk());
   }
 }

@@ -8,10 +8,16 @@ version = '1.0.0'
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 repositories { mavenCentral() }
 dependencies {
-    for (starter in ['web', 'data-jpa', 'security', 'oauth2-client', 'validation', 'actuator', 'mail', 'websocket']) {
+    for (starter in ['web', 'data-jpa', 'security', 'validation', 'actuator', 'websocket']) {
         implementation "org.springframework.boot:spring-boot-starter-${starter}"
     }
     implementation 'org.flywaydb:flyway-database-postgresql'
+    // JWT session cookies (Nimbus HS256)
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
+    // Argon2id password hashing
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    // Optional phone numbers shared from Telegram (E.164)
+    implementation 'com.googlecode.libphonenumber:libphonenumber:9.0.4'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.16'
     runtimeOnly 'org.postgresql:postgresql'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

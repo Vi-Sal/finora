@@ -32,9 +32,10 @@ function show(status: Record<string, unknown>) {
 }
 
 describe("Telegram integration card", () => {
-  it("offers to connect when not connected", async () => {
+  it("explains that Telegram is connected during sign-up, not here", async () => {
     show({ status: "NOT_CONNECTED" });
-    expect(await screen.findByRole("button", { name: /Connect Telegram/ })).toBeInTheDocument();
+    expect(await screen.findByText(/connected and verified when you create or upgrade/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Connect Telegram/ })).toBeNull();
     expect(screen.getByText("Not connected")).toBeInTheDocument();
     expect(screen.getByText("@FinoraPeronalFinanceBot")).toBeInTheDocument();
   });

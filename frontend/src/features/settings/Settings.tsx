@@ -8,6 +8,8 @@ import {
   KeyRound,
 } from "lucide-react";
 import { PasswordForm } from "../auth/ChangePassword";
+import { RecoveryCodes as RecoveryCodeList } from "../auth/parts";
+import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspace } from "../../app/context";
 import { useUI } from "../../stores/ui";
 import { api, useData, useSave } from "../../services/api";
@@ -28,6 +30,7 @@ import { localToday, shortDate, label } from "../../utils/format";
 import type { Datum } from "../../types";
 import { TelegramCard } from "./Telegram";
 export default function Settings() {
+  const client = useQueryClient();
   const { user, prefs } = useWorkspace(),
     save = useSave(),
     cats = useData<Datum[]>("/categories"),
@@ -99,31 +102,56 @@ export default function Settings() {
         <Card>
           <h2>Profile</h2>
           <div className="profile-block">
-            {user.picture ? (
-              <img
-                src={user.picture}
-                alt="Google profile"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <span className="avatar">{user.full_name[0]}</span>
-            )}
+            <span className="avatar">{user.full_name[0]}</span>
             <span>
               <strong>{user.full_name}</strong>
               <small>
-                {user.username ? "@" + user.username + " · " : ""}
-                {user.email}
+                {user.username ? "@" + user.username : ""}
+                {user.telegram_username ? " · Telegram @" + user.telegram_username + " ✓" : ""}
               </small>
             </span>
           </div>
+          <dl className="security-facts">
+            <div>
+              <dt>Phone (optional)</dt>
+              <dd>
+                {user.has_phone ? (
+                  <>
+                    {user.phone_masked}{" "}
+                    <small>shared from Telegram</small>{" "}
+                    <button
+                      className="text-button"
+                      onClick={async () => {
+                        if (!window.confirm("Remove your phone number from Finora?")) return;
+                        try {
+                          await api("/account/phone-number", "DELETE");
+                          useUI.getState().notify("Phone number removed");
+                          await client.invalidateQueries({ queryKey: ["/auth/me"] });
+                        } catch (e) {
+                          useUI.getState().notify((e as Error).message);
+                        }
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </>
+                ) : (
+                  <small>Not added. You can share it from Finora Bot during sign-up.</small>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Recovery codes</dt>
+              <dd>{user.recovery_codes_left ?? 0} unused</dd>
+            </div>
+          </dl>
           <div className="actions">
             <button onClick={() => setPanel("profile")}>Edit name</button>
-            {user.auth_method === "password" && (
-              <button onClick={() => setPanel("password")}>
-                <KeyRound size={14} />
-                Change password
-              </button>
-            )}
+            <button onClick={() => setPanel("password")}>
+              <KeyRound size={14} />
+              Change password
+            </button>
+            <button onClick={() => setPanel("recovery")}>New recovery codes</button>
             <button
               title="Ends every other session and forgets every remembered device"
               onClick={async () => {
@@ -377,6 +405,11 @@ export default function Settings() {
           />
         </GlassModal>
       )}
+      {panel === "recovery" && (
+        <GlassModal title="Backup recovery codes" onClose={() => setPanel("")}>
+          <RecoveryPanel onDone={() => setPanel("")} />
+        </GlassModal>
+      )}
       {panel === "rate" && (
         <Editor
           title="Exchange rate"
@@ -432,9 +465,7 @@ export default function Settings() {
           <p>
             This permanently removes your profile and financial records.
             Database backups follow your provider’s retention period.{" "}
-            {user.auth_method === "password"
-              ? "Confirm with your current password."
-              : "Sign in within five minutes of deletion."}
+            Confirm with your current password.
           </p>
           <form
             className="form"
@@ -461,23 +492,21 @@ export default function Settings() {
                 onChange={(e) => confirm(e.target.value)}
               />
             </label>
-            {user.auth_method === "password" && (
-              <label>
-                Current password
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  value={deletePassword}
-                  onChange={(e) => setDeletePassword(e.target.value)}
-                />
-              </label>
-            )}
+            <label>
+              Current password
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+              />
+            </label>
             <button
               className="danger"
               disabled={
                 confirmation !== "DELETE FINORA" ||
                 busy ||
-                (user.auth_method === "password" && !deletePassword)
+                !deletePassword
               }
             >
               Permanently delete account
@@ -486,5 +515,53 @@ export default function Settings() {
         </GlassModal>
       )}
     </>
+  );
+}
+
+/** Regenerates backup recovery codes after re-entering the password; shows them once. */
+function RecoveryPanel({ onDone }: { onDone: () => void }) {
+  const client = useQueryClient();
+  const [password, setPassword] = useState(""),
+    [codes, setCodes] = useState<string[] | null>(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  if (codes)
+    return (
+      <RecoveryCodeList
+        codes={codes}
+        onDone={async () => {
+          await client.invalidateQueries({ queryKey: ["/auth/me"] });
+          onDone();
+        }}
+      />
+    );
+  return (
+    <form
+      className="form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError("");
+        try {
+          const r = await api<{ recovery_codes: string[] }>("/account/recovery-codes/generate", "POST", { password });
+          setPassword("");
+          setCodes(r.recovery_codes);
+        } catch (ex) {
+          setError((ex as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <p>New codes replace all previous ones. Enter your password to continue.</p>
+      <label>
+        Current password
+        <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      </label>
+      {error && <div className="error" role="alert">{error}</div>}
+      <button className="primary" disabled={busy || !password}>
+        {busy ? "Creating…" : "Create new codes"}
+      </button>
+    </form>
   );
 }

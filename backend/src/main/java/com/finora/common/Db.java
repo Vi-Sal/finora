@@ -6,7 +6,6 @@ import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -52,11 +51,9 @@ public class Db {
     var auth = SecurityContextHolder.getContext().getAuthentication();
     var principal = auth == null ? null : auth.getPrincipal();
     java.util.Optional<com.finora.user.Profile> profile =
-        principal instanceof OidcUser oidc
-            ? profiles.findBySubject(oidc.getSubject())
-            : principal instanceof com.finora.security.FinoraPrincipal p
-                ? profiles.findById(p.id())
-                : java.util.Optional.empty();
+        principal instanceof com.finora.security.FinoraPrincipal p
+            ? profiles.findById(p.id())
+            : java.util.Optional.empty();
     return profile
         .filter(p -> p.status.equals("ACTIVE"))
         .map(p -> p.id)

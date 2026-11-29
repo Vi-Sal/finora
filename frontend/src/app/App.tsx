@@ -121,7 +121,7 @@ function Session() {
       </div>
     );
   if (me.data?.must_change_password)
-    return <ForcedPasswordChange username={me.data.username || ""} />;
+    return <ForcedPasswordChange username={me.data.username || ""} fullName={me.data.full_name} />;
   if (!me.data || !prefs.data) return <Busy />;
   if (!prefs.data.onboarded) return <Onboarding user={me.data} />;
   return <Shell user={me.data} prefs={prefs.data} />;

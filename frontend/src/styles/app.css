@@ -1459,7 +1459,8 @@ dd {
     border-radius: 24px 24px 0 0;
     padding: 19px 16px max(22px, env(safe-area-inset-bottom));
   }
-  .form .actions {
+  .form .actions,
+  .card .actions {
     flex-wrap: wrap;
   }
   .toast,
@@ -1705,6 +1706,335 @@ dd {
 }
 .item-link.insight.positive strong {
   color: var(--green);
+}
+
+/* ---------------------------------------------------------------------------
+   Finora 1.7 authentication: registration progress, Telegram connect, codes.
+   ------------------------------------------------------------------------- */
+.auth-lead {
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.field-error {
+  color: var(--red, #c2334d);
+  font-size: 0.8rem;
+}
+.auth-progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  counter-reset: none;
+}
+.auth-progress li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  position: relative;
+}
+.auth-progress li::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: calc(-50% + 14px);
+  right: calc(50% + 14px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.auth-progress li:first-child::before {
+  display: none;
+}
+.auth-progress li.done::before,
+.auth-progress li.current::before {
+  background: var(--brand-glacier, #38bdf8);
+}
+.auth-progress .dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.auth-progress li.current .dot {
+  border-color: var(--brand-ocean, #2563eb);
+  color: var(--brand-ocean, #2563eb);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-glacier, #38bdf8) 22%, transparent);
+}
+.auth-progress li.done .dot {
+  background: var(--brand-ocean, #2563eb);
+  border-color: var(--brand-ocean, #2563eb);
+  color: #fff;
+}
+.auth-progress li.current .label {
+  color: var(--ink);
+  font-weight: 600;
+}
+button.telegram,
+a.telegram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-weight: 650;
+  color: #fff;
+  background: linear-gradient(180deg, #2aabee, #229ed9);
+  box-shadow: 0 8px 20px -10px #229ed9;
+  text-decoration: none;
+  cursor: pointer;
+}
+button.telegram:hover:not(:disabled),
+a.telegram:hover {
+  filter: brightness(1.05);
+}
+button.telegram:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+a.secondary.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.at-field,
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.at-field > span {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.at-field input {
+  padding-left: 28px;
+  width: 100%;
+}
+.password-field input {
+  width: 100%;
+  padding-right: 42px;
+}
+.password-field .icon-button {
+  position: absolute;
+  right: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.login-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.otp {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 52px));
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.otp input {
+  height: 56px;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border-radius: 14px;
+  padding: 0;
+}
+.otp input:focus {
+  outline: 2px solid var(--brand-glacier, #38bdf8);
+  outline-offset: 1px;
+}
+.strength {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: -4px;
+}
+.strength .bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--line);
+  overflow: hidden;
+}
+.strength .bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 6px;
+  transition: width 0.25s, background 0.25s;
+}
+.strength.s1 .bar i { width: 25%; background: #fb7185; }
+.strength.s2 .bar i { width: 50%; background: #f59e0b; }
+.strength.s3 .bar i { width: 75%; background: #38bdf8; }
+.strength.s4 .bar i { width: 100%; background: #34d399; }
+.strength small {
+  min-width: 78px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.requirements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.requirements li::before {
+  content: "○ ";
+}
+.requirements li.met {
+  color: color-mix(in srgb, var(--green, #16a34a) 85%, var(--ink));
+}
+.requirements li.met::before {
+  content: "● ";
+}
+.connected,
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.connected {
+  color: color-mix(in srgb, var(--green, #16a34a) 85%, var(--ink));
+}
+.waiting {
+  color: var(--muted);
+}
+.spin {
+  animation: finora-spin 1s linear infinite;
+}
+@keyframes finora-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.telegram-step {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+.telegram-art {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(160deg, #37bbfe, #229ed9);
+  box-shadow: 0 14px 30px -14px #229ed9;
+}
+.telegram-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.92rem;
+}
+.telegram-step .qr {
+  width: 156px;
+  margin: 4px auto 0;
+  padding: 8px;
+  border-radius: 16px;
+  background: #fff;
+}
+.telegram-step .qr svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.desktop-only {
+  text-align: center;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .desktop-only {
+    display: none;
+  }
+}
+.recovery {
+  display: grid;
+  gap: 12px;
+}
+.recovery .row {
+  display: flex;
+  gap: 8px;
+}
+.recovery-codes {
+  list-style: none;
+  margin: 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 80%, var(--line));
+  border: 1px solid var(--line);
+}
+.recovery-codes code {
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+.security-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.security-facts dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.security-facts dd {
+  margin: 2px 0 0;
+}
+.auth-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  color: var(--muted);
+  padding: 24px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+  .auth-progress .dot,
+  .strength .bar i {
+    transition: none;
+  }
 }
 
 /* ---------------------------------------------------------------------------

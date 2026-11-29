@@ -7,7 +7,7 @@ Read `docs/HANDOVER.md` first for current status and next tasks.
 ## Stack
 
 - Frontend (`frontend/`): React 19, TypeScript (strict), Vite 7, Tailwind 4, Radix/shadcn-style primitives, Motion, Recharts, Lucide, React Router 7, TanStack Query 5, Zustand, React Hook Form, Zod.
-- Backend (`backend/`): Java 21, Spring Boot 3.5 (MVC, Security, OAuth2 client, Data JPA, JDBC), Flyway, HikariCP, SpringDoc, Actuator, Gradle 8.14 wrapper.
+- Backend (`backend/`): Java 21, Spring Boot 3.5 (MVC, Security, WebSocket, Data JPA, JDBC; Nimbus JOSE for JWT cookies; Argon2id via BouncyCastle; libphonenumber), Flyway, HikariCP, SpringDoc, Actuator, Gradle 8.14 wrapper.
 - Database: Supabase PostgreSQL, dedicated `finora` schema owned by Flyway.
 - Deployment: one Docker image (Vite build → bundled into the Spring Boot JAR) → one Render web service.
 
@@ -23,12 +23,12 @@ Read `docs/HANDOVER.md` first for current status and next tasks.
 
 - Money is `BigDecimal` / `NUMERIC`; never float or double. JSON decimals are strings. Format in the browser with `utils/format.ts`.
 - Follow `docs/financial-rules.md`. Transfers, opening balances, adjustments and saving allocations are not income or expenses; fees are expenses. Never combine USD and KHR without a rate; never overwrite historical rate snapshots.
-- Authentication (owner decision, 2026-11-29): username/password is the primary Phase 1 sign-in. Public sign-up takes full name, username and email; a 10-character one-time password (BCrypt-hashed, 24 h) is emailed via SMTP (Gmail app password); signing in with it forces a password change (which does not ask for the one-time password again; a voluntary change in Settings still requires the current password), and `PasswordChangeGate` blocks every non-auth API until then. Google OIDC remains optional and is enabled only when `GOOGLE_CLIENT_ID` is set. Code: `security/PasswordAuth.java`, `GoogleLogin.java`, migration `V5__password_login.sql`.
+- Authentication (Finora 1.7, owner decision 2026-11-29): native username + password (Argon2id, 15–128 chars) with Telegram as the identity and recovery channel. No Google, no email. Registration: profile → `t.me/FinoraPeronalFinanceBot?start=reg_…` → confirm in the bot → 6-digit code in the private chat → password (state machine in `security/Registration.java`, bot side `telegram/TelegramIdentity.java`). Forgot password uses a Telegram code or a backup recovery code (`security/Recovery.java`). Pre-1.7 accounts have `auth_migration_required` and must upgrade through `/auth/migration/*`, keeping the same user id. Codes/tokens are stored only as HMAC (`AUTH_OTP_HMAC_SECRET`), never logged, never queued in the outbox, never sent to the alert channel. Docs: `docs/AUTHENTICATION_*.md`.
 - Sessions are stateless JWTs in HttpOnly cookies (owner decision): `FINORA_ACCESS` (HS256, 15 min, path `/`) and `FINORA_REFRESH` (path `/api/v1/auth`, SameSite=Strict, 30 days with "keep me signed in", else browser-session + 12 h). Both carry `sid` → a row in `auth_sessions`, checked on every request, so revocation is immediate. Refresh tokens are stored as SHA-256 hashes and rotate on every use; reuse outside a 60 s race window revokes all of the user's sessions. One active device per user: signing in revokes the others. CSRF uses an HttpOnly cookie token (`FINORA_CSRF`) fetched from `/auth/csrf`. Code: `security/Tokens.java`, `JwtCookieFilter.java`, `SessionApi.java`, migration `V6__token_sessions.sql`. Never put tokens in localStorage or response bodies. `JWT_SECRET` (≥32 bytes) is required in prod.
 - Every query is scoped to `db.user()` from the session (`FinoraPrincipal` from the JWT; `OidcUser` only in tests). Never accept a user ID from the client.
 - Transactions are edited in place and deleted permanently (owner decision); always keep the before-snapshot in `audit_logs.details` and run `validateBalances` before commit.
 - Financial writes call `db.lock(user)`, run in one `@Transactional` boundary, and use `Idempotency-Key` for postings.
-- Migrations: never edit an applied file (V1–V8). Add `V9__...` and later, non-destructive only. No drops, truncates or resets. Hibernate runs `ddl-auto: validate`.
+- Migrations: never edit an applied file (V1–V9). Add `V10__...` and later, non-destructive only. No drops, truncates or resets. Hibernate runs `ddl-auto: validate`.
 - Never connect destructive tests to Supabase. Tests use Testcontainers.
 - No secrets in the repo. Configuration comes from environment variables (`.env.example`).
 - Keep the Glacier Financial Glass design (`docs/design-reference.png`), the logo in `frontend/public/brand/`, and the brand tokens at the end of `styles/app.css`.
@@ -55,7 +55,7 @@ cd frontend && npm ci && npm test && npm run build
 # Backend (Docker must be running for Testcontainers)
 cd backend && ./gradlew test bootJar
 
-# Browser fixture: real API and disposable Postgres on 127.0.0.1:18080, no Google needed
+# Browser fixture: real API, disposable Postgres and a simulated Telegram on 127.0.0.1:18080
 cd frontend && npm run build && cd ../backend && ./gradlew browserFixture
 cd frontend && CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run e2e
 
@@ -65,4 +65,4 @@ docker build -t finora:local .
 
 ## Known limitations
 
-Receipts need Supabase Storage variables. Goal covers are limited to the built-in glacier image. Real Google sign-in and Supabase have not been exercised from this checkout. See `docs/PROJECT_STATUS.md`.
+Receipts need Supabase Storage variables. Goal covers are limited to the built-in glacier image. Telegram re-linking (switching to another Telegram account) is not built yet. See `docs/PROJECT_STATUS.md`.

@@ -21,10 +21,12 @@ const NO_REFRESH = [
   "/auth/refresh",
   "/auth/csrf",
   "/auth/logout",
-  "/auth/register",
-  "/auth/password-reset",
   "/auth/options",
+  "/auth/username/check",
+  "/auth/forgot-password",
+  "/auth/recovery-codes/redeem",
 ];
+const NO_REFRESH_PREFIX = ["/auth/register/", "/auth/reset-password/"];
 let refreshing: Promise<boolean> | undefined;
 /**
  * Exchanges the HttpOnly "keep me signed in" cookie for a new session. Single-flight: concurrent
@@ -78,7 +80,12 @@ export async function api<T>(
     cache: "no-store",
   });
   if (!res.ok) {
-    if (res.status === 401 && !retried && !NO_REFRESH.includes(path)) {
+    if (
+      res.status === 401 &&
+      !retried &&
+      !NO_REFRESH.includes(path) &&
+      !NO_REFRESH_PREFIX.some((p) => path.startsWith(p))
+    ) {
       // The session expired: try the refresh cookie once, then repeat the request.
       if (await refreshSession()) return api<T>(path, method, body, key, true);
     }

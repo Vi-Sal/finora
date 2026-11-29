@@ -148,7 +148,7 @@ public class Tokens {
     return db
         .rows(
             """
-            select coalesce(u.username,u.email) name,u.must_change_password from auth_sessions s
+            select coalesce(u.username,u.email) name,(u.must_change_password or u.auth_migration_required) must_change_password from auth_sessions s
             join users u on u.id=s.user_id
             where s.id=:sid and s.user_id=:u and s.revoked_at is null and s.expires_at>now()
               and u.status='ACTIVE'

@@ -13,30 +13,21 @@
 | `PORT` | Hosting provider port, default 8080. |
 | `SPRING_PROFILES_ACTIVE`, `COOKIE_SECURE` | Local HTTP uses `local` and `false`. Render uses `prod` and enforces secure cookies. |
 | `JWT_SECRET` | Session-cookie signing key, at least 32 random bytes, different per environment. |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Gmail SMTP with an app password, for one-time passwords. |
+| `AUTH_OTP_HMAC_SECRET` | Key (≥32 random bytes) for hashing one-time codes, Telegram links, browser bindings and recovery codes. Required in prod; `render.yaml` generates it. Other `AUTH_*` tuning values are listed in `.env.example`. |
 | `TELEGRAM_*` | Finora Bot; see `TELEGRAM_SETUP.md` and `TELEGRAM_DEPLOYMENT.md`. In production `TELEGRAM_MODE=webhook` and `TELEGRAM_WEBHOOK_AUTO_REGISTER=true`. |
 | `KEEP_AWAKE_ENABLED` | Self-ping to keep the free instance awake (below). |
 
-`.env.example` lists exactly these. Features that are built but currently switched off are configured only when needed and are not in the template:
+`.env.example` lists exactly these. A feature that is built but switched off is configured only when needed and isn't in the template:
 
 | Optional variable | Purpose |
 | --- | --- |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ALLOWED_EMAILS` | Optional Google sign-in (Web application client; comma-separated allowlist, required in prod once Google is enabled). |
 | `SUPABASE_URL`, `SUPABASE_STORAGE_SERVICE_KEY`, `SUPABASE_RECEIPTS_BUCKET` | Optional receipt uploads to a private Supabase Storage bucket. Leave unset to disable. |
 
 The template contains no usable secrets. Keep actual values in your local ignored environment file or in Render’s secret environment settings. Never pass the storage credential to Vite.
 
-## Google Cloud
+## Sign-in
 
-1. Select or create the Google Cloud project. Under Google Auth Platform, configure Branding, Audience and Data Access. Set the application name to Finora and supply your support and contact email.
-2. Use the audience appropriate to your Google organization. For an external app in testing, add each authorized personal account as a test user. Request `openid`, `profile` and `email`.
-3. Create an OAuth client of type **Web application**. Add the exact authorized redirect URIs:
-   - `http://localhost:8080/login/oauth2/code/google`
-   - `https://<your-actual-render-host>/login/oauth2/code/google`
-4. Store the client ID and secret on the backend. Set the same exact public origin in `APP_BASE_URL` and add each permitted address to `GOOGLE_ALLOWED_EMAILS`.
-5. Sign in from the application. Verify the intended account reaches onboarding, refresh the page, sign out and verify that a private API then returns 401. Try an unlisted account to verify the denial screen.
-
-Spring Security manages authorization state, OIDC nonce and ID-token validation. Finora persists the stable Google subject. [Google OpenID Connect guide](https://developers.google.com/identity/openid-connect/openid-connect)
+Finora 1.7 uses native usernames and passwords, verified through Telegram. Google sign-in and email delivery were removed, so no Google Cloud project or SMTP account is needed. Finora Bot must be configured (`TELEGRAM_*`), because registration, password reset and account upgrades all send their codes through it. See `AUTHENTICATION_ARCHITECTURE.md`.
 
 ## Supabase PostgreSQL and migrations
 
@@ -84,8 +75,6 @@ The scheduler catches up in bounded batches and retains pending items that lack 
 
 | Symptom | Check |
 | --- | --- |
-| OAuth redirect mismatch | Exact scheme, host, port and callback path in both Google Cloud and `APP_BASE_URL`. |
-| OAuth access denied | Google test-user audience, verified email and Finora allowlist. |
 | API returns 401 or 403 | Reauthenticate after session expiry. Retrieve a fresh CSRF token before a write. Use one hostname consistently in development. |
 | Database connection or migration failure | Pooler host, username suffix, password, certificate trust, schema ownership and existing Flyway history. Inspect before changing anything. |
 | Conversion unavailable | Enter an effective rate before posting cross-currency activity. Historical transaction rates are immutable. |

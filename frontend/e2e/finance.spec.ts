@@ -3,12 +3,10 @@ import { resolve } from "node:path";
 const sizes = [320, 375, 390, 430, 768, 1024, 1440, 1920];
 test("login, theme, public demo and responsive shell", async ({ page }) => {
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Welcome to Finora" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Continue with Google" }),
-  ).toHaveAttribute("href", "/oauth2/authorization/google");
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  // Native sign-in only: no Google, no email.
+  await expect(page.getByText(/Google/)).toHaveCount(0);
+  await expect(page.getByLabel(/email/i)).toHaveCount(0);
   await page.getByRole("button", { name: "dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "light theme" }).click();
@@ -37,9 +35,7 @@ test("login, theme, public demo and responsive shell", async ({ page }) => {
     fullPage: true,
   });
   await page.getByRole("link", { name: "Exit demo" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Welcome to Finora" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 });
 test("onboard, record, plan, refresh and navigate on mobile", async ({
   page,
@@ -253,37 +249,63 @@ test("onboard, record, plan, refresh and navigate on mobile", async ({
   await page.context().setOffline(false);
   expect(errors).toEqual([]);
 });
-test("sign up, one-time password, forced change and onboarding", async ({
+test("register through Telegram, verify the code, set a password and onboard", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const name = "user" + Date.now().toString(36);
+  const name = "dara_" + Date.now().toString(36);
   await page.goto("/");
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Create an account" }).click();
+  const connect = page.getByRole("button", { name: "Connect Telegram" });
+  await expect(connect).toBeDisabled();
   await page.getByLabel("Full name").fill("Dara Sok");
+  await expect(connect).toBeDisabled();
   await page.getByLabel("Username").fill(name);
-  await page.getByLabel("Email").fill(name + "@example.invalid");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Check your email" }),
-  ).toBeVisible();
-  const mail = await (await page.request.get("/__fixture/mail")).json();
-  expect(mail.one_time_password).toHaveLength(10);
-  await page.getByRole("button", { name: "Go to sign in" }).click();
-  await page.getByLabel("Username or email").fill(name);
-  await page.getByLabel("Password").fill(mail.one_time_password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Choose your password" }),
-  ).toBeVisible();
-  // Financial APIs stay closed until the password is changed.
-  expect((await page.request.get("/api/v1/wallets")).status()).toBe(403);
-  // The one-time password was just used to sign in, so it is not asked for again.
-  await expect(page.getByLabel("Current password")).toHaveCount(0);
-  await page.getByLabel("New password", { exact: true }).fill("Glacier-2026-safe");
-  await page.getByLabel("Confirm new password").fill("Glacier-2026-safe");
-  await page.getByRole("button", { name: "Set password and continue" }).click();
+  await expect(page.getByText("✓ Available")).toBeVisible();
+  await expect(connect).toBeEnabled();
+  await page.screenshot({ path: resolve("../docs/register.png") });
+  await connect.click();
+  const open = page.getByRole("link", { name: "Open Telegram" });
+  await expect(open).toBeVisible();
+  const link = (await open.getAttribute("href"))!;
+  expect(link).toMatch(/^https:\/\/t\.me\/FinoraPeronalFinanceBot\?start=reg_[A-Za-z0-9_-]{43}$/);
+  await page.screenshot({ path: resolve("../docs/register-telegram.png") });
+  // The fixture plays the Telegram user: open the link as @name and press "Yes, connect".
+  const params = new URLSearchParams({ link, username: name });
+  expect((await page.request.get(`/__fixture/telegram/connect?${params}`)).ok()).toBe(true);
+  await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
+  await expect(page.getByText(`Telegram connected as @${name}`)).toBeVisible();
+  const verify = page.getByRole("button", { name: "Verify", exact: true });
+  await expect(verify).toBeDisabled();
+  const { code } = await (await page.request.get("/__fixture/telegram/code")).json();
+  expect(code).toMatch(/^\d{6}$/);
+  // Paste the whole code into the first box.
+  await page.getByLabel("Digit 1").focus();
+  await page.evaluate((c) => {
+    const data = new DataTransfer();
+    data.setData("text", c);
+    document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+  }, code);
+  await expect(verify).toBeEnabled();
+  await page.screenshot({ path: resolve("../docs/register-code.png") });
+  await verify.click();
+  await expect(page.getByRole("heading", { name: "Create your password" })).toBeVisible();
+  const create = page.getByRole("button", { name: "Create account" });
+  await page.getByLabel("New password").fill("Short pass");
+  await page.getByLabel("Confirm password").fill("Short pass");
+  await expect(create).toBeDisabled(); // under 15 characters
+  await page.getByLabel("New password").fill("Kampot pepper and sea salt");
+  await page.getByLabel("Confirm password").fill("Kampot pepper and sea salt");
+  await expect(create).toBeEnabled();
+  await page.screenshot({ path: resolve("../docs/register-password.png") });
+  await create.click();
+  await expect(page.getByRole("heading", { name: "Welcome to Finora" })).toBeVisible();
+  await expect(page.locator(".recovery-codes li")).toHaveCount(10);
+  const cont = page.getByRole("button", { name: "Continue to Finora" });
+  await expect(cont).toBeDisabled();
+  await page.getByLabel("I saved my recovery codes somewhere safe").check();
+  await cont.click();
   await expect(page.getByRole("heading", { name: /Welcome, Dara/ })).toBeVisible();
   expect((await page.request.get("/api/v1/wallets")).status()).toBe(200);
   // Both tokens are HttpOnly cookies, invisible to page scripts.
@@ -295,18 +317,14 @@ test("sign up, one-time password, forced change and onboarding", async ({
   await page.context().clearCookies({ name: "FINORA_ACCESS" });
   await page.reload();
   await expect(page.getByRole("heading", { name: /Welcome, Dara/ })).toBeVisible();
-  // Signing in from another browser signs this one out on its next request.
-  const other = await page.context().browser()!.newContext({
-    baseURL: "http://127.0.0.1:18080",
-  });
+  // Signing in from another browser with username + password signs this one out.
+  const other = await page.context().browser()!.newContext({ baseURL: "http://127.0.0.1:18080" });
   const second = await other.newPage();
   await second.goto("/");
-  await second.getByLabel("Username or email").fill(name);
-  await second.getByLabel("Password").fill("Glacier-2026-safe");
+  await second.getByLabel("Username").fill(name);
+  await second.getByLabel("Password", { exact: true }).fill("Kampot pepper and sea salt");
   await second.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(
-    second.getByRole("heading", { name: /Welcome, Dara/ }),
-  ).toBeVisible();
+  await expect(second.getByRole("heading", { name: /Welcome, Dara/ })).toBeVisible();
   await page.reload();
   await expect(page.getByText("You signed in on another device")).toBeVisible();
   await other.close();

@@ -114,6 +114,11 @@ public class TelegramLinks {
   @PostMapping("/link")
   @Transactional
   public Map<String, Object> link() {
+    // Finora 1.7: Telegram is linked and verified during registration or account migration only.
+    // Re-linking another Telegram account (TELEGRAM_RELINK) is not available yet.
+    if (true)
+      throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+          "Telegram is connected when you create or upgrade your account.");
     configured();
     UUID u = db.user();
     db.lock(u);
@@ -253,6 +258,9 @@ public class TelegramLinks {
   @DeleteMapping("/link")
   @Transactional
   public Map<String, Object> unlink() {
+    if (true)
+      throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+          "Telegram is your sign-in recovery channel and can't be disconnected.");
     disconnect(db.user(), "WEB");
     return status();
   }

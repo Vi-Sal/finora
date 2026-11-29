@@ -4,11 +4,18 @@ export type Datum = Record<string, string | number | boolean | null>;
 export interface Profile {
   id: string;
   full_name: string;
-  email: string;
   picture: string | null;
   username?: string | null;
   must_change_password?: boolean;
-  auth_method?: "google" | "password";
+  migration_required?: boolean;
+  auth_method?: "password";
+  has_phone?: boolean;
+  phone_masked?: string | null;
+  phone_source?: string | null;
+  telegram_username?: string | null;
+  telegram_linked_at?: string | null;
+  telegram_verified_at?: string | null;
+  recovery_codes_left?: number;
 }
 export interface Preferences {
   currency: Currency;
