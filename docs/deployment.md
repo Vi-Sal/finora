@@ -61,6 +61,10 @@ Push this repository to a GitHub repository you control and connect it to Render
 
 Sign-ins are stateless JWT cookies backed by the `auth_sessions` table, so a restart or redeploy keeps users signed in. Live-update sockets reconnect by themselves after a restart. Run a single application instance (live updates are tracked in memory).
 
+### Region (speed)
+
+Every dashboard request makes about 15 database queries, run one after another. Render's default region is Oregon, while the Supabase project is in Tokyo (`ap-northeast-1`), so each query crosses the Pacific (roughly 120–150 ms). Put the web service and the database in the same or a nearby region. For Cambodia, use Render **Singapore** with Supabase **Singapore (ap-southeast-1)** or Tokyo. Render can't move an existing service between regions, so create a new service in the right region from the same repository, copy the environment, then delete the old one. `Db` also remembers the account, timezone and exchange-rate lookups for the length of a request (`common/RequestMemo.java`), and the dashboard shows each card as soon as its own data arrives.
+
 ### Keeping the free instance awake
 
 Render stops a free web service after 15 minutes without inbound traffic, and a sleeping service runs no schedules (recurring postings, Telegram summaries) and answers its first request slowly. `config/KeepAwake.java` therefore calls the service's own public URL, `RENDER_EXTERNAL_URL` + `/api/v1/ping`, every minute (`KEEP_AWAKE_INTERVAL_MS`, default 60000). Render sets `RENDER_EXTERNAL_URL` automatically, so nothing needs configuring; set `KEEP_AWAKE_URL` to override it or `KEEP_AWAKE_ENABLED=false` to turn it off. The request goes out through Render's public proxy, which is what counts as traffic.

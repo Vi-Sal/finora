@@ -50,6 +50,12 @@ public class Db {
   /** The signed-in user, always derived from the server session, never from the request. */
   public UUID user() {
     var auth = SecurityContextHolder.getContext().getAuthentication();
+    if (auth != null && auth.getPrincipal() instanceof com.finora.security.FinoraPrincipal fp)
+      return perRequest("finora.user:" + fp.id(), () -> activeUser(auth));
+    return activeUser(auth);
+  }
+
+  private UUID activeUser(org.springframework.security.core.Authentication auth) {
     var principal = auth == null ? null : auth.getPrincipal();
     java.util.Optional<com.finora.user.Profile> profile =
         principal instanceof com.finora.security.FinoraPrincipal p
@@ -112,6 +118,10 @@ public class Db {
   }
 
   public BigDecimal rate(UUID u, LocalDate day) {
+    return perRequest("finora.rate:" + u + ":" + day, () -> rateQuery(u, day));
+  }
+
+  private BigDecimal rateQuery(UUID u, LocalDate day) {
     return jdbc.sql(
             "select khr_per_usd from exchange_rates where user_id=? and effective_date<=? order by"
                 + " effective_date desc limit 1")
@@ -122,6 +132,29 @@ public class Db {
   }
 
   public LocalDate today(UUID u) {
+    return perRequest("finora.today:" + u, () -> todayQuery(u));
+  }
+
+  private static final Object NONE = new Object();
+
+  /**
+   * Remembers a lookup for the rest of the current HTTP request (the dashboard otherwise repeats
+   * the same timezone, exchange-rate and account lookups dozens of times per request). Outside a
+   * request (scheduler, Telegram worker threads) it simply runs the lookup.
+   */
+  @SuppressWarnings("unchecked")
+  private <T> T perRequest(String key, java.util.function.Supplier<T> lookup) {
+    var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+    int scope = org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST;
+    if (attrs == null || attrs.getAttribute(RequestMemo.ENABLED, scope) == null) return lookup.get();
+    Object hit = attrs.getAttribute(key, scope);
+    if (hit != null) return hit == NONE ? null : (T) hit;
+    T value = lookup.get();
+    attrs.setAttribute(key, value == null ? NONE : value, scope);
+    return value;
+  }
+
+  private LocalDate todayQuery(UUID u) {
     String zone =
         jdbc.sql("select timezone from user_preferences where user_id=?")
             .param(u)

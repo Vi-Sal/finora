@@ -26,7 +26,7 @@ import type { Datum, Summary, Page, Currency } from "../../types";
 import { useData, params } from "../../services/api";
 import { useUI } from "../../stores/ui";
 import { iso, range, money, shortDate, label } from "../../utils/format";
-import { Card, Empty, Busy, ErrorBox } from "../../components/glass/System";
+import { Card, Empty, ErrorBox, GlassSkeleton } from "../../components/glass/System";
 import { FinanceChart } from "../../components/charts/FinanceChart";
 import { useWorkspace } from "../../app/context";
 import { subMonths, startOfMonth } from "date-fns";
@@ -168,6 +168,7 @@ export function GoalProgress({ goal }: { goal: Datum }) {
 }
 export function DashboardCards({
   summary,
+  currency,
   cash,
   categories,
   goals,
@@ -175,16 +176,18 @@ export function DashboardCards({
   demo = false,
   onDrill,
 }: {
-  summary: Summary;
-  cash: Datum[];
-  categories: Datum[];
-  goals: Datum[];
-  recent: Datum[];
+  /** undefined while loading: each block shows its own placeholder and fills in as data arrives. */
+  summary?: Summary;
+  currency: Currency;
+  cash?: Datum[];
+  categories?: Datum[];
+  goals?: Datum[];
+  recent?: Datum[];
   demo?: boolean;
   onDrill: (path: string) => void;
 }) {
   const { privacy, setPrivacy } = useUI();
-  const fmt = (v: unknown) => money(v, summary.currency, privacy);
+  const fmt = (v: unknown) => money(v, currency, privacy);
   const metrics = [
     {
       name: "Income",
@@ -210,6 +213,15 @@ export function DashboardCards({
   ] as const;
   return (
     <>
+      {!summary ? (
+        <div className="metric-grid">
+          {[0, 1, 2, 3].map((i) => (
+            <div className={i === 0 ? "balance-card" : "card metric"} key={i}>
+              <GlassSkeleton />
+            </div>
+          ))}
+        </div>
+      ) : (
       <div className="metric-grid">
         <div className="balance-card">
           <div className="balance-top">
@@ -233,7 +245,7 @@ export function DashboardCards({
           <small>
             {!privacy && summary.changes?.balance != null
               ? summary.changes.balance + "% vs prior closing balance"
-              : "Across liquid wallets · " + summary.currency}
+              : "Across liquid wallets · " + currency}
           </small>
         </div>
         {metrics.map(({ name, key, icon: I, color, path }) => {
@@ -283,6 +295,7 @@ export function DashboardCards({
           );
         })}
       </div>
+      )}
       <div className="dashboard-pair">
         <Card>
           <div className="card-head">
@@ -290,7 +303,7 @@ export function DashboardCards({
               <h2>Cash flow</h2>
             </div>
           </div>
-          <FinanceChart data={cash} currency={summary.currency} />
+          {cash ? <FinanceChart data={cash} currency={currency} /> : <GlassSkeleton />}
         </Card>
         <Card>
           <div className="card-head">
@@ -298,12 +311,16 @@ export function DashboardCards({
               <h2>Expenses by category</h2>
             </div>
           </div>
-          <FinanceChart
-            data={categories}
-            kind="donut"
-            currency={summary.currency}
-            onCategory={(id) => onDrill("/transactions?category=" + id)}
-          />
+          {categories ? (
+            <FinanceChart
+              data={categories}
+              kind="donut"
+              currency={currency}
+              onCategory={(id) => onDrill("/transactions?category=" + id)}
+            />
+          ) : (
+            <GlassSkeleton />
+          )}
         </Card>
       </div>
       <div className="dashboard-pair lower">
@@ -314,7 +331,9 @@ export function DashboardCards({
               View all <ChevronRight size={14} />
             </button>
           </div>
-          {goals.length ? (
+          {!goals ? (
+            <GlassSkeleton />
+          ) : goals.length ? (
             goals.slice(0, 3).map((g, i) => <GoalProgress goal={g} key={i} />)
           ) : (
             <Empty title="A goal starts here">
@@ -332,10 +351,14 @@ export function DashboardCards({
               View all <ChevronRight size={14} />
             </button>
           </div>
-          <TransactionsList
-            items={recent.slice(0, 4)}
-            onClick={(r) => onDrill("/transactions?id=" + r.id)}
-          />
+          {recent ? (
+            <TransactionsList
+              items={recent.slice(0, 4)}
+              onClick={(r) => onDrill("/transactions?id=" + r.id)}
+            />
+          ) : (
+            <GlassSkeleton />
+          )}
         </Card>
       </div>
       {demo && <span className="sr-only">Sample financial records</span>}
@@ -416,6 +439,7 @@ export default function Overview() {
             Wallet
             <select value={wallet} onChange={(e) => setWallet(e.target.value)}>
               <option value="">All wallets</option>
+              {wallets.isLoading && <GlassSkeleton />}
               {wallets.data
                 ?.filter((w) => !w.archived)
                 .map((w) => (
@@ -437,13 +461,19 @@ export default function Overview() {
           </label>
         </div>
       )}
-      {error ? (
-        <ErrorBox error={error.error} retry={() => error.refetch()} />
-      ) : all.some((x) => x.isLoading) || !s.data ? (
-        <Busy />
+      {s.error ? (
+        <ErrorBox error={s.error} retry={() => s.refetch()} />
       ) : (
         <>
-          {s.data.balance == null && (
+          {error && error !== s && (
+            <div className="card rate-notice" role="alert">
+              <strong>Part of the dashboard couldn't load.</strong>{" "}
+              <button className="text-button" onClick={() => error.refetch()}>
+                Retry
+              </button>
+            </div>
+          )}
+          {s.data && s.data.balance == null && (
             <Link className="card rate-notice" to="/settings">
               <strong>Add an exchange rate to combine USD and KHR</strong>
               <small className="block">
@@ -455,10 +485,11 @@ export default function Overview() {
           )}
           <DashboardCards
             summary={s.data}
-            cash={cash.data || []}
-            categories={cats.data || []}
-            goals={(goals.data || []).filter((g) => g.status === "ACTIVE")}
-            recent={recent.data?.items || []}
+            currency={s.data?.currency || currency}
+            cash={cash.data}
+            categories={cats.data}
+            goals={goals.data?.filter((g) => g.status === "ACTIVE")}
+            recent={recent.data ? recent.data.items || [] : undefined}
             onDrill={(path) => {
               if (!path.startsWith("/transactions")) {
                 go(path);
@@ -481,6 +512,10 @@ export default function Overview() {
                   ⓘ
                 </GlassTooltip>
               </h2>
+              {!s.data ? (
+                <GlassSkeleton />
+              ) : (
+              <>
               <h3>{money(s.data.safe_to_spend, currency, hide)}</h3>
               <GlassPopover title="Planning estimate · calculation">
                 <dl>
@@ -501,9 +536,14 @@ export default function Overview() {
                   ))}
                 </dl>
               </GlassPopover>
+              </>
+              )}
             </Card>
             <Card>
               <h2>Period summary</h2>
+              {!s.data ? (
+                <GlassSkeleton />
+              ) : (
               <dl>
                 {[
                   ["Net cash flow", "net"],
@@ -519,6 +559,7 @@ export default function Overview() {
                   </div>
                 ))}
               </dl>
+              )}
             </Card>
           </div>
           <div className="dashboard-pair">
@@ -539,7 +580,9 @@ export default function Overview() {
             </Card>
             <Card>
               <h2>Budget progress</h2>
-              {budgets.data?.some((b) => !b.archived) ? (
+              {budgets.isLoading ? (
+                <GlassSkeleton />
+              ) : budgets.data?.some((b) => !b.archived) ? (
                 budgets.data
                   .filter((b) => !b.archived)
                   .map((b) => (
@@ -566,7 +609,9 @@ export default function Overview() {
           <div className="dashboard-pair">
             <Card>
               <h2>Upcoming payments</h2>
-              {upcoming.data?.length ? (
+              {upcoming.isLoading ? (
+                <GlassSkeleton />
+              ) : upcoming.data?.length ? (
                 upcoming.data.slice(0, 4).map((o) => (
                   <Link
                     className="item-link"
@@ -591,7 +636,9 @@ export default function Overview() {
             </Card>
             <Card>
               <h2>Financial insights</h2>
-              {insights.data?.length ? (
+              {insights.isLoading ? (
+                <GlassSkeleton />
+              ) : insights.data?.length ? (
                 insights.data.map((i) => (
                   <Link
                     className={"item-link insight " + String(i.tone || "info")}
@@ -689,6 +736,7 @@ export function Demo() {
       </div>
       <DashboardCards
         summary={summary}
+        currency={summary.currency as Currency}
         cash={cash}
         categories={cats}
         goals={goals}
