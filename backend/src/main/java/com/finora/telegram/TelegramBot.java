@@ -81,6 +81,7 @@ public class TelegramBot {
           new Command("language", "English or Khmer", "ភាសាអង់គ្លេស ឬខ្មែរ", null, true),
           new Command("currency", "Report currency", "រូបិយប័ណ្ណរបាយការណ៍", null, true),
           new Command("account", "Linked account details", "ព័ត៌មានគណនី", null, true),
+          new Command("phone", "Share your phone number", "ចែករំលែកលេខទូរស័ព្ទ", null, true),
           new Command("link", "Connect your Finora account", "ភ្ជាប់គណនី Finora", null, false),
           new Command("cancel", "Cancel the current operation", "បោះបង់សកម្មភាព", null, false));
 
@@ -163,7 +164,11 @@ public class TelegramBot {
     // Registration, migration and phone sharing never reach the financial bot.
     if (identity.handle(update, message, from, chat, lang, input, callbackId)) return;
     var account = store.byTelegramUser(user);
-    account.ifPresent(a -> store.touch(a.id()));
+    account.ifPresent(
+        a -> {
+          store.touch(a.id());
+          identity.refreshProfile(a.id(), a.userId(), from);
+        });
 
     // Unlinked: only welcome, help and the /start link flow; never financial data.
     if (account.isEmpty()) {
@@ -295,6 +300,7 @@ public class TelegramBot {
       case "currency" ->
           reply(c, text.t(c.lang(), "currency.choose"), keyboard(List.of(button("USD $", "cur:USD"), button("KHR ៛", "cur:KHR"))));
       case "account" -> account(c);
+      case "phone" -> identity.askPhone(c.chat(), c.lang());
       case "link" -> reply(c, text.t(c.lang(), "link.already"), home(c));
       default -> reply(c, text.t(c.lang(), "parse.unknown"), home(c));
     }

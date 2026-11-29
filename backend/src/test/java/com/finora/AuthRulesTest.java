@@ -46,11 +46,12 @@ class AuthRulesTest {
 
   @Test
   void passwordPolicyFollowsLengthNotComposition() {
-    var policy = new AuthPolicy(new MockEnvironment(), 300, 60, 5, 5, 600, 1800, 600, 15, 128, 10, true, false, "x".repeat(40));
+    var policy = new AuthPolicy(new MockEnvironment(), 300, 60, 5, 5, 600, 1800, 600, 8, 128, 10, true, false, "x".repeat(40));
     var passwords = new Passwords(policy, 2, "http://127.0.0.1:1/");
     passwords.validate("correct horse battery staple", "correct horse battery staple", "dara_sok", "Dara Sok");
     passwords.validate("ពាក្យសម្ងាត់វែងល្អណាស់ណា", null, "dara_sok", null); // Unicode, no digits or symbols needed
-    for (String bad : new String[] {"short-password", "a".repeat(129), "passwordpassword", "aaaaaaaaaaaaaaaaaaaa", "my name is dara_sok ok"})
+    passwords.validate("Kampot-88", null, "dara_sok", "Dara Sok"); // 8+ characters is enough
+    for (String bad : new String[] {"short-1", "Password1", "12345678", "a".repeat(129), "passwordpassword", "aaaaaaaaaaaaaaaaaaaa", "my name is dara_sok ok"})
       assertThrows(ResponseStatusException.class, () -> passwords.validate(bad, null, "dara_sok", "Dara Sok"), bad);
     assertThrows(ResponseStatusException.class, () -> passwords.validate("correct horse battery staple", "correct horse battery stapl", null, null));
     // Argon2id, never truncated: a 100-character password differs from its first 72 characters.

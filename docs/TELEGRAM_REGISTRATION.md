@@ -19,6 +19,13 @@
 
 Messages exist in English and Khmer (`messages_*.properties`, keys `auth.*`). Telegram's `language_code` chooses the language.
 
+## After registration
+
+- Every message from a linked user refreshes the stored Telegram username, first and last name and language in `telegram_accounts`. These are display only; the identity stays the numeric Telegram user ID. Each change is written to `audit_logs` as `TELEGRAM_PROFILE_UPDATED`, with the before and after values.
+- `/phone` offers the share-contact button at any time. Only the user's own number is saved, to `users.phone_number` with source `TELEGRAM_CONTACT`. Telegram never gives a bot a phone number unless the user taps share.
+- Account upgrades (migration) also offer the phone button.
+- The Finora username is shown without `@`; `@` is used only for Telegram usernames.
+
 ## Testing with a separate bot
 
 Never test against the production bot or its webhook.

@@ -11,7 +11,7 @@ import qrcode from "qrcode-generator";
 import { Check, Copy, Download, Eye, EyeOff, Layers3, ShieldCheck } from "lucide-react";
 import { Brand, ThemeSwitch } from "../../components/glass/System";
 
-export const PASSWORD_MIN = 15;
+export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 export const TELEGRAM_BOT = "FinoraPeronalFinanceBot";
 

@@ -83,7 +83,8 @@ describe("financial presentation", () => {
     vi.unstubAllGlobals();
   });
   it("checks new passwords before sending them", () => {
-    expect(passwordProblem("Glacier-2026", "Glacier-2026")).toMatch(/15/);
+    expect(passwordProblem("Glacier", "Glacier")).toMatch(/8/);
+    expect(passwordProblem("Glacier-26", "Glacier-26")).toBe("");
     expect(passwordProblem("aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa")).toMatch(/predictable/);
     expect(passwordProblem("dara_sok river walk", "dara_sok river walk", "@dara_sok")).toMatch(/username/);
     expect(passwordProblem("correct horse battery", "correct horse batter")).toMatch(/match/);

@@ -26,7 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
  * baseline, sized for Render's 512 MB instances); legacy BCrypt hashes still verify until the user
  * migrates. Concurrent hashing is bounded so a burst of sign-ins cannot exhaust memory.
  *
- * <p>Policy (NIST SP 800-63B style): 15–128 characters, any Unicode including spaces, no
+ * <p>Policy (NIST SP 800-63B style): 8–128 characters (AUTH_PASSWORD_MIN_LENGTH), any Unicode including spaces, no
  * composition rules, no truncation; rejects common passwords and, when enabled, passwords found in
  * breaches via the Have I Been Pwned k-anonymity range API (only the first 5 hex characters of the
  * SHA-1 leave the server; the check fails open when the service is unreachable).
@@ -43,6 +43,11 @@ public class Passwords {
           "passwordpassword", "password1234567", "123456789012345", "qwertyuiopasdfg",
           "iloveyouiloveyou", "123456789123456", "abcdefghijklmno", "111111111111111",
           "000000000000000", "passw0rdpassw0rd", "letmeinletmein1", "welcome12345678",
+          "password", "password1", "password12", "password123", "passw0rd", "p@ssw0rd", "12345678",
+          "123456789", "1234567890", "87654321", "11111111", "00000000", "qwertyui", "qwerty123",
+          "qwertyuiop", "iloveyou", "iloveyou1", "sunshine", "princess", "football", "baseball",
+          "welcome1", "welcome123", "abc12345", "abcd1234", "admin123", "letmein1", "trustno1",
+          "zaq12wsx", "1q2w3e4r", "asdfghjk", "superman", "starwars", "finora123", "monkey123",
           "finorafinorafinora", "qwerty123456789", "123412341234123", "aaaaaaaaaaaaaaa",
           "password123456789", "administrator123", "trustno1trustno1", "changemechangeme");
 

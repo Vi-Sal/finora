@@ -1816,20 +1816,13 @@ a.secondary.button {
   gap: 6px;
   text-decoration: none;
 }
-.at-field,
+.username-field,
 .password-field {
   position: relative;
   display: flex;
   align-items: center;
 }
-.at-field > span {
-  position: absolute;
-  left: 12px;
-  color: var(--muted);
-  pointer-events: none;
-}
-.at-field input {
-  padding-left: 28px;
+.username-field input {
   width: 100%;
 }
 .password-field input {

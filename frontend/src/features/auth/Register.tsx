@@ -240,8 +240,7 @@ export default function Register({
           )}
           <label>
             Username
-            <span className="at-field">
-              <span aria-hidden>@</span>
+            <span className="username-field">
               <input
                 aria-label="Username"
                 autoComplete="username"
@@ -251,7 +250,7 @@ export default function Register({
                 maxLength={33}
                 aria-invalid={!!username && (!!userError || availability.result === "taken")}
                 aria-describedby="username-help"
-                onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
+                onChange={(e) => setUsername(e.target.value.replace(/\s|@/g, ""))}
               />
             </span>
             <small id="username-help" className={availability.result === "taken" || (username && userError) ? "field-error" : "hint"}>
@@ -375,7 +374,7 @@ export default function Register({
         >
           <h2>Create your password</h2>
           <p className="connected">
-            <CheckCircle2 size={16} /> Telegram verified for <strong>@{status.username}</strong>
+            <CheckCircle2 size={16} /> Telegram verified for username <strong>{status.username}</strong>
           </p>
           <NewPasswordFields
             password={password}

@@ -15,7 +15,7 @@ No account uses Google, so Google sign-in was removed outright. The one existing
 3. The web app shows **Upgrade your account**:
    - The user chooses any available native username (it doesn't need to match Telegram).
    - They open the `mig_` deep link and confirm in the bot, which checks that the Telegram account isn't linked to another Finora account.
-   - They enter the six-digit code (purpose `ACCOUNT_MIGRATION`) and set a new password of 15 or more characters.
+   - They enter the six-digit code (purpose `ACCOUNT_MIGRATION`) and set a new password of 8 or more characters.
 4. Completion updates the **same `users` row**:
    - username and normalised username
    - Argon2id password hash

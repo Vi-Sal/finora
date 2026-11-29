@@ -293,9 +293,9 @@ test("register through Telegram, verify the code, set a password and onboard", a
   await verify.click();
   await expect(page.getByRole("heading", { name: "Create your password" })).toBeVisible();
   const create = page.getByRole("button", { name: "Create account" });
-  await page.getByLabel("New password").fill("Short pass");
-  await page.getByLabel("Confirm password").fill("Short pass");
-  await expect(create).toBeDisabled(); // under 15 characters
+  await page.getByLabel("New password").fill("Short1");
+  await page.getByLabel("Confirm password").fill("Short1");
+  await expect(create).toBeDisabled(); // under 8 characters
   await page.getByLabel("New password").fill("Kampot pepper and sea salt");
   await page.getByLabel("Confirm password").fill("Kampot pepper and sea salt");
   await expect(create).toBeEnabled();

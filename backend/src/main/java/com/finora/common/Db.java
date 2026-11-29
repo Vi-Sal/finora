@@ -23,7 +23,8 @@ public class Db {
           "PASSWORD_CHANGED",
           "SIGNED_OUT_EVERYWHERE",
           "OTHER_DEVICES_SIGNED_OUT",
-          "REFRESH_TOKEN_REUSE");
+          "REFRESH_TOKEN_REUSE",
+          "TELEGRAM_PROFILE_UPDATED");
 
   public Db(
       JdbcClient jdbc,

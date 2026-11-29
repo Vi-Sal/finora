@@ -169,7 +169,7 @@ public class TelegramIdentity {
     }
     db.run("update auth_registrations set status='TELEGRAM_CONNECTED',problem=null,updated_at=now(),version=version+1 where id=:id", "id", id);
     out.message(null, chat, text.t(lang, "auth.connected"), null);
-    if (policy.phoneCollection && "REGISTRATION".equals(r.get("kind"))) {
+    if (policy.phoneCollection) {
       db.run("update auth_registrations set phone_status='REQUESTED' where id=:id and phone_status='NONE'", "id", id);
       out.message(null, chat, text.t(lang, "auth.phone.ask"), contactKeyboard(lang));
     }
@@ -234,7 +234,10 @@ public class TelegramIdentity {
         order by created_at desc limit 1 for update
         """,
         "t", tgUser, "c", chat);
-    if (rows.isEmpty()) return; // contacts outside a registration are ignored, never stored
+    if (rows.isEmpty()) {
+      linkedContact(contact, tgUser, chat, lang);
+      return;
+    }
     var r = rows.getFirst();
     UUID id = (UUID) r.get("id");
     // Only the sender's own contact counts: forwarded or other people's contacts are refused.
@@ -262,10 +265,82 @@ public class TelegramIdentity {
     out.flushAfterCommit();
   }
 
+  /** A linked user shares their own number at any time (via /phone); others' contacts are refused. */
+  private void linkedContact(JsonNode contact, long tgUser, long chat, String lang) {
+    var linked = db.rows(
+        "select user_id from telegram_accounts where telegram_user_id=:t and telegram_chat_id=:c and status='CONNECTED'",
+        "t", tgUser, "c", chat);
+    if (linked.isEmpty()) return; // unknown senders' contacts are ignored, never stored
+    if (contact.path("user_id").asLong(0) != tgUser) {
+      out.message(null, chat, text.t(lang, "auth.phone.notyours"), contactKeyboard(lang));
+      out.flushAfterCommit();
+      return;
+    }
+    String e164 = e164(contact.path("phone_number").asText(""));
+    if (e164 == null) {
+      out.message(null, chat, text.t(lang, "auth.phone.invalid"), removeKeyboard());
+      out.flushAfterCommit();
+      return;
+    }
+    UUID user = (UUID) linked.getFirst().get("user_id");
+    db.run(
+        "update users set phone_number=:n,phone_number_source='TELEGRAM_CONTACT',phone_number_shared_at=now(),updated_at=now() where id=:u",
+        "n", e164, "u", user);
+    db.audit(user, "PHONE_NUMBER_SHARED", user);
+    out.message(null, chat, text.t(lang, "auth.phone.saved"), removeKeyboard());
+    out.flushAfterCommit();
+  }
+
+  /** /phone: offers Telegram's share-contact button to a linked user. */
+  public void askPhone(long chat, String lang) {
+    out.message(null, chat, text.t(lang, "auth.phone.ask.linked"), contactKeyboard(lang));
+    out.flushAfterCommit();
+  }
+
+  /**
+   * Keeps the stored Telegram profile (username, names, language) current from every update of a
+   * linked user; each change is audited with the before and after values. Display only: the
+   * identity stays the numeric Telegram user id.
+   */
+  public void refreshProfile(UUID account, UUID user, JsonNode from) {
+    String un = trim(blankToNull(from.path("username").asText(null)), 64);
+    String fn = trim(blankToNull(from.path("first_name").asText(null)), 128);
+    String ln = trim(blankToNull(from.path("last_name").asText(null)), 128);
+    String lc = trim(blankToNull(from.path("language_code").asText(null)), 16);
+    var before = db.rows(
+        """
+        select telegram_username,first_name,last_name,language_code from telegram_accounts where id=:id
+          and (telegram_username is distinct from :un or first_name is distinct from :fn
+            or last_name is distinct from :ln or language_code is distinct from :lc)
+        """,
+        "id", account, "un", un, "fn", fn, "ln", ln, "lc", lc);
+    if (before.isEmpty()) return;
+    db.run(
+        "update telegram_accounts set telegram_username=:un,first_name=:fn,last_name=:ln,language_code=:lc,updated_at=now() where id=:id",
+        "un", un, "fn", fn, "ln", ln, "lc", lc, "id", account);
+    try {
+      var b = before.getFirst();
+      var details = new LinkedHashMap<String, Object>();
+      details.put("before", Map.of("username", Objects.toString(b.get("telegram_username"), ""), "first_name", Objects.toString(b.get("first_name"), ""),
+          "last_name", Objects.toString(b.get("last_name"), ""), "language_code", Objects.toString(b.get("language_code"), "")));
+      details.put("after", Map.of("username", Objects.toString(un, ""), "first_name", Objects.toString(fn, ""),
+          "last_name", Objects.toString(ln, ""), "language_code", Objects.toString(lc, "")));
+      db.audit(user, "TELEGRAM_PROFILE_UPDATED", account, new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(details));
+    } catch (Exception e) {
+      db.audit(user, "TELEGRAM_PROFILE_UPDATED", account);
+    }
+  }
+
+  private static String blankToNull(String v) {
+    return v == null || v.isBlank() ? null : v;
+  }
+
   boolean skip(long tgUser, long chat, String lang) {
     int n = db.run(
         "update auth_registrations set phone_status='SKIPPED',updated_at=now() where telegram_user_id=:t and phone_status='REQUESTED'",
         "t", tgUser);
+    if (n == 0)
+      n = db.rows("select 1 from telegram_accounts where telegram_user_id=:t and status='CONNECTED'", "t", tgUser).size();
     if (n == 0) return false;
     out.message(null, chat, text.t(lang, "auth.phone.skipped"), removeKeyboard());
     out.flushAfterCommit();

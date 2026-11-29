@@ -572,7 +572,7 @@ class TelegramIT {
     String chosen = "my_finora_" + updates.incrementAndGet();
     String token = init("Dara Sok", chosen);
     text("/start reg_" + token);
-    assertTrue(lastText().contains("Connect Telegram to Finora") && lastText().contains("@" + chosen), lastText());
+    assertTrue(lastText().contains("Connect Telegram to Finora") && lastText().contains("<b>" + chosen + "</b>") && !lastText().contains("@" + chosen), lastText());
     press("ra:y:" + db.row("select code from auth_registrations where normalized_username=:n", "n", chosen).get("code"));
     assertEquals("OTP_PENDING", regStatus());
     assertEquals(tgName, body(call("GET", "/api/v1/auth/register/status", null, reg)).get("telegram_username").asText());
@@ -717,5 +717,27 @@ class TelegramIT {
     var fresh = call("POST", "/api/v1/auth/login", "{\"username\":\"" + tgName + "\",\"password\":\"Phnom Penh riverside walk\"}").andExpect(status().isOk())
         .andReturn().getResponse().getCookie(Tokens.ACCESS);
     http.perform(get("/api/v1/wallets").cookie(fresh)).andExpect(status().isOk());
+  }
+
+  @Test
+  void linkedUsersTelegramProfileIsTrackedAndPhoneCanBeShared() throws Exception {
+    link();
+    // A changed Telegram username/name is stored (display only) and audited.
+    tgName = "renamed_" + updates.incrementAndGet();
+    text("/help");
+    assertEquals(tgName, db.row("select telegram_username from telegram_accounts where user_id=:u", "u", user).get("telegram_username"));
+    var audit = db.rows("select details::text d from audit_logs where user_id=:u and action='TELEGRAM_PROFILE_UPDATED'", "u", user);
+    assertFalse(audit.isEmpty());
+    assertTrue(audit.getLast().get("d").toString().contains(tgName), audit.toString());
+    // /phone offers Telegram's share-contact button; only the user's own contact is saved.
+    text("/phone");
+    assertTrue(sent.stream().anyMatch(m -> String.valueOf(m.get("reply_markup")).contains("request_contact=true")));
+    contact(tg + 5, "+85598765432");
+    assertNull(db.row("select phone_number from users where id=:u", "u", user).get("phone_number"));
+    contact(tg, "85598765432");
+    var u = db.row("select phone_number,phone_number_source from users where id=:u", "u", user);
+    assertEquals("+85598765432", u.get("phone_number"));
+    assertEquals("TELEGRAM_CONTACT", u.get("phone_number_source"));
+    http.perform(get("/api/v1/auth/me").with(as(principal))).andExpect(jsonPath("$.has_phone").value(true));
   }
 }

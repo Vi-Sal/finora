@@ -37,7 +37,7 @@ public class AuthPolicy {
       @Value("${AUTH_REGISTRATION_TOKEN_TTL_SECONDS:600}") int registrationTokenTtlSeconds,
       @Value("${AUTH_REGISTRATION_SESSION_TTL_SECONDS:1800}") int registrationTtlSeconds,
       @Value("${AUTH_PASSWORD_RESET_TOKEN_TTL_SECONDS:600}") int resetTokenTtlSeconds,
-      @Value("${AUTH_PASSWORD_MIN_LENGTH:15}") int passwordMin,
+      @Value("${AUTH_PASSWORD_MIN_LENGTH:8}") int passwordMin,
       @Value("${AUTH_PASSWORD_MAX_LENGTH:128}") int passwordMax,
       @Value("${AUTH_RECOVERY_CODES_COUNT:10}") int recoveryCodes,
       @Value("${FINORA_TELEGRAM_PHONE_COLLECTION_ENABLED:true}") boolean phoneCollection,

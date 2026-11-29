@@ -106,7 +106,7 @@ export default function Settings() {
             <span>
               <strong>{user.full_name}</strong>
               <small>
-                {user.username ? "@" + user.username : ""}
+                {user.username ? "Username: " + user.username : ""}
                 {user.telegram_username ? " · Telegram @" + user.telegram_username + " ✓" : ""}
               </small>
             </span>
