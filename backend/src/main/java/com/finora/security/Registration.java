@@ -40,13 +40,12 @@ public class Registration {
   private final TelegramIdentity telegram;
   private final Identity identity;
   private final Tokens tokens;
-  private final RecoveryCodes recovery;
   private final AdminAlerts alerts;
 
   public Registration(
       Db db, AuthPolicy policy, Usernames usernames, Passwords passwords, Otp otp, RateLimits limits,
       AuthCookies cookies, TelegramIdentity telegram, Identity identity, Tokens tokens,
-      RecoveryCodes recovery, AdminAlerts alerts) {
+      AdminAlerts alerts) {
     this.db = db;
     this.policy = policy;
     this.usernames = usernames;
@@ -57,7 +56,6 @@ public class Registration {
     this.telegram = telegram;
     this.identity = identity;
     this.tokens = tokens;
-    this.recovery = recovery;
     this.alerts = alerts;
   }
 
@@ -257,7 +255,6 @@ public class Registration {
     }
     db.run("update auth_registrations set status='COMPLETED',user_id=:u,completed_at=now(),updated_at=now() where id=:id", "u", user, "id", id);
     db.audit(user, migration ? "ACCOUNT_MIGRATED" : "ACCOUNT_REGISTERED", user);
-    var codes = recovery.generate(user);
     if (migration) {
       // Ownership was proven with the old password; the new password starts a fresh session.
       tokens.revokeAll(user, null, "ACCOUNT_MIGRATED");
@@ -271,7 +268,6 @@ public class Registration {
     var out = new LinkedHashMap<String, Object>();
     out.put("status", "COMPLETED");
     out.put("username", username);
-    out.put("recovery_codes", codes);
     return out;
   }
 

@@ -8,7 +8,6 @@ import {
   KeyRound,
 } from "lucide-react";
 import { PasswordForm } from "../auth/ChangePassword";
-import { RecoveryCodes as RecoveryCodeList } from "../auth/parts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWorkspace } from "../../app/context";
 import { useUI } from "../../stores/ui";
@@ -140,10 +139,6 @@ export default function Settings() {
                 )}
               </dd>
             </div>
-            <div>
-              <dt>Recovery codes</dt>
-              <dd>{user.recovery_codes_left ?? 0} unused</dd>
-            </div>
           </dl>
           <div className="actions">
             <button onClick={() => setPanel("profile")}>Edit name</button>
@@ -151,7 +146,6 @@ export default function Settings() {
               <KeyRound size={14} />
               Change password
             </button>
-            <button onClick={() => setPanel("recovery")}>New recovery codes</button>
             <button
               title="Ends every other session and forgets every remembered device"
               onClick={async () => {
@@ -405,11 +399,6 @@ export default function Settings() {
           />
         </GlassModal>
       )}
-      {panel === "recovery" && (
-        <GlassModal title="Backup recovery codes" onClose={() => setPanel("")}>
-          <RecoveryPanel onDone={() => setPanel("")} />
-        </GlassModal>
-      )}
       {panel === "rate" && (
         <Editor
           title="Exchange rate"
@@ -515,53 +504,5 @@ export default function Settings() {
         </GlassModal>
       )}
     </>
-  );
-}
-
-/** Regenerates backup recovery codes after re-entering the password; shows them once. */
-function RecoveryPanel({ onDone }: { onDone: () => void }) {
-  const client = useQueryClient();
-  const [password, setPassword] = useState(""),
-    [codes, setCodes] = useState<string[] | null>(null),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  if (codes)
-    return (
-      <RecoveryCodeList
-        codes={codes}
-        onDone={async () => {
-          await client.invalidateQueries({ queryKey: ["/auth/me"] });
-          onDone();
-        }}
-      />
-    );
-  return (
-    <form
-      className="form"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setError("");
-        try {
-          const r = await api<{ recovery_codes: string[] }>("/account/recovery-codes/generate", "POST", { password });
-          setPassword("");
-          setCodes(r.recovery_codes);
-        } catch (ex) {
-          setError((ex as Error).message);
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <p>New codes replace all previous ones. Enter your password to continue.</p>
-      <label>
-        Current password
-        <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      </label>
-      {error && <div className="error" role="alert">{error}</div>}
-      <button className="primary" disabled={busy || !password}>
-        {busy ? "Creating…" : "Create new codes"}
-      </button>
-    </form>
   );
 }

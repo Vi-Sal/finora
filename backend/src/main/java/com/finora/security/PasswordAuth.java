@@ -18,7 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
  * Native username and password sign-in (Finora 1.7). Generic failures, per-IP and per-username
  * limits, progressive delay and a temporary 15-minute restriction after repeated failures (never a
  * permanent lockout). A successful sign-in starts a new session (one device per user) and notifies
- * the user's own Telegram chat. Also: password change, recovery-code regeneration and phone removal
+ * the user's own Telegram chat. Also: password change and phone removal
  * for the signed-in user.
  */
 @RestController
@@ -29,26 +29,22 @@ public class PasswordAuth {
   private final Tokens tokens;
   private final RateLimits limits;
   private final TelegramIdentity telegram;
-  private final RecoveryCodes recovery;
   private final AdminAlerts alerts;
 
   public PasswordAuth(
       Db db, Passwords passwords, Tokens tokens, RateLimits limits, TelegramIdentity telegram,
-      RecoveryCodes recovery, AdminAlerts alerts) {
+      AdminAlerts alerts) {
     this.db = db;
     this.passwords = passwords;
     this.tokens = tokens;
     this.limits = limits;
     this.telegram = telegram;
-    this.recovery = recovery;
     this.alerts = alerts;
   }
 
   public record Login(String username, String password, Boolean remember) {}
 
   public record PasswordChange(String current_password, String new_password, String confirm_password) {}
-
-  public record Confirm(String password) {}
 
   @GetMapping("/api/v1/auth/options")
   public Map<String, Object> options() {
@@ -160,26 +156,6 @@ public class PasswordAuth {
     // A new password ends every other session; this device stays signed in.
     tokens.revokeAll(p.id(), p.sessionId(), "PASSWORD_CHANGED");
     telegram.notify(p.id(), "auth.password.changed");
-  }
-
-  @GetMapping("/api/v1/account/recovery-codes")
-  public Map<String, Object> recoveryStatus() {
-    return Map.of("remaining", recovery.remaining(principal().id()));
-  }
-
-  /** Requires the current password (recent authentication); old codes stop working. */
-  @PostMapping("/api/v1/account/recovery-codes/generate")
-  @Transactional
-  public Map<String, Object> regenerate(@RequestBody Confirm body) {
-    var p = principal();
-    limits.hit("recovery-generate:" + p.id(), 5, 3600);
-    String hash = (String) db.row("select password_hash from users where id=:id", "id", p.id()).get("password_hash");
-    if (!passwords.matches(body.password(), hash))
-      throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Your password is incorrect.");
-    var codes = recovery.generate(p.id());
-    db.audit(p.id(), "RECOVERY_CODES_GENERATED", p.id());
-    telegram.notify(p.id(), "auth.recovery.generated");
-    return Map.of("recovery_codes", codes);
   }
 
   @DeleteMapping("/api/v1/account/phone-number")

@@ -21,7 +21,6 @@ No account uses Google, so Google sign-in was removed outright. The one existing
    - Argon2id password hash
    - `auth_migration_required = false`
    - the Telegram link is created
-   - recovery codes are issued
    - every older session is revoked, and a new one is started
 
    Wallets, transactions, goals, budgets, categories, recurring payments, preferences and history are never touched.

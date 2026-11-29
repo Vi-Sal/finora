@@ -13,24 +13,21 @@ Every `POST` needs the CSRF header. Fetch it from `GET /api/v1/auth/csrf`, which
 | `POST /api/v1/auth/register/regenerate-link` | — | New `deep_link` (only while `TELEGRAM_PENDING`) |
 | `POST /api/v1/auth/register/resend-otp` | — | New code; 429 during cooldown or once the hourly cap is reached |
 | `POST /api/v1/auth/register/verify-otp` | `{code}` | `OTP_VERIFIED`; 422 incorrect (with attempts left), 410 expired, 429 too many attempts |
-| `POST /api/v1/auth/register/complete` | `{password, confirm_password}` | `{status:"COMPLETED", username, recovery_codes[10]}`; sets the session cookies; 409 if retried |
+| `POST /api/v1/auth/register/complete` | `{password, confirm_password}` | `{status:"COMPLETED", username}`; sets the session cookies; 409 if retried |
 | `POST /api/v1/auth/register/cancel` | — | `CANCELLED` |
 | `POST /api/v1/auth/login` | `{username, password, remember}` | `{migration_required, must_change_password}`; 401 generic; 429 throttled or temporarily restricted |
 | `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout` | — | Unchanged |
 | `POST /api/v1/auth/forgot-password` | `{username}` | Generic `{message, resend_in}`; sets the `FINORA_RESET` cookie |
 | `POST /api/v1/auth/reset-password/resend-otp` | `{username}` | Same as forgot-password |
 | `POST /api/v1/auth/reset-password/verify` | `{username, code}` | `VERIFIED`; sets `FINORA_RESET_AUTH` (10 minutes, single use) |
-| `POST /api/v1/auth/recovery-codes/redeem` | `{username, recovery_code}` | `VERIFIED`; sets `FINORA_RESET_AUTH` |
 | `POST /api/v1/auth/reset-password/complete` | `{password, confirm_password}` | Password changed; every session revoked; no sign-in |
 
 ## Signed in
 
 | Method and path | Body | Result |
 | --- | --- | --- |
-| `GET /api/v1/auth/me` | — | Profile, including `username`, `migration_required`, `has_phone`, `phone_masked`, `telegram_username`, `recovery_codes_left` (no email) |
+| `GET /api/v1/auth/me` | — | Profile, including `username`, `migration_required`, `has_phone`, `phone_masked`, `telegram_username` (no email) |
 | `POST /api/v1/account/change-password` (alias `/api/v1/auth/change-password`) | `{current_password, new_password, confirm_password}` | 204; other sessions revoked; Telegram notice |
-| `GET /api/v1/account/recovery-codes` | — | `{remaining}` |
-| `POST /api/v1/account/recovery-codes/generate` | `{password}` | `{recovery_codes[10]}`; earlier codes no longer work |
 | `DELETE /api/v1/account/phone-number` | — | 204 |
 | `GET /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/revoke-all` | — | Unchanged (the spec's `/account/sessions` maps to these) |
 | `DELETE /api/v1/users/me` | `{confirmation:"DELETE FINORA", password}` | Deletes the account |

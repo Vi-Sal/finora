@@ -11,8 +11,9 @@ const client = new QueryClient({
     queries: {
       retry: false,
       staleTime: 20000,
-      // Telegram entries show up as soon as the user returns to the tab.
-      refetchOnWindowFocus: true,
+      // No refetch on every tab switch: changes are pushed over the live WebSocket
+      // (services/live.ts), which also catches up once after a dropped connection.
+      refetchOnWindowFocus: false,
       refetchOnReconnect: true,
     },
     mutations: { retry: false },

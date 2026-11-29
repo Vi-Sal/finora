@@ -12,9 +12,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Forgotten password through Telegram (username → code in the private chat → new password) or a
- * backup recovery code. Answers never reveal whether a username exists. A verified code or
- * recovery code yields a short-lived, single-use reset authorization in an HttpOnly cookie bound
+ * Forgotten password through Telegram (username → code in the private chat → new password).
+ * Answers never reveal whether a username exists. A verified code yields a short-lived, single-use reset authorization in an HttpOnly cookie bound
  * to this browser; completing the reset revokes every session and does not sign in.
  */
 @RestController
@@ -31,11 +30,10 @@ public class Recovery {
   private final AuthCookies cookies;
   private final TelegramIdentity telegram;
   private final Tokens tokens;
-  private final RecoveryCodes recovery;
 
   public Recovery(
       Db db, AuthPolicy policy, Passwords passwords, Otp otp, RateLimits limits, AuthCookies cookies,
-      TelegramIdentity telegram, Tokens tokens, RecoveryCodes recovery) {
+      TelegramIdentity telegram, Tokens tokens) {
     this.db = db;
     this.policy = policy;
     this.passwords = passwords;
@@ -44,14 +42,11 @@ public class Recovery {
     this.cookies = cookies;
     this.telegram = telegram;
     this.tokens = tokens;
-    this.recovery = recovery;
   }
 
   public record Username(String username) {}
 
   public record Verify(String username, String code) {}
-
-  public record Redeem(String username, String recovery_code) {}
 
   public record NewPassword(String password, String confirm_password) {}
 
@@ -104,25 +99,6 @@ public class Recovery {
     Otp.require(result);
     authorize(user, result.challenge(), res);
     return Map.of("status", "VERIFIED");
-  }
-
-  @PostMapping("/recovery-codes/redeem")
-  @Transactional
-  public Map<String, Object> redeem(@RequestBody Redeem body, HttpServletRequest req, HttpServletResponse res) {
-    limits.hit("recovery:ip:" + RateLimits.ip(req), 5, 3600);
-    limits.hit("recovery:user:" + Usernames.normalize(body.username()), 5, 3600);
-    var u = account(body.username());
-    if (u.isEmpty() || !recovery.redeem((UUID) u.get().get("id"), body.recovery_code()))
-      throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "That username and recovery code don't match.");
-    UUID user = (UUID) u.get().get("id");
-    // A consumed placeholder challenge carries the reset authorization.
-    UUID challenge = db.insert(
-        "insert into auth_otp_challenges(purpose,user_id,otp_hash,expires_at,consumed_at) values('PASSWORD_RESET',:u,:h,now(),now()) returning id",
-        "u", user, "h", policy.digest("unused", AuthPolicy.token(16)));
-    authorize(user, challenge, res);
-    db.audit(user, "RECOVERY_CODE_USED", user);
-    telegram.notify(user, "auth.recovery.used");
-    return Map.of("status", "VERIFIED", "recovery_codes_left", recovery.remaining(user));
   }
 
   private void authorize(UUID user, UUID challenge, HttpServletResponse res) {

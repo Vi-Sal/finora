@@ -7,8 +7,8 @@ import {
   OtpInput,
   Progress,
   Qr,
-  RecoveryCodes,
   TELEGRAM_BOT,
+  rememberAuthMode,
   clock,
   passwordProblem,
   useCountdown,
@@ -110,7 +110,6 @@ export default function Register({
     [code, setCode] = useState(""),
     [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState(""),
-    [codes, setCodes] = useState<string[] | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -165,9 +164,7 @@ export default function Register({
     }
   };
 
-  const step = codes
-    ? 4
-    : !status || ["COMPLETED", "EXPIRED", "CANCELLED"].includes(status.status)
+  const step = !status || ["COMPLETED", "EXPIRED", "CANCELLED"].includes(status.status)
       ? 0
       : status.status === "OTP_PENDING"
         ? 2
@@ -196,21 +193,6 @@ export default function Register({
       <div className="auth-loading">
         <Loader2 className="spin" size={22} /> Loading…
       </div>
-    );
-
-  if (codes)
-    return (
-      <>
-        <Progress step={4} />
-        <h2>{kind === "migration" ? "Account upgraded" : "Welcome to Finora"}</h2>
-        <RecoveryCodes
-          codes={codes}
-          onDone={async () => {
-            resetCsrf();
-            await client.invalidateQueries();
-          }}
-        />
-      </>
     );
 
   return (
@@ -362,13 +344,16 @@ export default function Register({
             e.preventDefault();
             if (passwordProblem(password, confirm, status.username)) return;
             run(async () => {
-              const r = await api<{ recovery_codes: string[] }>(`${base}/complete`, "POST", {
+              await api(`${base}/complete`, "POST", {
                 password,
                 confirm_password: confirm,
               });
               setPassword("");
               setConfirm("");
-              setCodes(r.recovery_codes);
+              // Signed in: straight to Finora (onboarding or dashboard).
+              rememberAuthMode(null);
+              resetCsrf();
+              await client.invalidateQueries();
             });
           }}
         >

@@ -15,7 +15,6 @@ export interface Profile {
   telegram_username?: string | null;
   telegram_linked_at?: string | null;
   telegram_verified_at?: string | null;
-  recovery_codes_left?: number;
 }
 export interface Preferences {
   currency: Currency;

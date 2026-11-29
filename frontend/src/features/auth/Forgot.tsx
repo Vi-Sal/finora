@@ -1,19 +1,25 @@
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, KeyRound, Send } from "lucide-react";
+import { CheckCircle2, Send } from "lucide-react";
 import { api } from "../../services/api";
-import { NewPasswordFields, OtpInput, clock, passwordProblem, useCountdown } from "./parts";
+import { FORGOT_KEY, NewPasswordFields, OtpInput, clock, passwordProblem, useCountdown } from "./parts";
 
-type Step = "username" | "code" | "recovery" | "password" | "done";
+type Step = "username" | "code" | "password" | "done";
 
 /**
- * Forgot password: username → 6-digit code in the user's Telegram chat (or a backup recovery
- * code) → new password. Answers never reveal whether a username exists; success never signs in.
+ * Forgot password: username → 6-digit code in the user's Telegram chat → new password. Answers
+ * never reveal whether a username exists; success never signs in. The step survives a reload.
  */
 export default function Forgot({ onBack, initialUsername = "" }: { onBack: (username?: string) => void; initialUsername?: string }) {
-  const [step, setStep] = useState<Step>("username"),
-    [username, setUsername] = useState(initialUsername),
+  const saved = (() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(FORGOT_KEY) || "null") as { step: Step; username: string } | null;
+    } catch {
+      return null;
+    }
+  })();
+  const [step, setStepState] = useState<Step>(saved?.step || "username"),
+    [username, setUsername] = useState(saved?.username || initialUsername),
     [code, setCode] = useState(""),
-    [recovery, setRecovery] = useState(""),
     [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState(""),
     [message, setMessage] = useState(""),
@@ -21,6 +27,15 @@ export default function Forgot({ onBack, initialUsername = "" }: { onBack: (user
     [busy, setBusy] = useState(false),
     [resendAt, setResendAt] = useState<string | null>(null);
   const wait = useCountdown(resendAt);
+  const setStep = (next: Step) => {
+    if (next === "done") sessionStorage.removeItem(FORGOT_KEY);
+    else sessionStorage.setItem(FORGOT_KEY, JSON.stringify({ step: next, username }));
+    setStepState(next);
+  };
+  const back = (name?: string) => {
+    sessionStorage.removeItem(FORGOT_KEY);
+    onBack(name);
+  };
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -64,9 +79,6 @@ export default function Forgot({ onBack, initialUsername = "" }: { onBack: (user
           <button className="telegram wide" disabled={busy || !username.trim()}>
             <Send size={16} /> {busy ? "Sending…" : "Send code via Telegram"}
           </button>
-          <button type="button" className="text-button" onClick={() => setStep("recovery")}>
-            <KeyRound size={14} /> Use a recovery code instead
-          </button>
         </form>
       )}
       {step === "code" && (
@@ -89,38 +101,6 @@ export default function Forgot({ onBack, initialUsername = "" }: { onBack: (user
           </button>
           <button type="button" className="text-button" disabled={busy || wait > 0} onClick={send}>
             {wait > 0 ? `Resend code in ${clock(wait)}` : "Resend code"}
-          </button>
-          <button type="button" className="text-button" onClick={() => setStep("recovery")}>
-            <KeyRound size={14} /> Use a recovery code instead
-          </button>
-        </form>
-      )}
-      {step === "recovery" && (
-        <form
-          className="form login-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(async () => {
-              await api("/auth/recovery-codes/redeem", "POST", { username, recovery_code: recovery });
-              setStep("password");
-            });
-          }}
-        >
-          <p className="auth-lead">Each backup recovery code works once. Using one signs out every device after you set a new password.</p>
-          <label>
-            Username
-            <input autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} />
-          </label>
-          <label>
-            Recovery code
-            <input autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="xxxxx-xxxxx" value={recovery} onChange={(e) => setRecovery(e.target.value)} />
-          </label>
-          {error && <div className="error" role="alert">{error}</div>}
-          <button className="primary wide" disabled={busy || !username.trim() || recovery.replace(/[\s-]/g, "").length !== 10}>
-            {busy ? "Checking…" : "Continue"}
-          </button>
-          <button type="button" className="text-button" onClick={() => setStep("username")}>
-            Send a code via Telegram instead
           </button>
         </form>
       )}
@@ -151,13 +131,13 @@ export default function Forgot({ onBack, initialUsername = "" }: { onBack: (user
       {step === "done" && (
         <>
           <p className="login-notice">Your password was changed and every device was signed out. Sign in with your new password.</p>
-          <button className="primary wide" onClick={() => onBack(username)}>
+          <button className="primary wide" onClick={() => back(username)}>
             Back to sign in
           </button>
         </>
       )}
       {step !== "done" && (
-        <button type="button" className="text-button" onClick={() => onBack()}>
+        <button type="button" className="text-button" onClick={() => back()}>
           Back to sign in
         </button>
       )}

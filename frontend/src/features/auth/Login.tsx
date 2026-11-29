@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Lock } from "lucide-react";
 import { api, resetCsrf, SIGNED_OUT_REASON } from "../../services/api";
-import { AuthShell } from "./parts";
+import { AUTH_MODE_KEY, AuthShell, rememberAuthMode } from "./parts";
 import Register from "./Register";
 import Forgot from "./Forgot";
 
@@ -11,9 +11,29 @@ type Mode = "login" | "register" | "forgot";
 /** Finora sign-in: username and password; create an account or recover through Telegram. */
 export default function Login() {
   const client = useQueryClient();
-  const [mode, setMode] = useState<Mode>(() =>
-    location.pathname === "/register" || new URLSearchParams(location.search).has("register") ? "register" : "login",
-  );
+  const [mode, setModeState] = useState<Mode>(() => {
+    const saved = sessionStorage.getItem(AUTH_MODE_KEY);
+    if (saved === "register" || saved === "forgot") return saved;
+    return location.pathname === "/register" || new URLSearchParams(location.search).has("register") ? "register" : "login";
+  });
+  const setMode = (m: Mode) => {
+    rememberAuthMode(m);
+    setModeState(m);
+  };
+  // A sign-up in progress in this browser (HttpOnly cookie) resumes even if the tab was reloaded.
+  useEffect(() => {
+    if (mode !== "login") return;
+    let live = true;
+    api<{ status: string }>("/auth/register/status")
+      .then((r) => {
+        if (live && !["COMPLETED", "EXPIRED", "CANCELLED"].includes(r.status)) setMode("register");
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [username, setUsername] = useState(""),
     [password, setPassword] = useState(""),
     [show, setShow] = useState(false),
@@ -35,6 +55,7 @@ export default function Login() {
     try {
       await api("/auth/login", "POST", { username: username.trim(), password, remember });
       setPassword("");
+      rememberAuthMode(null);
       resetCsrf();
       await client.invalidateQueries();
     } catch (ex) {

@@ -276,6 +276,9 @@ test("register through Telegram, verify the code, set a password and onboard", a
   const params = new URLSearchParams({ link, username: "tg_" + name });
   expect((await page.request.get(`/__fixture/telegram/connect?${params}`)).ok()).toBe(true);
   await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
+  // Switching to Telegram may reload the tab on phones: the sign-up resumes at the same step.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
   await expect(page.getByText(`@tg_${name}`)).toBeVisible();
   const verify = page.getByRole("button", { name: "Verify", exact: true });
   await expect(verify).toBeDisabled();
@@ -301,13 +304,9 @@ test("register through Telegram, verify the code, set a password and onboard", a
   await expect(create).toBeEnabled();
   await page.screenshot({ path: resolve("../docs/register-password.png") });
   await create.click();
-  await expect(page.getByRole("heading", { name: "Welcome to Finora" })).toBeVisible();
-  await expect(page.locator(".recovery-codes li")).toHaveCount(10);
-  const cont = page.getByRole("button", { name: "Continue to Finora" });
-  await expect(cont).toBeDisabled();
-  await page.getByLabel("I saved my recovery codes somewhere safe").check();
-  await cont.click();
+  // Straight into Finora: no recovery-code screen.
   await expect(page.getByRole("heading", { name: /Welcome, Dara/ })).toBeVisible();
+  await expect(page.getByText(/recovery code/i)).toHaveCount(0);
   expect((await page.request.get("/api/v1/wallets")).status()).toBe(200);
   // Both tokens are HttpOnly cookies, invisible to page scripts.
   const cookies = await page.context().cookies();

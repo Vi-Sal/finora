@@ -46,7 +46,7 @@ class AuthRulesTest {
 
   @Test
   void passwordPolicyFollowsLengthNotComposition() {
-    var policy = new AuthPolicy(new MockEnvironment(), 300, 60, 5, 5, 600, 1800, 600, 8, 128, 10, true, false, "x".repeat(40));
+    var policy = new AuthPolicy(new MockEnvironment(), 300, 60, 5, 5, 600, 1800, 600, 8, 128, true, false, "x".repeat(40));
     var passwords = new Passwords(policy, 2, "http://127.0.0.1:1/");
     passwords.validate("correct horse battery staple", "correct horse battery staple", "dara_sok", "Dara Sok");
     passwords.validate("ពាក្យសម្ងាត់វែងល្អណាស់ណា", null, "dara_sok", null); // Unicode, no digits or symbols needed

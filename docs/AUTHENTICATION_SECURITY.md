@@ -3,7 +3,7 @@
 ## Secrets at rest
 
 - **Passwords:** Argon2id (19 MiB memory, 2 iterations, 1 lane, 16-byte salt). Legacy BCrypt hashes still verify and are upgraded on the next successful sign-in, or during migration. Hashing is bounded by a semaphore (`AUTH_HASH_CONCURRENCY`, default 4), so a burst of sign-ins can't exhaust the 512 MB instance.
-- **One-time codes, deep-link tokens, browser bindings, reset authorisations and recovery codes:** stored only as HMAC-SHA256 keyed with `AUTH_OTP_HMAC_SECRET`. Each kind uses its own domain separator, and digests are compared in constant time. Production refuses to start without the key.
+- **One-time codes, deep-link tokens, browser bindings, and reset authorisations:** stored only as HMAC-SHA256 keyed with `AUTH_OTP_HMAC_SECRET`. Each kind uses its own domain separator, and digests are compared in constant time. Production refuses to start without the key.
 - **Codes never touch the database or the outbox.** The bot sends them directly and synchronously to the verified private chat. They're never logged, never posted to the alert channel, and never returned by an API.
 
 ## One-time codes
@@ -51,10 +51,10 @@ The alert channel receives only:
 - service start and stop
 - "new account" and "sign-in" notices with the username and name
 
-It never receives codes, passwords, hashes, recovery codes, tokens, session IDs, phone numbers or financial data. Email was removed from alerts.
+It never receives codes, passwords, hashes, tokens, session IDs, phone numbers or financial data. Email was removed from alerts.
 
 ## Known limitations
 
 - **Re-linking Telegram (`TELEGRAM_RELINK`) is disabled.** A user can't swap to a different Telegram account yet. The purpose exists in the schema, but the flow isn't built, because it needs the current password plus verification of both the old and new identities.
-- **No manual recovery bypass.** A user who loses access to Telegram can reset with a backup recovery code. If they've lost both, there's deliberately no manual bypass, and the account can't be recovered.
+- **Telegram is the only recovery channel.** Backup recovery codes were removed (owner decision) to keep sign-in simple. A user who loses access to their Telegram account can't reset their password, and there's deliberately no manual bypass.
 - **Breached-password check fails open.** It uses the Have I Been Pwned range API (k-anonymity, padded responses). If the service is unreachable, sign-up continues with the local common-password list only.

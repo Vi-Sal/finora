@@ -8,7 +8,7 @@ import {
 } from "react";
 import { Link } from "react-router-dom";
 import qrcode from "qrcode-generator";
-import { Check, Copy, Download, Eye, EyeOff, Layers3, ShieldCheck } from "lucide-react";
+import { Check, Eye, EyeOff, Layers3, ShieldCheck } from "lucide-react";
 import { Brand, ThemeSwitch } from "../../components/glass/System";
 
 export const PASSWORD_MIN = 8;
@@ -247,53 +247,15 @@ export function NewPasswordFields({
   );
 }
 
-/** Recovery codes shown once, with copy and download. */
-export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
-  const [saved, setSaved] = useState(false),
-    [copied, setCopied] = useState(false);
-  const text = `Finora recovery codes (each works once)\n\n${codes.join("\n")}\n`;
-  return (
-    <div className="recovery">
-      <p>
-        Save these backup codes in your password manager. Each one works once
-        and lets you reset your password if you lose access to Telegram.
-        <strong> They won't be shown again.</strong>
-      </p>
-      <ul className="recovery-codes" aria-label="Recovery codes">
-        {codes.map((c) => (
-          <li key={c}>
-            <code>{c}</code>
-          </li>
-        ))}
-      </ul>
-      <div className="row">
-        <button
-          type="button"
-          className="secondary"
-          onClick={async () => {
-            await navigator.clipboard?.writeText(text);
-            setCopied(true);
-          }}
-        >
-          <Copy size={15} /> {copied ? "Copied" : "Copy"}
-        </button>
-        <a
-          className="secondary button"
-          download="finora-recovery-codes.txt"
-          href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`}
-        >
-          <Download size={15} /> Download
-        </a>
-      </div>
-      <label className="check">
-        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-        I saved my recovery codes somewhere safe
-      </label>
-      <button className="primary wide" disabled={!saved} onClick={onDone}>
-        Continue to Finora
-      </button>
-    </div>
-  );
+/**
+ * Which sign-in screen is open survives a reload: mobile browsers often reload the tab after
+ * switching to Telegram and back.
+ */
+export const AUTH_MODE_KEY = "finora-auth-mode";
+export const FORGOT_KEY = "finora-forgot";
+export function rememberAuthMode(mode: string | null) {
+  if (mode && mode !== "login") sessionStorage.setItem(AUTH_MODE_KEY, mode);
+  else sessionStorage.removeItem(AUTH_MODE_KEY);
 }
 
 /** QR code (desktop) for a t.me deep link. */

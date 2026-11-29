@@ -13,7 +13,7 @@
 | `PORT` | Hosting provider port, default 8080. |
 | `SPRING_PROFILES_ACTIVE`, `COOKIE_SECURE` | Local HTTP uses `local` and `false`. Render uses `prod` and enforces secure cookies. |
 | `JWT_SECRET` | Session-cookie signing key, at least 32 random bytes, different per environment. |
-| `AUTH_OTP_HMAC_SECRET` | Key (≥32 random bytes) for hashing one-time codes, Telegram links, browser bindings and recovery codes. Required in prod; `render.yaml` generates it. Other `AUTH_*` tuning values are listed in `.env.example`. |
+| `AUTH_OTP_HMAC_SECRET` | Key (≥32 random bytes) for hashing one-time codes, Telegram links, and browser bindings. Required in prod; `render.yaml` generates it. Other `AUTH_*` tuning values are listed in `.env.example`. |
 | `TELEGRAM_*` | Finora Bot; see `TELEGRAM_SETUP.md` and `TELEGRAM_DEPLOYMENT.md`. In production `TELEGRAM_MODE=webhook` and `TELEGRAM_WEBHOOK_AUTO_REGISTER=true`. |
 | `KEEP_AWAKE_ENABLED` | Self-ping to keep the free instance awake (below). |
 

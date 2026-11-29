@@ -539,7 +539,8 @@ class TelegramIT {
     var done = call("POST", "/api/v1/auth/register/complete", "{\"password\":\"Kampot pepper and sea salt\",\"confirm_password\":\"Kampot pepper and sea salt\"}", reg)
         .andExpect(status().isOk());
     var result = body(done);
-    assertEquals(10, result.get("recovery_codes").size());
+    assertEquals("COMPLETED", result.get("status").asText());
+    assertFalse(result.has("recovery_codes"));
     assertNotNull(done.andReturn().getResponse().getCookie(Tokens.ACCESS));
     // A retried completion never creates a second account.
     call("POST", "/api/v1/auth/register/complete", "{\"password\":\"Kampot pepper and sea salt\",\"confirm_password\":\"Kampot pepper and sea salt\"}", reg)
@@ -557,8 +558,6 @@ class TelegramIT {
     var link = db.row("select telegram_user_id,verified_at,status from telegram_accounts where user_id=:u", "u", u.get("id"));
     assertEquals(tg, ((Number) link.get("telegram_user_id")).longValue());
     assertNotNull(link.get("verified_at"));
-    // Recovery codes are stored hashed only.
-    assertTrue(db.rows("select 1 from auth_recovery_codes where code_hash=:c", "c", result.get("recovery_codes").get(0).asText()).isEmpty());
     // The new account signs in with username + password; the bot now serves it.
     call("POST", "/api/v1/auth/login", "{\"username\":\"" + tgName + "\",\"password\":\"Kampot pepper and sea salt\"}").andExpect(status().isOk());
     text("/balance");
@@ -632,7 +631,7 @@ class TelegramIT {
   }
 
   @Test
-  void forgottenPasswordsResetThroughTelegramOrARecoveryCode() throws Exception {
+  void forgottenPasswordsResetThroughTelegram() throws Exception {
     link();
     // Unknown usernames get the same answer and no code.
     int before = sent.size();
@@ -662,22 +661,6 @@ class TelegramIT {
         .andExpect(status().isGone());
     call("POST", "/api/v1/auth/login", "{\"username\":\"" + principal.username() + "\",\"password\":\"Bokor mountain sunrise\"}").andExpect(status().isOk());
 
-    // Backup recovery codes: regenerate (password required), redeem once.
-    var signedIn = call("POST", "/api/v1/auth/login", "{\"username\":\"" + principal.username() + "\",\"password\":\"Bokor mountain sunrise\"}")
-        .andReturn().getResponse().getCookie(Tokens.ACCESS);
-    call("POST", "/api/v1/account/recovery-codes/generate", "{\"password\":\"wrong\"}", signedIn).andExpect(status().isUnprocessableEntity());
-    var codes = body(call("POST", "/api/v1/account/recovery-codes/generate", "{\"password\":\"Bokor mountain sunrise\"}", signedIn).andExpect(status().isOk()))
-        .get("recovery_codes");
-    String recovery = codes.get(3).asText();
-    call("POST", "/api/v1/auth/recovery-codes/redeem", "{\"username\":\"" + principal.username() + "\",\"recovery_code\":\"wrong-code1\"}")
-        .andExpect(status().isUnprocessableEntity());
-    var redeemed = call("POST", "/api/v1/auth/recovery-codes/redeem", "{\"username\":\"" + principal.username() + "\",\"recovery_code\":\"" + recovery.toUpperCase() + "\"}")
-        .andExpect(status().isOk());
-    call("POST", "/api/v1/auth/reset-password/complete", "{\"password\":\"Recovered by a backup code\",\"confirm_password\":\"Recovered by a backup code\"}",
-        redeemed.andReturn().getResponse().getCookie("FINORA_RESET_AUTH")).andExpect(status().isOk());
-    call("POST", "/api/v1/auth/recovery-codes/redeem", "{\"username\":\"" + principal.username() + "\",\"recovery_code\":\"" + recovery + "\"}")
-        .andExpect(status().isUnprocessableEntity());
-    call("POST", "/api/v1/auth/login", "{\"username\":\"" + principal.username() + "\",\"password\":\"Recovered by a backup code\"}").andExpect(status().isOk());
   }
 
   @Test
@@ -703,7 +686,7 @@ class TelegramIT {
     call("POST", "/api/v1/auth/migration/verify-otp", "{\"code\":\"" + code + "\"}", reg, session).andExpect(status().isOk());
     var done = call("POST", "/api/v1/auth/migration/complete", "{\"password\":\"Phnom Penh riverside walk\",\"confirm_password\":\"Phnom Penh riverside walk\"}", reg, session)
         .andExpect(status().isOk());
-    assertEquals(10, body(done).get("recovery_codes").size());
+    assertEquals("COMPLETED", body(done).get("status").asText());
     // Same user id, same data, now verified through Telegram with a native username.
     var u = db.row("select id,username,auth_migration_required,password_hash from users where id=:u", "u", user);
     assertEquals(tgName, u.get("username"));

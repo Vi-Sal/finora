@@ -24,7 +24,6 @@ const NO_REFRESH = [
   "/auth/options",
   "/auth/username/check",
   "/auth/forgot-password",
-  "/auth/recovery-codes/redeem",
 ];
 const NO_REFRESH_PREFIX = ["/auth/register/", "/auth/reset-password/"];
 let refreshing: Promise<boolean> | undefined;

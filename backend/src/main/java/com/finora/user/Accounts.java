@@ -43,8 +43,7 @@ public class Accounts {
           case when u.phone_number is null then null
             else left(u.phone_number,4)||repeat('•',greatest(length(u.phone_number)-7,0))||right(u.phone_number,3) end phone_masked,
           u.phone_number_source phone_source,u.phone_number_shared_at phone_shared_at,
-          a.telegram_username,a.linked_at telegram_linked_at,a.verified_at telegram_verified_at,
-          (select count(*) from auth_recovery_codes r where r.user_id=u.id and r.used_at is null) recovery_codes_left
+          a.telegram_username,a.linked_at telegram_linked_at,a.verified_at telegram_verified_at
         from users u left join telegram_accounts a on a.user_id=u.id and a.status<>'DISCONNECTED'
         where u.id=:u
         """,

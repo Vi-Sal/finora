@@ -11,8 +11,8 @@ Finora signs users in with a **native username and password**. **Telegram** (Fin
 | One-time codes | `security/Otp.java` | `auth_otp_challenges` (HMAC only) |
 | Passwords (policy, Argon2id, legacy BCrypt) | `security/Passwords.java` | `users.password_hash` |
 | Usernames and full names | `security/Usernames.java` | `users.username`, `users.normalized_username` |
-| Sign-in, password change, recovery codes, phone removal | `security/PasswordAuth.java` | `users`, `auth_recovery_codes` |
-| Forgot password and recovery-code redemption | `security/Recovery.java` | `auth_otp_challenges` (reset authorisation) |
+| Sign-in, password change, phone removal | `security/PasswordAuth.java` | `users` |
+| Forgot password | `security/Recovery.java` | `auth_otp_challenges` (reset authorisation) |
 | Rate limits and cleanup | `security/RateLimits.java` | `auth_rate_limits` |
 | Browser-binding cookies | `security/AuthCookies.java` | — |
 | Keys, TTLs, HMAC | `security/AuthPolicy.java` | env `AUTH_*` |
@@ -35,14 +35,13 @@ The bot asks for explicit confirmation. On "Yes, connect":
 The browser polls for status, the user enters the code, and the status becomes `OTP_VERIFIED`. The user then creates a password, and in a single transaction the server:
 - creates the user and seeds default data
 - links Telegram
-- issues 10 recovery codes
 - signs the browser in
 
 The status becomes `COMPLETED`, and the bot sends a welcome message.
 
 **Sign-in.** Username and password at `POST /api/v1/auth/login`. No code is needed for normal sign-ins. A notice goes to the user's own Telegram chat.
 
-**Forgot password.** The user enters a username. The response is the same whether or not the account exists. If it exists and has Telegram linked, a code goes to its chat. A verified code issues a short-lived, single-use reset authorisation (the HttpOnly cookie `FINORA_RESET_AUTH`). The user sets a new password, every session is revoked, and the user is sent to the sign-in page. A backup recovery code can replace the Telegram code.
+**Forgot password.** The user enters a username. The response is the same whether or not the account exists. If it exists and has Telegram linked, a code goes to its chat. A verified code issues a short-lived, single-use reset authorisation (the HttpOnly cookie `FINORA_RESET_AUTH`). The user sets a new password, every session is revoked, and the user is sent to the sign-in page.
 
 **Migration.** An existing account has `auth_migration_required`. It signs in with its old password, which proves ownership. `PasswordChangeGate` then blocks everything except `/api/v1/auth/**`. The same state machine runs with `kind=MIGRATION` (`mig_` links, code purpose `ACCOUNT_MIGRATION`). Completion updates the same user row, so the user ID and all data are preserved. See `AUTHENTICATION_MIGRATION.md`.
 
