@@ -387,6 +387,21 @@ class TelegramIT {
     assertEquals(before, sent.size());
   }
 
+  @Autowired com.finora.telegram.ServiceAlerts serviceAlerts;
+
+  @Test
+  void serviceStartAndStopAreAlertedToTheAdminChat() throws Exception {
+    // The start alert was queued when the application became ready.
+    var started = db.rows("select message_data::text m from telegram_outbox where chat_id=-1009990001 and message_data::text like '%Finora started%'");
+    assertFalse(started.isEmpty(), "start alert queued");
+    assertTrue(started.getFirst().get("m").toString().contains("Startup:"));
+    // The stop alert is sent directly during shutdown (called here without closing the context).
+    serviceAlerts.stop();
+    String stop = adminAlerts().stream().filter(t -> t.contains("Finora stopping")).findFirst().orElseThrow();
+    assertTrue(stop.contains("Uptime:") && stop.contains("Environment:") && stop.contains("Time:"), stop);
+    serviceAlerts.start();
+  }
+
   @Test
   void groupChatsAreRefusedAndUnlinkingRevokesAccess() throws Exception {
     link();

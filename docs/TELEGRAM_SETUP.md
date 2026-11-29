@@ -41,6 +41,13 @@ Alerts are queued in the durable outbox and sent after the sign-up or sign-in co
 Telegram outage never blocks signing in and a rolled-back registration never alerts. The bot
 ignores every message posted in the admin chat. Code: `telegram/AdminAlerts.java`.
 
+The same chat also receives service alerts (`telegram/ServiceAlerts.java`): **🟢 Finora started**
+when the application is ready (environment, URL, Render commit and instance, startup time) and
+**🔴 Finora stopping** at the start of a graceful shutdown (deploy, restart, Render spin-down) with
+the uptime. A crash or forced kill cannot send a stop alert, so a start alert with no stop alert
+before it means the previous run ended abruptly. Set `TELEGRAM_ADMIN_SERVICE_ALERTS=false` to turn
+them off (recommended on a development machine).
+
 ## Troubleshooting
 
 | Symptom | Check |

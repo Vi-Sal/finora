@@ -54,6 +54,11 @@ public class AdminAlerts {
     return chatId != null && chatId == chat;
   }
 
+  /** The admin chat id, or null when alerts are off. */
+  public Long chatId() {
+    return chatId;
+  }
+
   public boolean enabled() {
     return chatId != null && props.ready();
   }
