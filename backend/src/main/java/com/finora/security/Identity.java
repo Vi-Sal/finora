@@ -12,9 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class Identity {
   private final Db db;
   private final Set<String> allowed;
+  private final com.finora.telegram.AdminAlerts alerts;
 
-  public Identity(Db db, @Value("${finora.allowed-emails}") String emails) {
+  public Identity(
+      Db db,
+      com.finora.telegram.AdminAlerts alerts,
+      @Value("${finora.allowed-emails}") String emails) {
     this.db = db;
+    this.alerts = alerts;
     allowed = new HashSet<>();
     Arrays.stream(emails.split(","))
         .map(String::strip)
@@ -33,7 +38,7 @@ public class Identity {
             """
             insert into users(google_sub,email,full_name,picture) values(:sub,:email,:name,:pic)
             on conflict(google_sub) do update set email=excluded.email,picture=excluded.picture,last_login=now(),updated_at=now()
-            where users.status='ACTIVE' returning id
+            where users.status='ACTIVE' returning id, (xmax = 0) as created
             """,
             "sub",
             user.getSubject(),
@@ -44,7 +49,13 @@ public class Identity {
             "pic",
             user.getPicture());
     if (rows.isEmpty()) throw denied();
-    var id = rows.getFirst().get("id");
+    seedDefaults(rows.getFirst().get("id"));
+    if (Boolean.TRUE.equals(rows.getFirst().get("created")))
+      alerts.accountCreated((UUID) rows.getFirst().get("id"), "Google");
+  }
+
+  /** Creates preferences and default categories once for a newly provisioned account. */
+  public void seedDefaults(Object id) {
     if (db.run("insert into user_preferences(user_id) values(:id) on conflict do nothing", "id", id)
         == 1) {
       seed(

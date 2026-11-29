@@ -14,10 +14,31 @@ import org.springframework.web.server.ResponseStatusException;
 public class Db {
   public final JdbcClient jdbc;
   private final com.finora.user.Profiles profiles;
+  private final org.springframework.context.ApplicationEventPublisher events;
 
-  public Db(JdbcClient jdbc, com.finora.user.Profiles profiles) {
+  /** Audit actions about sign-in and sessions: they do not change what the finance pages show. */
+  private static final Set<String> NOT_FINANCIAL =
+      Set.of(
+          "ACCOUNT_REGISTERED",
+          "SIGNED_IN",
+          "PASSWORD_CHANGED",
+          "SIGNED_OUT_EVERYWHERE",
+          "OTHER_DEVICES_SIGNED_OUT",
+          "REFRESH_TOKEN_REUSE");
+
+  public Db(
+      JdbcClient jdbc,
+      com.finora.user.Profiles profiles,
+      org.springframework.context.ApplicationEventPublisher events) {
     this.jdbc = jdbc;
     this.profiles = profiles;
+    this.events = events;
+  }
+
+  /** Tells open web pages of the user (after commit) that their data changed. */
+  public void changed(UUID u, String action, UUID id) {
+    if (u != null && !NOT_FINANCIAL.contains(action))
+      events.publishEvent(new FinanceChanged(u, action, Origin.current(), id));
   }
 
   public Map<String, Object> args(Object... kv) {
@@ -26,11 +47,17 @@ public class Db {
     return result;
   }
 
+  /** The signed-in user, always derived from the server session, never from the request. */
   public UUID user() {
-    var principal =
-        (OidcUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-    return profiles
-        .findBySubject(principal.getSubject())
+    var auth = SecurityContextHolder.getContext().getAuthentication();
+    var principal = auth == null ? null : auth.getPrincipal();
+    java.util.Optional<com.finora.user.Profile> profile =
+        principal instanceof OidcUser oidc
+            ? profiles.findBySubject(oidc.getSubject())
+            : principal instanceof com.finora.security.FinoraPrincipal p
+                ? profiles.findById(p.id())
+                : java.util.Optional.empty();
+    return profile
         .filter(p -> p.status.equals("ACTIVE"))
         .map(p -> p.id)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
@@ -58,6 +85,22 @@ public class Db {
     return jdbc.sql(sql).params(args(kv)).query(UUID.class).single();
   }
 
+  /** Audit entry with a JSON snapshot (for example the version of a record before it changed). */
+  public void audit(UUID u, String action, UUID id, String detailsJson) {
+    run(
+        "insert into audit_logs(user_id,action,resource_id,details) values(:u,:a,:id,cast(:d as"
+            + " jsonb))",
+        "u",
+        u,
+        "a",
+        action,
+        "id",
+        id,
+        "d",
+        detailsJson);
+    changed(u, action, id);
+  }
+
   public void audit(UUID u, String action, UUID id) {
     run(
         "insert into audit_logs(user_id,action,resource_id) values(:u,:a,:id)",
@@ -67,6 +110,7 @@ public class Db {
         action,
         "id",
         id);
+    changed(u, action, id);
   }
 
   public BigDecimal rate(UUID u, LocalDate day) {

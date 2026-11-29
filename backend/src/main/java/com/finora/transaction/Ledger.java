@@ -65,7 +65,7 @@ public class Ledger {
             HttpStatus.CONFLICT, "This request key was already used for a different transaction.");
       return (UUID) existing.getFirst().get("resource_id");
     }
-    UUID id = write(u, e, rule);
+    UUID id = write(u, e, rule, null);
     validateBalances(u);
     db.run(
         "insert into idempotency_records(user_id,request_key,fingerprint,resource_id)"
@@ -82,7 +82,7 @@ public class Ledger {
     return id;
   }
 
-  private UUID write(UUID u, Entry e, UUID rule) {
+  private UUID write(UUID u, Entry e, UUID rule, UUID existing) {
     var w = wallet(u, e.wallet_id());
     String cur = (String) w.get("currency");
     require(
@@ -114,7 +114,10 @@ public class Ledger {
       var remaining =
           db.row(
               "select :a::numeric-coalesce(sum(amount),0) remaining from transactions where"
-                  + " user_id=:u and parent_id=:id and type='REFUND' and status='POSTED'",
+                  + " user_id=:u and parent_id=:id and type='REFUND' and status='POSTED'"
+                  + " and id<>coalesce(cast(:self as uuid),'00000000-0000-0000-0000-000000000000')",
+              "self",
+              existing,
               "a",
               original.get("amount"),
               "u",
@@ -163,7 +166,8 @@ public class Ledger {
           e.destination_wallet_id() == null && (e.fee() == null || e.fee().signum() == 0),
           "Only transfers have a destination or fee");
     UUID id =
-        insert(
+        header(
+            existing,
             u,
             type,
             e.title(),
@@ -238,6 +242,43 @@ public class Ledger {
         "select * from wallets where user_id=:u and id=:id and not archived", "u", u, "id", id);
   }
 
+  /** Inserts a new header, or rewrites an existing one in place (same id, created_at kept). */
+  private UUID header(
+      UUID existing,
+      UUID u,
+      String type,
+      String title,
+      BigDecimal n,
+      String cur,
+      UUID wallet,
+      UUID category,
+      LocalDate day,
+      String note,
+      String target,
+      BigDecimal dest,
+      UUID destId,
+      BigDecimal agreed,
+      BigDecimal historical,
+      UUID parent,
+      UUID rule) {
+    if (existing == null)
+      return insert(
+          u, type, title, n, cur, wallet, category, day, note, target, dest, destId, agreed,
+          historical, parent, rule);
+    db.run(
+        """
+        update transactions set type=:t,title=:title,amount=:n,currency=:c,wallet_id=:w,category_id=:cat,
+          transaction_date=:day,description=:note,destination_currency=:target,destination_amount=:dest,
+          destination_wallet_id=:destId,agreed_rate=:agreed,historical_rate=:historical,parent_id=:parent,
+          recurring_id=:rule,updated_at=now()
+        where user_id=:u and id=:id
+        """,
+        "u", u, "id", existing, "t", type, "title", title, "n", n, "c", cur, "w", wallet, "cat",
+        category, "day", day, "note", note, "target", target, "dest", dest, "destId", destId,
+        "agreed", agreed, "historical", historical, "parent", parent, "rule", rule);
+    return existing;
+  }
+
   private UUID insert(
       UUID u,
       String type,
@@ -257,9 +298,11 @@ public class Ledger {
       UUID rule) {
     return db.insert(
         """
-        insert into transactions(user_id,type,title,amount,currency,wallet_id,category_id,transaction_date,description,destination_currency,destination_amount,destination_wallet_id,agreed_rate,historical_rate,parent_id,recurring_id)
-        values(:u,:t,:title,:n,:c,:w,:cat,:day,:note,:target,:dest,:destId,:agreed,:historical,:parent,:rule) returning id
+        insert into transactions(user_id,type,title,amount,currency,wallet_id,category_id,transaction_date,description,destination_currency,destination_amount,destination_wallet_id,agreed_rate,historical_rate,parent_id,recurring_id,source)
+        values(:u,:t,:title,:n,:c,:w,:cat,:day,:note,:target,:dest,:destId,:agreed,:historical,:parent,:rule,:source) returning id
         """,
+        "source",
+        rule != null ? "RECURRING" : com.finora.common.Origin.current(),
         "u",
         u,
         "t",
@@ -350,98 +393,175 @@ public class Ledger {
     return id;
   }
 
-  public void reverse(UUID u, UUID id, boolean check) {
-    db.lock(u);
-    var row =
+  private static final Set<String> EDITABLE = Set.of("INCOME", "EXPENSE", "TRANSFER", "REFUND");
+
+  /** JSON snapshot of a movement, its entries and linked fees, kept in the audit log. */
+  private String snapshot(UUID u, UUID id) {
+    return (String)
         db.row(
-            "select type,status from transactions where user_id=:u and id=:id", "u", u, "id", id);
+                """
+                select json_build_object(
+                  'transaction',(select row_to_json(t) from transactions t where t.id=:id and t.user_id=:u),
+                  'entries',(select coalesce(json_agg(e),'[]') from transaction_entries e
+                     where e.user_id=:u and e.transaction_id in (select id from transactions where user_id=:u and (id=:id or parent_id=:id) and type<>'REFUND')),
+                  'fees',(select coalesce(json_agg(f),'[]') from transactions f where f.user_id=:u and f.parent_id=:id and f.type='FEE'),
+                  'tags',(select coalesce(json_agg(g.name),'[]') from transaction_tags x join tags g on g.id=x.tag_id where x.transaction_id=:id)
+                )::text s
+                """,
+                "u",
+                u,
+                "id",
+                id)
+            .get("s");
+  }
+
+  /** Removes the derived rows of a movement (entries, tags, linked fees) so it can be rewritten or deleted. */
+  private void clearDerived(UUID u, List<UUID> ids) {
+    var p = db.args("u", u, "ids", ids);
+    db.jdbc
+        .sql("delete from transaction_tags where user_id=:u and transaction_id in (:ids)")
+        .params(p)
+        .update();
+    db.jdbc
+        .sql("delete from transaction_entries where user_id=:u and transaction_id in (:ids)")
+        .params(p)
+        .update();
+  }
+
+  private List<UUID> fees(UUID u, UUID id) {
+    return db
+        .rows(
+            "select id from transactions where user_id=:u and parent_id=:id and type='FEE'",
+            "u",
+            u,
+            "id",
+            id)
+        .stream()
+        .map(r -> (UUID) r.get("id"))
+        .toList();
+  }
+
+  private void deleteRows(UUID u, List<UUID> ids) {
+    if (ids.isEmpty()) return;
+    clearDerived(u, ids);
+    var p = db.args("u", u, "ids", ids);
+    db.jdbc
+        .sql("delete from transaction_attachments where user_id=:u and transaction_id in (:ids)")
+        .params(p)
+        .update();
+    db.jdbc
+        .sql("delete from idempotency_records where user_id=:u and resource_id in (:ids)")
+        .params(p)
+        .update();
+    db.jdbc.sql("delete from transactions where user_id=:u and id in (:ids)").params(p).update();
+  }
+
+  /**
+   * Edits a movement in place: same id and history position, recalculated ledger entries, fee and
+   * rate snapshot. The previous version is kept only as an audit snapshot.
+   */
+  public UUID update(UUID u, UUID id, Entry e, UUID key) {
+    db.lock(u);
+    String signature =
+        UUID.nameUUIDFromBytes(
+                ("update:" + id + ":" + e).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+            .toString();
+    var existing =
+        db.rows(
+            "select fingerprint,resource_id from idempotency_records where user_id=:u and"
+                + " request_key=:k",
+            "u",
+            u,
+            "k",
+            key);
+    if (!existing.isEmpty()) {
+      if (!existing.getFirst().get("fingerprint").equals(signature))
+        throw new ResponseStatusException(
+            HttpStatus.CONFLICT, "This request key was already used for a different change.");
+      return id;
+    }
+    var old =
+        db.row("select * from transactions where user_id=:u and id=:id", "u", u, "id", id);
     require(
-        row.get("status").equals("POSTED")
-            && !Set.of("OPENING", "ADJUSTMENT", "FEE").contains(row.get("type")),
-        "Use a balance adjustment or the parent movement for this record");
+        "POSTED".equals(old.get("status")),
+        "This record was reversed by an earlier version of Finora. Delete it instead.");
+    require(
+        EDITABLE.contains(old.get("type")) && EDITABLE.contains(e.type()),
+        "Correct opening balances and adjustments by reconciling the wallet.");
+    var refunds =
+        db.rows(
+            "select amount,wallet_id from transactions where user_id=:u and parent_id=:id and"
+                + " type='REFUND' and status='POSTED'",
+            "u",
+            u,
+            "id",
+            id);
+    if (!refunds.isEmpty())
+      require(
+          e.type().equals(old.get("type")) && e.wallet_id().equals(old.get("wallet_id")),
+          "This record has refunds. Delete them before changing its type or wallet.");
+    String before = snapshot(u, id);
+    var oldFees = fees(u, id);
+    clearDerived(u, List.of(id));
+    deleteRows(u, oldFees);
+    write(u, e, (UUID) old.get("recurring_id"), id);
+    if (!refunds.isEmpty()) {
+      var refunded =
+          refunds.stream()
+              .map(r -> (BigDecimal) r.get("amount"))
+              .reduce(BigDecimal.ZERO, BigDecimal::add);
+      require(
+          refunded.compareTo(e.amount()) <= 0,
+          "Refunds already recorded exceed the new amount.");
+    }
+    validateBalances(u);
+    db.run(
+        "insert into idempotency_records(user_id,request_key,fingerprint,resource_id)"
+            + " values(:u,:k,:f,:id)",
+        "u",
+        u,
+        "k",
+        key,
+        "f",
+        signature,
+        "id",
+        id);
+    db.audit(u, "TRANSACTION_EDITED", id, before);
+    return id;
+  }
+
+  /**
+   * Permanently deletes a movement with its entries, tags, receipts and linked transfer fees. A
+   * recurring occurrence it settled becomes payable again (or skipped for auto-posting rules).
+   */
+  public void delete(UUID u, UUID id) {
+    db.lock(u);
+    var t = db.row("select * from transactions where user_id=:u and id=:id", "u", u, "id", id);
+    require(!"FEE".equals(t.get("type")), "Delete the transfer this fee belongs to.");
     require(
         db.rows(
-                "select id from transactions where user_id=:u and parent_id=:id and type='REFUND'"
-                    + " and status='POSTED'",
+                "select id from transactions where user_id=:u and parent_id=:id and"
+                    + " type='REFUND'",
                 "u",
                 u,
                 "id",
                 id)
             .isEmpty(),
-        "Reverse linked refunds first");
-    for (var tx :
-        db.rows(
-            "select id from transactions where user_id=:u and status='POSTED' and (id=:id or"
-                + " (parent_id=:id and type='FEE'))",
-            "u",
-            u,
-            "id",
-            id)) {
-      db.run(
-          """
-          insert into transaction_entries(user_id,transaction_id,wallet_id,signed_amount)
-          select user_id,transaction_id,wallet_id,-signed_amount from transaction_entries where transaction_id=:id and user_id=:u
-          """,
-          "u",
-          u,
-          "id",
-          tx.get("id"));
-      db.run(
-          "update transactions set status='REVERSED',updated_at=now() where id=:id and user_id=:u",
-          "id",
-          tx.get("id"),
-          "u",
-          u);
-    }
-    if (check) {
-      validateBalances(u);
-      db.run(
-          "update recurring_occurrences set status='SKIPPED',updated_at=now() where user_id=:u and"
-              + " transaction_id=:id",
-          "u",
-          u,
-          "id",
-          id);
-    }
-    db.audit(u, "REVERSED", id);
-  }
-
-  public UUID replace(UUID u, UUID id, Entry e, UUID key) {
-    db.lock(u);
-    var previous =
-        db.row(
-            "select recurring_id from transactions where user_id=:u and id=:id", "u", u, "id", id);
-    UUID rule = (UUID) previous.get("recurring_id");
-    String operation = "replace:" + id;
-    var existing =
-        db.rows(
-            "select resource_id from idempotency_records where user_id=:u and request_key=:k",
-            "u",
-            u,
-            "k",
-            key);
-    if (!existing.isEmpty()) return post(u, e, key, rule, operation);
-    reverse(u, id, false);
-    UUID replacement = post(u, e, key, rule, operation);
-    db.run(
-        "update transaction_attachments set transaction_id=:new where user_id=:u and"
-            + " transaction_id=:old",
-        "new",
-        replacement,
-        "old",
-        id,
-        "u",
-        u);
-    db.run(
-        "update recurring_occurrences set transaction_id=:new where user_id=:u and"
-            + " transaction_id=:old",
-        "new",
-        replacement,
-        "old",
-        id,
-        "u",
-        u);
-    db.audit(u, "REPLACED_" + id, replacement);
-    return replacement;
+        "Delete the refunds of this record first.");
+    String before = snapshot(u, id);
+    var ids = new ArrayList<UUID>(fees(u, id));
+    ids.add(id);
+    db.jdbc
+        .sql(
+            """
+            update recurring_occurrences o set transaction_id=null,updated_at=now(),
+              status=case when r.auto_post then 'SKIPPED' else 'PENDING' end
+            from recurring_transactions r where r.id=o.rule_id and o.user_id=:u and o.transaction_id in (:ids)
+            """)
+        .params(db.args("u", u, "ids", ids))
+        .update();
+    deleteRows(u, ids);
+    validateBalances(u);
+    db.audit(u, "TRANSACTION_DELETED", id, before);
   }
 }

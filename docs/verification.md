@@ -1,5 +1,10 @@
 # Finora implementation and verification
 
+**Latest run — November 29, 2026:** backend 17/17 (Testcontainers PostgreSQL 16), frontend 7/7, strict TypeScript and Vite build, Playwright 2/2 in Chrome, a visual tour of 9 pages in light and dark themes with no console errors and no horizontal overflow at 320–1920 px, and a production Docker image smoke test (prod profile, Flyway V1–V4). Google OAuth with real credentials and the Supabase database remain unverified. See [project status](PROJECT_STATUS.md) and [handover](HANDOVER.md).
+
+The original Codex verification follows.
+
+
 Reviewed on November 26, 2026. The local verification runs used disposable PostgreSQL 16 databases. The supplied Supabase project has not been migrated from this checkout.
 
 | Check | Result |

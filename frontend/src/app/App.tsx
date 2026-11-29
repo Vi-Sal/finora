@@ -31,12 +31,14 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useData, useSave, ApiError } from "../services/api";
+import { useLiveUpdates } from "../services/live";
 import { Workspace } from "./context";
 import { useUI } from "../stores/ui";
 import { Brand, Busy, ErrorBox, Empty } from "../components/glass/System";
 import { GlassModal } from "../components/ui/dialog";
 import type { Datum, Profile, Preferences } from "../types";
 import Login from "../features/auth/Login";
+import ForcedPasswordChange from "../features/auth/ChangePassword";
 const QuickAdd = lazy(() =>
   import("../components/forms/QuickAdd").then((m) => ({ default: m.QuickAdd })),
 );
@@ -74,7 +76,10 @@ export default function App() {
 }
 function Session() {
   const me = useData<Profile>("/auth/me"),
-    prefs = useData<Preferences>("/preferences", !!me.data),
+    prefs = useData<Preferences>(
+      "/preferences",
+      !!me.data && !me.data.must_change_password,
+    ),
     client = useQueryClient(),
     go = useNavigate();
   useEffect(() => {
@@ -82,8 +87,13 @@ function Session() {
       client.clear();
       go("/?auth=expired", { replace: true });
     };
+    const recheck = () => me.refetch();
     window.addEventListener("finora-expired", expired);
-    return () => window.removeEventListener("finora-expired", expired);
+    window.addEventListener("finora-password-change", recheck);
+    return () => {
+      window.removeEventListener("finora-expired", expired);
+      window.removeEventListener("finora-password-change", recheck);
+    };
   }, [client, go]);
   useEffect(() => {
     if (prefs.data) {
@@ -110,6 +120,8 @@ function Session() {
         <Link to="/demo">Explore the demo</Link>
       </div>
     );
+  if (me.data?.must_change_password)
+    return <ForcedPasswordChange username={me.data.username || ""} />;
   if (!me.data || !prefs.data) return <Busy />;
   if (!prefs.data.onboarded) return <Onboarding user={me.data} />;
   return <Shell user={me.data} prefs={prefs.data} />;
@@ -126,6 +138,8 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
       null,
     ),
     notices = useData<Datum[]>("/notifications");
+  // Real-time refresh when data changes elsewhere (Telegram, another tab, recurring runs).
+  useLiveUpdates();
   const add = (initial?: Datum, date?: string) => setEntry({ initial, date }),
     nav = links.map(([name, path, I]) => (
       <NavLink

@@ -13,6 +13,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class LoginThrottle extends OncePerRequestFilter {
   private record Window(long start, int count) {}
 
+  private final int limit;
+
+  public LoginThrottle(
+      @org.springframework.beans.factory.annotation.Value(
+              "${finora.auth-requests-per-minute:30}")
+          int limit) {
+    this.limit = limit;
+  }
+
   private final Map<String, Window> windows =
       Collections.synchronizedMap(
           new LinkedHashMap<>(256, .75f, true) {
@@ -22,7 +31,13 @@ public class LoginThrottle extends OncePerRequestFilter {
           });
 
   protected boolean shouldNotFilter(HttpServletRequest r) {
-    return !r.getRequestURI().equals("/oauth2/authorization/google");
+    String path = r.getRequestURI();
+    return !(path.equals("/oauth2/authorization/google")
+        || (r.getMethod().equals("POST")
+            && (path.equals("/api/v1/auth/login")
+                || path.equals("/api/v1/auth/register")
+                || path.equals("/api/v1/auth/password-reset")
+                || path.equals("/api/v1/auth/refresh"))));
   }
 
   protected void doFilterInternal(
@@ -36,7 +51,7 @@ public class LoginThrottle extends OncePerRequestFilter {
                 w == null || now - w.start >= 60000
                     ? new Window(now, 1)
                     : new Window(w.start, w.count + 1));
-    if (bucket.count > 30) {
+    if (bucket.count > limit) {
       res.setHeader("Retry-After", "60");
       res.sendError(429);
       return;

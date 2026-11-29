@@ -292,30 +292,163 @@ public class Reports {
                         + " desc limit 1))")));
   }
 
+  private static Map<String, Object> insight(String tone, String title, String body, String path) {
+    var m = new LinkedHashMap<String, Object>();
+    m.put("tone", tone);
+    m.put("title", title);
+    m.put("body", body);
+    m.put("path", path);
+    return m;
+  }
+
+  private static String pct(BigDecimal v) {
+    return v.abs().setScale(0, RoundingMode.HALF_EVEN).toPlainString() + "%";
+  }
+
+  /**
+   * Deterministic, data-backed insights. Each rule only fires when every value it relies on is
+   * available, so a missing exchange rate never produces an unsupported statement.
+   */
   public List<Map<String, Object>> insights(Period p) {
     List<Map<String, Object>> out = new ArrayList<>();
+    var m = summary(p);
+    @SuppressWarnings("unchecked")
+    var changes = (Map<String, Object>) m.get("changes");
+    @SuppressWarnings("unchecked")
+    var previous = (Map<String, Object>) m.get("previous");
+
+    // 1. Spending compared with the preceding comparable period.
+    var spendChange = (BigDecimal) changes.get("expenses");
+    if (spendChange != null && spendChange.abs().compareTo(BigDecimal.TEN) >= 0)
+      out.add(
+          spendChange.signum() > 0
+              ? insight(
+                  "warning",
+                  "Spending increased",
+                  "Expenses are " + pct(spendChange) + " higher than the previous period.",
+                  "/analytics")
+              : insight(
+                  "positive",
+                  "Spending decreased",
+                  "Expenses are " + pct(spendChange) + " lower than the previous period.",
+                  "/analytics"));
+
+    // 2. Saving rate improvement (percentage points).
+    var rate = (BigDecimal) m.get("savings_rate");
+    var priorRate = (BigDecimal) previous.get("savings_rate");
+    if (rate != null && priorRate != null) {
+      var diff = rate.subtract(priorRate);
+      if (diff.compareTo(BigDecimal.ONE) >= 0)
+        out.add(
+            insight(
+                "positive",
+                "Saving rate improved",
+                "Your net saving rate rose by "
+                    + diff.setScale(1, RoundingMode.HALF_EVEN).toPlainString()
+                    + " percentage points to "
+                    + rate.setScale(1, RoundingMode.HALF_EVEN).toPlainString()
+                    + "%.",
+                "/analytics"));
+    }
+
+    // 3. Largest expense category and its share.
     var cats = categories(p);
+    var expenses = (BigDecimal) m.get("expenses");
     if (!cats.isEmpty()
         && cats.stream().allMatch(r -> r.get("amount") != null)
-        && ((BigDecimal) cats.getFirst().get("amount")).signum() > 0)
+        && ((BigDecimal) cats.getFirst().get("amount")).signum() > 0) {
+      var top = (BigDecimal) cats.getFirst().get("amount");
+      var share = expenses == null ? null : ratio(top, expenses);
       out.add(
-          Map.of(
-              "title",
+          insight(
+              "info",
               "Largest expense category",
-              "body",
-              cats.getFirst().get("name") + " accounts for the most spending in this period.",
-              "path",
-              "/analytics"));
-    var m = summary(p);
-    if (m.get("safe_to_spend") != null && ((BigDecimal) m.get("obligations")).signum() > 0)
-      out.add(
-          Map.of(
-              "title",
-              "Upcoming payments",
-              "body",
-              "Your spending estimate reserves funds for pending bills.",
-              "path",
-              "/recurring"));
+              cats.getFirst().get("name")
+                  + (share == null
+                      ? " accounts for the most spending in this period."
+                      : " represents " + pct(share) + " of spending in this period."),
+              "/transactions?category=" + Objects.toString(cats.getFirst().get("category_id"), "")));
+    }
+
+    // 4. Budgets at or above their alert threshold today.
+    if (p.wallet() == null)
+      for (var b :
+          db.rows(
+              com.finora.budget.Budgets.QUERY
+                  + " and not b.archived and :d between b.start_date and b.end_date and"
+                  + " round(100*a.spent/b.amount,2)>=b.threshold order by usage desc limit 3",
+              "u",
+              p.user(),
+              "d",
+              db.today(p.user()))) {
+        var usage = (BigDecimal) b.get("usage");
+        boolean over = usage.compareTo(BigDecimal.valueOf(100)) >= 0;
+        out.add(
+            insight(
+                "warning",
+                over ? "Budget exceeded" : "Budget approaching its limit",
+                b.get("name") + " has used " + pct(usage) + " of its limit.",
+                "/budgets"));
+      }
+
+    // 5. Goals behind schedule: the plan cannot cover the required monthly amount, or the date
+    // has passed without reaching the target.
+    for (var g :
+        db.rows(
+            """
+            select name,required_monthly,target_date,days_remaining,
+              planned_amount*(case frequency when 'DAILY' then 365/12.0 when 'WEEKLY' then 52/12.0 else 1 end) monthly_plan
+            from (%s) d where status='ACTIVE' and remaining>0
+            """
+                .formatted(
+                    "select g.*,greatest(0,target_amount-allocated) remaining,"
+                        + "greatest(0,target_date-(now() at time zone p.timezone)::date) days_remaining,"
+                        + "round(greatest(0,target_amount-allocated)/greatest(1,ceil((target_date-(now() at time zone p.timezone)::date)/30.4375)),4) required_monthly"
+                        + " from goal_balances g join user_preferences p on p.user_id=g.user_id where g.user_id=:u"
+                        + (p.wallet() == null ? "" : " and g.linked_wallet_id=:w")),
+            "u",
+            p.user(),
+            "w",
+            p.wallet())) {
+      int days = ((Number) g.get("days_remaining")).intValue();
+      var plan = (BigDecimal) g.get("monthly_plan");
+      var required = (BigDecimal) g.get("required_monthly");
+      if (days == 0)
+        out.add(
+            insight(
+                "warning",
+                "Saving goal past its date",
+                g.get("name") + " reached its target date before the target amount.",
+                "/savings"));
+      else if (plan.signum() > 0 && plan.compareTo(required) < 0)
+        out.add(
+            insight(
+                "warning",
+                "Saving goal behind schedule",
+                g.get("name") + " needs more than its planned contribution to finish on time.",
+                "/savings"));
+    }
+
+    // 6. Upcoming bills against available cash.
+    var obligations = (BigDecimal) m.get("obligations");
+    var available = (BigDecimal) m.get("available");
+    if (obligations != null && obligations.signum() > 0) {
+      if (available != null && obligations.compareTo(available) > 0)
+        out.add(
+            insight(
+                "warning",
+                "Upcoming bills exceed available cash",
+                "Pending payments due by the end of this period are larger than your unallocated"
+                    + " balance.",
+                "/recurring"));
+      else
+        out.add(
+            insight(
+                "info",
+                "Upcoming payments",
+                "Your safe-to-spend estimate already reserves funds for pending bills.",
+                "/recurring"));
+    }
     return out;
   }
 

@@ -14,6 +14,7 @@ server:
 spring:
   profiles:
     default: local
+  task.scheduling.pool.size: 4
   servlet.multipart:
     max-file-size: 5MB
     max-request-size: 6MB
@@ -35,21 +36,32 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.default_schema: finora
-  security:
-    oauth2:
-      client:
-        registration:
-          google:
-            client-id: ${GOOGLE_CLIENT_ID}
-            client-secret: ${GOOGLE_CLIENT_SECRET}
-            redirect-uri: "${APP_BASE_URL:http://localhost:8080}/login/oauth2/code/google"
-            scope: openid,profile,email
+  # Google sign-in is configured in com.finora.security.GoogleLogin only when GOOGLE_CLIENT_ID is set.
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   mvc:
     problemdetails:
       enabled: true
 management:
+  health.mail.enabled: false
   endpoints.web.exposure.include: health
   endpoint.health.show-details: never
 finora:
   allowed-emails: ${GOOGLE_ALLOWED_EMAILS:}
   frontend-url: ${FRONTEND_URL:}
+  mail-from: ${MAIL_FROM:}
+  jwt:
+    # HMAC-SHA256 signing key, at least 32 bytes. Required in production.
+    secret: ${JWT_SECRET:}
+    access-minutes: ${JWT_ACCESS_MINUTES:15}
+    refresh-days: ${JWT_REFRESH_DAYS:30}

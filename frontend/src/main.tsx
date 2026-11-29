@@ -8,7 +8,13 @@ import App from "./app/App";
 import "./styles/app.css";
 const client = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, staleTime: 20000, refetchOnWindowFocus: false },
+    queries: {
+      retry: false,
+      staleTime: 20000,
+      // Telegram entries show up as soon as the user returns to the tab.
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
+    },
     mutations: { retry: false },
   },
 });

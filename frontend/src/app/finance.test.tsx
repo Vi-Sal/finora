@@ -3,6 +3,8 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { MemoryRouter } from "react-router-dom";
 import Login from "../features/auth/Login";
+import { passwordProblem } from "../features/auth/ChangePassword";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useUI } from "../stores/ui";
 import { ErrorBox, ThemeSwitch } from "../components/glass/System";
 import {
@@ -10,7 +12,7 @@ import {
   PeriodFilter,
   TransactionsList,
 } from "../features/dashboard/Overview";
-import { money, range } from "../utils/format";
+import { money, range, subtractDecimal } from "../utils/format";
 afterEach(cleanup);
 beforeEach(() => {
   useUI.setState({ privacy: false });
@@ -30,17 +32,46 @@ describe("financial presentation", () => {
     expect(money(null)).toBe("Unavailable");
     expect(money("0")).toBe("$0.00");
   });
-  it("offers Google login and an explicit demo", () => {
-    render(
-      <MemoryRouter>
-        <Login />
-      </MemoryRouter>,
+  it("subtracts reserved funds exactly", () => {
+    expect(subtractDecimal("0.3000", "0.1")).toBe("0.20000000");
+    expect(money(subtractDecimal("100.0000", "60.0000"))).toBe("$40.00");
+    expect(money(subtractDecimal("5", "7.5"))).toBe("−$2.50");
+    expect(subtractDecimal("abc", "1")).toBeNull();
+  });
+  it("offers password sign-in, sign-up, reset, optional Google and the demo", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        text: async () => JSON.stringify({ google: true, email: true }),
+      })),
     );
-    expect(screen.getByText("Continue with Google")).toHaveAttribute(
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <Login />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByLabelText("Username or email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+    expect(await screen.findByText("Continue with Google")).toHaveAttribute(
       "href",
       "/oauth2/authorization/google",
     );
     expect(screen.getByText("Explore demo")).toHaveAttribute("href", "/demo");
+    fireEvent.click(screen.getByText("Create account"));
+    expect(screen.getByLabelText("Full name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Username")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    vi.unstubAllGlobals();
+  });
+  it("checks new passwords before sending them", () => {
+    expect(passwordProblem("short1", "short1")).toMatch(/10 to 64/);
+    expect(passwordProblem("onlyletters", "onlyletters")).toMatch(/number/);
+    expect(passwordProblem("dara2026pass", "dara2026pass", "dara")).toMatch(/username/);
+    expect(passwordProblem("Glacier-2026", "Glacier-2027")).toMatch(/match/);
+    expect(passwordProblem("Glacier-2026", "Glacier-2026")).toBe("");
   });
   it("changes theme and persists appearance", () => {
     render(<ThemeSwitch />);

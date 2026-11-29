@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { Plus, Download, LogOut, ShieldCheck } from "lucide-react";
+import {
+  Plus,
+  Download,
+  LogOut,
+  ShieldCheck,
+  Trash2,
+  KeyRound,
+} from "lucide-react";
+import { PasswordForm } from "../auth/ChangePassword";
 import { useWorkspace } from "../../app/context";
 import { useUI } from "../../stores/ui";
 import { api, useData, useSave } from "../../services/api";
@@ -18,6 +26,7 @@ import {
 } from "../../components/forms/Fields";
 import { localToday, shortDate, label } from "../../utils/format";
 import type { Datum } from "../../types";
+import { TelegramCard } from "./Telegram";
 export default function Settings() {
   const { user, prefs } = useWorkspace(),
     save = useSave(),
@@ -27,6 +36,7 @@ export default function Settings() {
     [panel, setPanel] = useState(""),
     [category, setCategory] = useState<Datum>({}),
     [confirmation, confirm] = useState(""),
+    [deletePassword, setDeletePassword] = useState(""),
     [busy, setBusy] = useState(false),
     hide = useUI((s) => s.privacy);
   const patch = (body: Record<string, unknown>) =>
@@ -85,6 +95,7 @@ export default function Settings() {
         </div>
       </div>
       <div className="settings-grid">
+        <TelegramCard />
         <Card>
           <h2>Profile</h2>
           <div className="profile-block">
@@ -99,11 +110,40 @@ export default function Settings() {
             )}
             <span>
               <strong>{user.full_name}</strong>
-              <small>{user.email}</small>
+              <small>
+                {user.username ? "@" + user.username + " · " : ""}
+                {user.email}
+              </small>
             </span>
           </div>
           <div className="actions">
             <button onClick={() => setPanel("profile")}>Edit name</button>
+            {user.auth_method === "password" && (
+              <button onClick={() => setPanel("password")}>
+                <KeyRound size={14} />
+                Change password
+              </button>
+            )}
+            <button
+              title="Ends every other session and forgets every remembered device"
+              onClick={async () => {
+                if (
+                  !window.confirm(
+                    "Sign out of every browser and device, including this one?",
+                  )
+                )
+                  return;
+                try {
+                  await api("/auth/sessions/revoke-all", "POST");
+                  await api("/auth/logout", "POST");
+                  location.assign("/");
+                } catch (e) {
+                  useUI.getState().notify((e as Error).message);
+                }
+              }}
+            >
+              Sign out everywhere
+            </button>
             <button
               onClick={async () => {
                 try {
@@ -170,10 +210,37 @@ export default function Settings() {
           {rates.error ? (
             <ErrorBox error={rates.error} />
           ) : (
-            rates.data?.slice(0, 4).map((r) => (
+            rates.data?.slice(0, 6).map((r) => (
               <div className="item-link" key={String(r.id)}>
                 {shortDate(r.effective_date)}
-                <b>{hide ? "••••" : r.khr_per_usd}</b>
+                <span className="row-end">
+                  <b>
+                    {hide
+                      ? "••••"
+                      : "៛" +
+                        Number(r.khr_per_usd).toLocaleString("en-US", {
+                          maximumFractionDigits: 4,
+                        })}
+                  </b>
+                  <button
+                    className="icon"
+                    aria-label={"Remove rate for " + shortDate(r.effective_date)}
+                    title="Remove rate"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Remove this rate? Posted transactions keep their recorded rate.",
+                        )
+                      )
+                        save.mutate({
+                          path: "/exchange-rates/" + r.id,
+                          method: "DELETE",
+                        });
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </span>
               </div>
             ))
           )}
@@ -302,6 +369,14 @@ export default function Settings() {
           onClose={() => setPanel("")}
         />
       )}
+      {panel === "password" && (
+        <GlassModal title="Change password" onClose={() => setPanel("")}>
+          <PasswordForm
+            username={user.username || ""}
+            onDone={() => setPanel("")}
+          />
+        </GlassModal>
+      )}
       {panel === "rate" && (
         <Editor
           title="Exchange rate"
@@ -356,8 +431,10 @@ export default function Settings() {
         >
           <p>
             This permanently removes your profile and financial records.
-            Database backups follow your provider’s retention period. Sign in
-            within five minutes of deletion.
+            Database backups follow your provider’s retention period.{" "}
+            {user.auth_method === "password"
+              ? "Confirm with your current password."
+              : "Sign in within five minutes of deletion."}
           </p>
           <form
             className="form"
@@ -365,7 +442,10 @@ export default function Settings() {
               e.preventDefault();
               setBusy(true);
               try {
-                await api("/users/me", "DELETE", { confirmation });
+                await api("/users/me", "DELETE", {
+                  confirmation,
+                  password: deletePassword || null,
+                });
                 location.assign("/");
               } catch (ex) {
                 useUI.getState().notify((ex as Error).message);
@@ -381,9 +461,24 @@ export default function Settings() {
                 onChange={(e) => confirm(e.target.value)}
               />
             </label>
+            {user.auth_method === "password" && (
+              <label>
+                Current password
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                />
+              </label>
+            )}
             <button
               className="danger"
-              disabled={confirmation !== "DELETE FINORA" || busy}
+              disabled={
+                confirmation !== "DELETE FINORA" ||
+                busy ||
+                (user.auth_method === "password" && !deletePassword)
+              }
             >
               Permanently delete account
             </button>

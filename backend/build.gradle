@@ -8,7 +8,7 @@ version = '1.0.0'
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 repositories { mavenCentral() }
 dependencies {
-    for (starter in ['web', 'data-jpa', 'security', 'oauth2-client', 'validation', 'actuator']) {
+    for (starter in ['web', 'data-jpa', 'security', 'oauth2-client', 'validation', 'actuator', 'mail', 'websocket']) {
         implementation "org.springframework.boot:spring-boot-starter-${starter}"
     }
     implementation 'org.flywaydb:flyway-database-postgresql'

@@ -31,13 +31,17 @@ public class Savings {
 
   public record Goal(
       @NotBlank @Size(max = 100) String name,
-      @NotNull String currency,
+      @NotNull @Pattern(regexp = "USD|KHR", message = "Select USD or KHR") String currency,
       @NotNull @Positive BigDecimal target_amount,
       @NotNull LocalDate target_date,
-      BigDecimal planned_amount,
-      String frequency,
-      String status,
-      String description,
+      @PositiveOrZero BigDecimal planned_amount,
+      @Pattern(regexp = "DAILY|WEEKLY|MONTHLY", message = "Select a contribution frequency")
+          String frequency,
+      @Pattern(
+              regexp = "ACTIVE|COMPLETED|PAUSED|CANCELLED",
+              message = "Select a supported goal status")
+          String status,
+      @Size(max = 1000) String description,
       String icon,
       Integer priority,
       UUID linked_wallet_id,
@@ -121,6 +125,10 @@ public class Savings {
     var goal = get(id);
     String status = Objects.toString(g.status(), goal.get("status").toString());
     BigDecimal allocated = (BigDecimal) goal.get("allocated");
+    // Raising the target of a completed goal reopens it instead of rejecting the edit.
+    if (status.equals("COMPLETED")
+        && goal.get("status").equals("COMPLETED")
+        && allocated.compareTo(g.target_amount()) < 0) status = "ACTIVE";
     require(goal.get("currency").equals(g.currency()), "Goal currency is fixed");
     require(
         !status.equals("CANCELLED") || allocated.signum() == 0,

@@ -95,3 +95,23 @@ export const shortDate = (s: unknown) =>
     : "—";
 export const dayAfter = (date: string, n: number) =>
   iso(addDays(new Date(date + "T12:00:00"), n));
+
+/** Exact decimal subtraction for display, avoiding binary floating point. */
+export function subtractDecimal(a: string, b: string): string | null {
+  const parse = (v: string) => {
+    const m = /^(-?)(\d+)(?:\.(\d{0,8}))?$/.exec(v.trim());
+    if (!m) return null;
+    return (
+      (m[1] ? -1n : 1n) * BigInt(m[2] + (m[3] || "").padEnd(8, "0"))
+    );
+  };
+  const x = parse(a),
+    y = parse(b);
+  if (x === null || y === null) return null;
+  const d = x - y,
+    abs = d < 0n ? -d : d,
+    digits = abs.toString().padStart(9, "0");
+  return (
+    (d < 0n ? "-" : "") + digits.slice(0, -8) + "." + digits.slice(-8)
+  );
+}

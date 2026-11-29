@@ -91,7 +91,17 @@ export function TransactionsList({
   return items.length ? (
     <div className="tx-list">
       {items.map((r, i) => {
-        const positive = r.type === "INCOME";
+        const dir =
+            r.direction == null
+              ? r.type === "INCOME"
+                ? 1
+                : r.type === "EXPENSE"
+                  ? -1
+                  : 0
+              : r.type === "TRANSFER"
+                ? 0
+                : Number(r.direction),
+          positive = dir > 0;
         return (
           <button
             key={String(r.id || i)}
@@ -100,13 +110,12 @@ export function TransactionsList({
           >
             <span
               className={
-                "glyph " +
-                (positive ? "green" : r.type === "EXPENSE" ? "coral" : "blue")
+                "glyph " + (positive ? "green" : dir < 0 ? "coral" : "blue")
               }
             >
               {positive ? (
                 <ArrowDownLeft />
-              ) : r.type === "EXPENSE" ? (
+              ) : dir < 0 ? (
                 <ArrowUpRight />
               ) : (
                 <Wallet />
@@ -121,7 +130,7 @@ export function TransactionsList({
             <b className={positive ? "positive" : ""}>
               {hide
                 ? "••••"
-                : (positive ? "+" : r.type === "EXPENSE" ? "−" : "") +
+                : (positive ? "+" : dir < 0 ? "−" : "") +
                   money(r.amount, r.currency)}
             </b>
           </button>
@@ -434,6 +443,16 @@ export default function Overview() {
         <Busy />
       ) : (
         <>
+          {s.data.balance == null && (
+            <Link className="card rate-notice" to="/settings">
+              <strong>Add an exchange rate to combine USD and KHR</strong>
+              <small className="block">
+                You hold wallets in both currencies. Finora never guesses a
+                conversion, so totals stay unavailable until you set a KHR per
+                USD rate in Settings → Exchange rates.
+              </small>
+            </Link>
+          )}
           <DashboardCards
             summary={s.data}
             cash={cash.data || []}
@@ -554,8 +573,16 @@ export default function Overview() {
                     key={String(o.id)}
                     to="/recurring"
                   >
-                    {o.title}
-                    <small>{shortDate(o.scheduled_date)}</small>
+                    <span>
+                      {o.title}
+                      <small className="block">
+                        {shortDate(o.scheduled_date)}
+                        {o.type === "INCOME" ? " · expected income" : ""}
+                      </small>
+                    </span>
+                    <b className={o.type === "INCOME" ? "positive" : ""}>
+                      {money(o.amount, o.currency, hide)}
+                    </b>
                   </Link>
                 ))
               ) : (
@@ -567,11 +594,17 @@ export default function Overview() {
               {insights.data?.length ? (
                 insights.data.map((i) => (
                   <Link
-                    className="item-link"
-                    key={String(i.title)}
+                    className={"item-link insight " + String(i.tone || "info")}
+                    key={String(i.title) + String(i.body)}
                     to={String(i.path)}
                   >
-                    {i.body}
+                    <span>
+                      <strong>{String(i.title)}</strong>
+                      <small className="block">
+                        {hide ? "Hidden in privacy mode" : String(i.body)}
+                      </small>
+                    </span>
+                    <ChevronRight size={15} />
                   </Link>
                 ))
               ) : (

@@ -26,6 +26,7 @@ public class Onboarding {
   }
 
   public record Setup(
+      @Pattern(regexp = "USD|KHR", message = "Select USD or KHR") String currency,
       @Valid @NotNull Wallets.Wallet wallet,
       @Valid Savings.Goal goal,
       @Valid Budgets.Budget budget) {}
@@ -47,7 +48,7 @@ public class Onboarding {
         "u",
         u,
         "c",
-        s.wallet().currency());
+        s.currency() != null ? s.currency() : s.wallet().currency());
     return Map.of("onboarded", true);
   }
 }

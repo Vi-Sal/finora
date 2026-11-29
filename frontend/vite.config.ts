@@ -7,7 +7,8 @@ export default defineConfig({
     proxy: Object.fromEntries(
       ["/api", "/oauth2", "/login/oauth2", "/actuator"].map((path) => [
         path,
-        "http://localhost:8080",
+        // ws: the /api/v1/live WebSocket goes through the same proxy.
+        { target: "http://localhost:8080", ws: path === "/api" },
       ]),
     ),
   },

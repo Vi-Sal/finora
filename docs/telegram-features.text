@@ -1,0 +1,3215 @@
+# FINORA BOT — Complete Telegram Personal Finance Integration
+
+## 1. Your role and mission
+
+Act as a senior full-stack software engineer, Java Spring Boot developer, Telegram Bot API engineer, financial systems engineer, database architect, security engineer and UI/UX designer.
+
+We already have a completed and deployed personal financial management web application named **Finora**.
+
+The application was previously developed using OpenAI Codex and Claude Code.
+
+Your new responsibility is to extend the existing Finora application by building a complete Telegram financial assistant named **Finora Bot**.
+
+This integration must allow users to manage their personal finances directly from Telegram without opening the Finora website for every transaction.
+
+The bot must be connected to the existing Finora backend, existing users, existing financial services and existing PostgreSQL database.
+
+**This is an extension of the existing application, not a new standalone project.**
+
+Do not rebuild Finora from scratch.
+
+Do not remove existing functionality.
+
+Do not unnecessarily change the existing architecture.
+
+Do not duplicate financial business logic.
+
+Preserve existing user accounts, financial records, database migrations, API contracts and the approved Apple-inspired Glacier Financial Glass UI/UX.
+
+Build the complete integration, verify its functionality, run tests and prepare it for our existing Render deployment.
+
+---
+
+## 2. Existing Telegram bot information
+
+Our official Telegram bot has already been created through BotFather.
+
+- Bot display name: Finora
+- Bot username: FinoraPeronalFinanceBot
+- Bot URL: https://t.me/FinoraPeronalFinanceBot
+- Application name: Finora
+- Tagline: Your money. Your goals. Your future.
+- Bot description: Your personal financial companion on Telegram.
+
+Use the exact registered username `FinoraPeronalFinanceBot`. Do not silently correct its spelling.
+
+The Telegram bot token will be supplied through a secure environment variable.
+
+Environment variable:
+
+`TELEGRAM_BOT_TOKEN`
+
+Never hardcode the token into source code, configuration files, frontend assets, documentation or Git history.
+
+Never print the token in logs or terminal output.
+
+The owner will rotate the previously shared token before configuring the integration.
+
+Reuse Finora's existing approved Glacier Blue application logo for the Telegram profile picture.
+
+---
+
+## 3. Mandatory first step — review the existing project
+
+Before modifying the code, inspect the entire current Finora repository.
+
+Read the following files if available:
+
+- README.md
+- AGENTS.md
+- CLAUDE.md
+- docs/HANDOVER.md
+- docs/PROJECT_STATUS.md
+- docs/IMPLEMENTATION_PLAN.md
+- docs/architecture.md
+- docs/database.md
+- docs/api.md
+- docs/deployment.md
+- docs/financial-rules.md
+
+Inspect:
+
+- Git status and existing uncommitted changes.
+- Frontend routes and components.
+- Backend modules.
+- Existing financial services.
+- Authentication and authorization.
+- Google OAuth2 configuration.
+- Session management.
+- Database entities and repositories.
+- Flyway migrations.
+- Transaction creation logic.
+- Wallet balance calculations.
+- Saving contribution logic.
+- Budget calculations.
+- Dashboard aggregation.
+- Recurring transaction processing.
+- Notification infrastructure.
+- Existing scheduled tasks.
+- Existing receipt attachment functionality.
+- Existing Dockerfile.
+- Existing Render configuration.
+- Automated tests.
+
+Determine which existing services can be reused directly by Telegram.
+
+Create:
+
+`docs/TELEGRAM_IMPLEMENTATION_PLAN.md`
+
+Document:
+
+- Existing reusable functionality.
+- Required backend changes.
+- Required frontend changes.
+- Required database migrations.
+- Security requirements.
+- Implementation priorities.
+- Known blockers.
+
+After reviewing the project, immediately continue implementing the integration.
+
+Do not stop after producing a review or implementation plan.
+
+---
+
+## 4. Existing technology stack
+
+Preserve the existing technology stack.
+
+### Frontend
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- shadcn/ui
+- Motion
+- Recharts
+- Lucide React
+- React Router
+- TanStack Query
+- Zustand
+
+### Backend
+
+- Java 21
+- Spring Boot
+- Spring MVC
+- Spring Security
+- Google OAuth2 / OpenID Connect
+- Spring Data JPA
+- Hibernate
+- PostgreSQL JDBC
+- HikariCP
+- Flyway
+- Gradle
+
+### Infrastructure
+
+- Supabase PostgreSQL
+- Docker
+- GitHub
+- Render single web service
+
+### Telegram integration
+
+- Telegram Bot API
+- HTTPS webhook
+- Spring RestClient or another existing compatible HTTP client
+- Jackson JSON serialization
+- Telegram inline keyboards
+- Telegram command menus
+- Telegram deep links
+- PostgreSQL-backed conversation state
+- Java-based natural language transaction parser
+
+Prefer Spring RestClient over introducing an unnecessary large Telegram framework.
+
+Do not introduce Kafka, Redis, microservices, Kubernetes, a separate Telegram server or a separate deployment.
+
+The core Telegram integration must work without external AI services.
+
+---
+
+## 5. System architecture
+
+Implement Telegram as an additional application interface within the existing modular monolith.
+
+Architecture:
+
+Finora Web → Existing REST Controllers → Shared Financial Services → Supabase PostgreSQL
+
+Telegram Bot → Telegram Webhook → Telegram Command Handlers → Shared Financial Services → Supabase PostgreSQL
+
+Future Flutter App → Existing REST APIs → Shared Financial Services → Supabase PostgreSQL
+
+The Telegram integration must reuse existing domain services for:
+
+- Transactions
+- Wallets
+- Transfers
+- Categories
+- Saving goals
+- Saving contributions
+- Budgets
+- Analytics
+- Dashboard
+- Recurring transactions
+- Financial calendar
+- Notifications
+- User preferences
+
+Refactor existing services only when necessary to make them independent of the web authentication mechanism.
+
+Implement a trusted application-level actor or authenticated user context that supports both:
+
+- Google-authenticated web users.
+- Verified and linked Telegram users.
+
+Telegram must not bypass financial validation or authorization.
+
+Do not insert financial records directly through Telegram-specific SQL queries.
+
+The same financial operation must produce the same result regardless of whether it originates from the web application or Telegram.
+
+---
+
+## 6. Environment variables
+
+Extend the existing environment configuration.
+
+Required variables:
+
+```env
+TELEGRAM_ENABLED=true
+TELEGRAM_BOT_USERNAME=FinoraPeronalFinanceBot
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=
+TELEGRAM_WEBHOOK_URL=
+TELEGRAM_WEBHOOK_AUTO_REGISTER=false
+
+TELEGRAM_LINK_TOKEN_TTL_MINUTES=5
+TELEGRAM_LINK_APPROVAL_TTL_MINUTES=5
+TELEGRAM_ACTION_TTL_MINUTES=10
+TELEGRAM_CONVERSATION_TTL_MINUTES=15
+
+TELEGRAM_DEFAULT_LANGUAGE=en
+TELEGRAM_DEFAULT_TIMEZONE=Asia/Phnom_Penh
+TELEGRAM_PRIVATE_CHAT_ONLY=true
+
+TELEGRAM_NOTIFICATIONS_ENABLED=true
+TELEGRAM_SCHEDULER_ENABLED=false
+TELEGRAM_SCHEDULER_SECRET=
+
+TELEGRAM_MINI_APP_ENABLED=false
+TELEGRAM_MINI_APP_URL=
+
+TELEGRAM_RECEIPT_OCR_ENABLED=false
+TELEGRAM_VOICE_ENABLED=false
+TELEGRAM_AI_ENABLED=false
+```
+
+Reuse existing application variables:
+
+- DATABASE_URL
+- DATABASE_USERNAME
+- DATABASE_PASSWORD
+- GOOGLE_CLIENT_ID
+- GOOGLE_CLIENT_SECRET
+- GOOGLE_ALLOWED_EMAILS
+- APP_BASE_URL
+- SPRING_PROFILES_ACTIVE
+- COOKIE_SECURE
+
+Do not create another database connection pool unnecessarily.
+
+When Telegram integration is disabled, Finora Web must continue functioning normally.
+
+If Telegram is enabled but required credentials are missing, expose a sanitized configuration error and fail closed for Telegram operations without unnecessarily disabling the existing web application.
+
+Add all relevant variables to `.env.example` without actual secret values.
+
+Update Render deployment documentation.
+
+Ensure all secret values remain backend-only.
+
+---
+
+## 7. Telegram webhook implementation
+
+Use webhooks instead of long polling.
+
+Create:
+
+`POST /api/v1/integrations/telegram/webhook`
+
+Support the following update types:
+
+- Incoming text messages.
+- Slash commands.
+- Callback queries.
+- Photos and documents when receipt recognition is enabled.
+- Voice messages when voice recognition is enabled.
+- Relevant bot membership and blocking events.
+
+Validate the Telegram webhook secret using the header:
+
+`X-Telegram-Bot-Api-Secret-Token`
+
+Requirements:
+
+- Constant-time secret comparison.
+- Reject missing or invalid webhook secrets.
+- Restrict request size.
+- Validate incoming JSON.
+- Reject unsupported update types safely.
+- Restrict financial operations to private chats.
+- Reject group and channel financial commands.
+- Do not require a Google browser session on the webhook endpoint.
+- Exclude only the exact webhook endpoint from browser CSRF checks.
+- Keep CSRF protection enabled for ordinary web APIs.
+- Do not log full Telegram update payloads containing financial information.
+
+### Reliable update processing
+
+Implement a durable PostgreSQL-backed inbox.
+
+When an authenticated webhook update arrives:
+
+1. Validate the update.
+2. Persist its Telegram update ID and required processing information.
+3. Enforce a unique constraint on bot identity and update ID.
+4. Acknowledge successfully accepted updates promptly.
+5. Process the stored update using a bounded executor.
+6. Persist the result.
+7. Create any required outgoing response in a transactional outbox.
+
+Do not acknowledge a financial update before it has been durably accepted.
+
+Recover pending or interrupted updates after application restart.
+
+Use retry counts, timestamps, processing leases and appropriate failure states.
+
+Handle concurrent webhook delivery.
+
+Repeated delivery of the same update must never create duplicate financial records.
+
+Repeatedly pressing a confirmation button must never create duplicate financial transactions.
+
+Do not assume that Telegram updates always arrive in order.
+
+Serialize conflicting operations for the same account or use equivalent concurrency protection.
+
+### Webhook registration
+
+Implement controlled administrative registration using Telegram's setWebhook method.
+
+Configure:
+
+- Public HTTPS webhook URL.
+- Independent webhook secret.
+- Required allowed update types.
+- Conservative max_connections suitable for the free Render instance.
+- drop_pending_updates=false by default.
+
+Provide administrative tooling to:
+
+- Verify bot identity with getMe.
+- Register the webhook.
+- Inspect webhook status with getWebhookInfo.
+- Register bot commands.
+- Update bot description.
+- Update bot menu settings.
+- Remove the webhook when explicitly requested.
+
+Do not automatically overwrite a production webhook during local development.
+
+Use a separate test bot for development whenever possible.
+
+Do not expose webhook registration endpoints publicly.
+
+---
+
+## 8. Telegram API client
+
+Create a reusable TelegramApiClient.
+
+Support the relevant Bot API operations, including:
+
+- getMe
+- setWebhook
+- getWebhookInfo
+- deleteWebhook
+- setMyCommands
+- getMyCommands
+- setMyDescription
+- setMyShortDescription
+- setChatMenuButton
+- sendMessage
+- editMessageText
+- editMessageReplyMarkup
+- answerCallbackQuery
+- sendPhoto
+- sendDocument
+- sendChatAction
+- getFile
+- deleteMessage where appropriate
+
+Implement:
+
+- Connection timeout.
+- Read timeout.
+- Safe error handling.
+- Rate-limit handling.
+- HTTP 429 retry-after support.
+- Bounded retry policies.
+- Handling for blocked bots.
+- Handling for invalid chat IDs.
+- Sanitized logging.
+- Safe HTML formatting and escaping.
+- Telegram message-length validation.
+- Message splitting for long reports.
+- Inline keyboard generation.
+
+Never expose the bot token through HTTP client logging or exception messages.
+
+Telegram API URLs contain the token, so explicitly redact these URLs.
+
+Avoid retrying permanent authorization errors.
+
+Acknowledge callback queries promptly so users do not see an unnecessary loading spinner.
+
+Respect Telegram callback data size limits.
+
+Use short opaque action identifiers rather than putting financial data, user IDs, secrets or complete JSON payloads inside callback_data.
+
+---
+
+## 9. Secure Telegram account linking
+
+Finora already authenticates users through Google OAuth2.
+
+Telegram must link to existing Finora accounts rather than creating independent financial accounts.
+
+Create a new Finora Web section:
+
+Settings → Integrations → Telegram
+
+### Account linking flow
+
+1. User signs in to Finora Web using Google.
+2. User opens Telegram integration settings.
+3. User clicks Connect Telegram.
+4. Backend generates a cryptographically secure temporary linking token.
+5. Backend stores only the token hash.
+6. Token expires after five minutes.
+7. Website displays a Telegram deep link and optional QR code.
+8. User opens Finora Bot.
+9. Telegram sends the start command containing the linking token.
+10. Backend validates the token.
+11. Backend records the pending Telegram user ID and private chat ID.
+12. Finora Web displays the pending account connection.
+13. User approves the connection from the authenticated web session.
+14. Backend atomically establishes the account mapping.
+15. Linking token becomes permanently unusable.
+16. Telegram receives a connection successful message.
+17. Finora Bot displays its main menu.
+
+Deep link format:
+
+`https://t.me/FinoraPeronalFinanceBot?start=link_RANDOM_TOKEN`
+
+Use a compact URL-safe token compatible with Telegram's start parameter restrictions.
+
+### Security requirements
+
+- Token must be cryptographically random.
+- Single-use tokens.
+- Short expiration.
+- Hash token values in the database.
+- Require authenticated web approval.
+- Prevent token replay.
+- Prevent token reuse.
+- Prevent account hijacking.
+- Bind approval to the original Finora account.
+- Use Telegram numeric user ID as the stable identity.
+- Do not authenticate users using Telegram usernames.
+- Do not trust display names as identity.
+- Check account status and existing application access restrictions.
+- Prevent a Telegram account from being linked to multiple Finora accounts simultaneously.
+- Prevent silent replacement of an existing link.
+- Allow account unlinking and reconnection.
+- Revoke pending actions and integration sessions when disconnected.
+
+Use Java Long and PostgreSQL BIGINT for Telegram user IDs and chat IDs.
+
+Do not use 32-bit integer fields.
+
+### Unlinked bot experience
+
+If a user opens the bot without linking:
+
+Display:
+
+Welcome to Finora!
+
+Your personal financial companion.
+
+Connect your Finora account to start tracking income, expenses and saving goals directly from Telegram.
+
+Buttons:
+
+- Connect Finora Account
+- Open Finora Web
+- Help
+
+Do not reveal financial information before successful linking.
+
+---
+
+## 10. Finora Web — Telegram integration UI
+
+Add a premium Telegram integration page matching Finora's approved Apple-inspired Glacier Financial Glass design.
+
+Do not redesign existing application pages.
+
+Create a responsive integration card with:
+
+- Telegram logo.
+- Finora logo.
+- Integration description.
+- Connection status.
+- Bot username.
+- Connect Telegram button.
+- Open Bot button.
+- Account linking QR code.
+- Temporary link expiration countdown.
+- Pending approval state.
+- Linked Telegram account details.
+- Connection date.
+- Last active date.
+- Disconnect button.
+- Reconnect button.
+
+Connection statuses:
+
+- NOT_CONNECTED
+- PENDING
+- CONNECTED
+- DISCONNECTED
+- EXPIRED
+- BLOCKED
+
+Include:
+
+- Smooth transitions.
+- Glass cards.
+- Light and dark themes.
+- Skeleton loading.
+- Error states.
+- Success notifications.
+- Confirmation dialogs.
+- Responsive mobile layout.
+
+### Integration permissions
+
+Allow the user to control whether Telegram can:
+
+- Record income and expenses.
+- View financial summaries.
+- View wallet balances.
+- View transaction history.
+- Create wallets.
+- Record wallet transfers.
+- Edit transactions.
+- Reverse transactions.
+- View saving goals.
+- Manage saving contributions.
+- Create saving goals.
+- Manage budgets.
+- Manage recurring payments.
+- Receive notifications.
+- Receive financial reports.
+- Access the Telegram Mini App.
+- Use receipt recognition.
+- Use voice recognition.
+- Use the optional AI assistant.
+
+Default high-risk mutation permissions to disabled.
+
+Permissions must be enforced by the backend, not just hidden from the frontend or Telegram menus.
+
+### Telegram preferences
+
+Allow users to configure:
+
+- English or Khmer language.
+- Default expense wallet.
+- Default income wallet.
+- Preferred currency.
+- Financial visibility.
+- Daily summary time.
+- Weekly summary day and time.
+- Monthly summary preference.
+- Budget alerts.
+- Saving reminders.
+- Bill reminders.
+- Salary reminders.
+- Quiet hours.
+- Notification delivery preferences.
+
+Default to a privacy-conscious configuration.
+
+Do not send unsolicited detailed financial reports until the user opts in.
+
+---
+
+## 11. Telegram main menu
+
+After successful account linking, the /start and /menu commands should display a professional interactive main menu.
+
+Example:
+
+💙 FINORA
+
+Your personal financial companion.
+
+Welcome back!
+
+Manage your finances directly from Telegram.
+
+📊 Your Financial Overview
+
+💰 Balance: $2,450.00
+
+📈 Income: $680.00
+
+📉 Expenses: $295.00
+
+🎯 Savings: $250.00
+
+Provide inline keyboard buttons arranged in a clean two-column layout:
+
+- 💸 Add Expense
+- 💰 Add Income
+- 🔄 Transfer
+- 💳 Wallets
+- 📋 Transactions
+- 🎯 Saving Goals
+- 📊 Dashboard
+- 📉 Budgets
+- 🧾 Bills
+- 📅 Calendar
+- 📈 Analytics
+- 🔔 Notifications
+- ⚙️ Settings
+- ❓ Help
+
+Full-width buttons:
+
+- 🌐 Open Finora Web
+- 📱 Open Finora Mini App, when available
+
+All financial values must come from existing backend services.
+
+Do not hardcode example data.
+
+When privacy mode is enabled, hide sensitive financial amounts.
+
+Provide Home and Back buttons throughout multi-step flows.
+
+Avoid excessively long messages or unnecessary chat spam.
+
+Use message editing for navigation where appropriate.
+
+---
+
+## 12. Complete Telegram command registry
+
+Implement a centralized command registry.
+
+Each command definition should include:
+
+- Command name.
+- English description.
+- Khmer description.
+- Required permission.
+- Account linking requirement.
+- Handler.
+- Feature flag, where applicable.
+- Whether confirmation is required.
+
+Automatically register all implemented commands using setMyCommands.
+
+Use the same registry to generate the /help response and interactive menus.
+
+Do not register commands that are unfinished or unsupported.
+
+### General commands
+
+| Command | Function |
+|---|---|
+| /start | Welcome and account connection |
+| /menu | Main menu |
+| /help | Available commands and examples |
+| /dashboard | Financial overview |
+| /web | Open Finora Web |
+| /settings | Telegram preferences |
+| /cancel | Cancel current operation |
+
+### Transaction commands
+
+| Command | Function |
+|---|---|
+| /expense | Record expense |
+| /income | Record income |
+| /transfer | Record wallet transfer |
+| /transactions | Recent transactions |
+| /today | Today's transactions |
+| /yesterday | Yesterday's transactions |
+| /search | Search transactions |
+| /edit | Edit a selected transaction |
+| /delete | Reverse or delete a selected transaction |
+| /undo | Reverse last eligible transaction |
+
+### Wallet and category commands
+
+| Command | Function |
+|---|---|
+| /wallets | List wallets |
+| /balance | View balances |
+| /wallet | View wallet details |
+| /addwallet | Create wallet |
+| /defaultwallet | Configure default wallet |
+| /categories | List categories |
+
+### Saving and budget commands
+
+| Command | Function |
+|---|---|
+| /goals | View saving goals |
+| /addgoal | Create saving goal |
+| /save | Add saving contribution |
+| /withdraw | Release saving allocation |
+| /budgets | View budgets |
+| /addbudget | Create budget |
+| /remaining | Remaining budget |
+| /safetospend | Available spending estimate |
+| /simulate | Saving goal simulator |
+
+### Analytics commands
+
+| Command | Function |
+|---|---|
+| /summary | Financial summary |
+| /weekly | Weekly report |
+| /monthly | Monthly report |
+| /yearly | Yearly report |
+| /spending | Category spending breakdown |
+| /cashflow | Income versus expenses |
+| /insights | Financial insights |
+| /report | Generate financial report |
+| /export | Open authenticated financial export |
+| /calendar | Financial calendar |
+| /wrapped | Monthly or yearly financial story |
+
+### Recurring transactions and notifications
+
+| Command | Function |
+|---|---|
+| /bills | Upcoming bills |
+| /subscriptions | Recurring subscriptions |
+| /recurring | Manage recurring transactions |
+| /addrecurring | Create recurring transaction |
+| /notifications | Financial alerts |
+| /reminders | Reminder preferences |
+
+### Account and security commands
+
+| Command | Function |
+|---|---|
+| /link | Link Telegram account |
+| /unlink | Disconnect Telegram |
+| /privacy | Financial privacy settings |
+| /language | English or Khmer |
+| /currency | Preferred currency |
+| /account | Linked account details |
+
+### Advanced commands
+
+| Command | Function |
+|---|---|
+| /scan | Scan payment screenshot or receipt |
+| /voice | Voice transaction entry |
+| /assistant | Optional financial AI assistant |
+| /miniapp | Open Telegram Mini App |
+
+For advanced commands, register them only when the required feature is implemented, configured and enabled.
+
+For complex account administration and sensitive data exports, provide authenticated links to the corresponding Finora Web pages.
+
+All commands must support helpful usage examples.
+
+---
+
+## 13. Natural language financial transaction parser
+
+This is a primary feature of Finora Bot.
+
+Users must be able to record financial transactions by typing normal messages instead of using slash commands.
+
+Examples:
+
+- Lunch $3.50
+- Coffee 6000 KHR
+- Dinner 5$
+- Fuel $10 ABA
+- Transport 12000 riel
+- Bought shoes $80
+- Internet bill $15
+- Food $4 yesterday
+- +650 Salary
+- Salary $500
+- Income $150 overtime
+- Received $200 freelance
+- Bonus 100 USD
+- Transfer $100 ABA to ACLEDA
+- Save $250 for emergency fund
+
+Khmer examples:
+
+- បាយ 12000 រៀល
+- កាហ្វេ 2$
+- សាំង 20000៛
+- ប្រាក់ខែ 500$
+- ចំណូល 100 ដុល្លារ
+- ចំណាយ 15000 រៀល
+
+Build a deterministic Java parser using:
+
+- Regular expressions.
+- Unicode normalization.
+- Khmer digit conversion.
+- Amount extraction.
+- Currency recognition.
+- Intent recognition.
+- Category keywords.
+- Wallet aliases.
+- Date parsing.
+- User preferences.
+- Recent category history.
+
+### Currency recognition
+
+Support:
+
+- USD
+- $
+- Dollar
+- Dollars
+- ដុល្លារ
+- KHR
+- ៛
+- Riel
+- រៀល
+
+Support common amount formats:
+
+- $3.50
+- 3.50$
+- 3.50 USD
+- 20,000 KHR
+- 20000៛
+- ២០០០០ រៀល
+
+Use BigDecimal for all monetary parsing and calculations.
+
+Handle decimal and grouping separators correctly.
+
+Reject ambiguous or malformed numbers instead of silently guessing.
+
+### Intent recognition
+
+Recognize:
+
+- EXPENSE
+- INCOME
+- TRANSFER
+- SAVING_CONTRIBUTION
+- SAVING_WITHDRAWAL
+- BALANCE_QUERY
+- REPORT_QUERY
+- UNKNOWN
+
+Recognize common English and Khmer income and expense keywords.
+
+A plain message with one amount and an expense description may become an expense draft.
+
+Messages with conflicting intents must trigger clarification.
+
+Never automatically record an inferred transaction without confirmation.
+
+### Category resolution
+
+Use:
+
+- Existing user categories.
+- System category keywords.
+- User-defined aliases.
+- Recently used categories.
+- Favorite categories.
+
+Support learning user-approved aliases over time.
+
+For example:
+
+User records Coffee under Food & Drinks.
+
+Finora may remember Coffee as a category keyword when the user explicitly confirms that preference.
+
+Do not silently create new categories from unknown messages.
+
+### Wallet resolution
+
+Support actual user wallet names and aliases.
+
+Examples:
+
+- ABA
+- ACLEDA
+- Wing
+- Cash
+- Savings
+
+Retrieve wallets dynamically from the linked user's account.
+
+Use the appropriate default wallet when none is specified.
+
+Ensure the wallet currency matches the transaction currency.
+
+If the wallet is ambiguous or the currency differs, ask the user to select an appropriate wallet or explicitly confirm supported conversion behavior.
+
+### Date recognition
+
+Support:
+
+- Today
+- Yesterday
+- Tomorrow for planned activities only
+- Explicit ISO date
+- Common unambiguous local date formats
+- English relative dates
+- Khmer equivalents
+
+Use the user's configured timezone.
+
+Default timezone is Asia/Phnom_Penh.
+
+Do not treat future planned expenses as already completed transactions.
+
+### Parsing result
+
+Create a structured transaction draft containing:
+
+- Detected intent.
+- Amount.
+- Currency.
+- Category.
+- Wallet.
+- Destination wallet if applicable.
+- Transaction date.
+- Description.
+- Notes.
+- Detected ambiguities.
+- Parsing confidence or deterministic matching status.
+
+If important data is missing, ask a concise follow-up question.
+
+---
+
+## 14. Quick expense recording
+
+Implement three expense entry methods.
+
+### Method A — Natural language
+
+User:
+
+Lunch $3.50
+
+Bot:
+
+💸 New Expense
+
+Amount: $3.50
+
+Category: Food & Drinks
+
+Wallet: ABA Bank
+
+Date: Today
+
+Description: Lunch
+
+Please confirm your transaction.
+
+Buttons:
+
+- ✅ Confirm
+- ✏️ Edit
+- 💳 Change Wallet
+- 🏷 Change Category
+- 📅 Change Date
+- ❌ Cancel
+
+### Method B — Direct command
+
+`/expense 3.50 Lunch`
+
+Parse the arguments and create a confirmation draft.
+
+### Method C — Guided interaction
+
+User clicks Add Expense.
+
+Bot asks:
+
+1. Enter amount.
+2. Select currency.
+3. Select category.
+4. Select wallet.
+5. Enter optional description.
+6. Select date.
+7. Confirm.
+
+Use default preferences to minimize unnecessary steps.
+
+### Successful response
+
+✅ Expense Recorded
+
+Amount: $3.50
+
+Category: Food & Drinks
+
+Wallet: ABA Bank
+
+Updated wallet balance: actual balance
+
+Today's expenses: actual total
+
+Buttons:
+
+- Add Another Expense
+- View Transactions
+- Undo
+- Main Menu
+
+Only display success after the database transaction has committed successfully.
+
+If financial creation fails, display a clear error and do not claim success.
+
+---
+
+## 15. Quick income recording
+
+Support natural language, direct commands and guided flows.
+
+Examples:
+
+- +650 Salary
+- Salary $500
+- Overtime $150
+- Income $200 Freelance
+- Bonus 100 USD
+
+Bot confirmation:
+
+💰 New Income
+
+Amount: $650.00
+
+Category: Salary
+
+Wallet: ACLEDA Bank
+
+Date: Today
+
+Buttons:
+
+- Confirm
+- Edit
+- Change Wallet
+- Change Category
+- Cancel
+
+After successful recording:
+
+✅ Income Recorded
+
+Amount: $650.00
+
+Wallet: ACLEDA Bank
+
+Updated balance: actual balance
+
+Monthly income: actual total
+
+Buttons:
+
+- Add Another Income
+- View Dashboard
+- View Wallet
+- Main Menu
+
+Do not count expected salary as received until the user confirms that it has been received.
+
+Reuse existing income creation logic.
+
+---
+
+## 16. Transaction history and management
+
+Implement:
+
+- Recent transactions.
+- Today's transactions.
+- Yesterday's transactions.
+- Date-range filtering.
+- Income-only filtering.
+- Expense-only filtering.
+- Wallet filtering.
+- Category filtering.
+- Transaction search.
+- Pagination.
+- Transaction details.
+- Transaction editing.
+- Transaction reversal.
+- Undo last eligible operation.
+
+Use compact transaction formatting.
+
+Example:
+
+📋 Recent Transactions
+
+Today
+
+💸 Lunch — $3.50
+
+💸 Coffee — ៛6,000
+
+💰 Salary — $500.00
+
+Yesterday
+
+💸 Fuel — $10.00
+
+Provide buttons:
+
+- Previous Page
+- Next Page
+- Filter
+- Search
+- View Details
+- Open Finora Web
+
+Never allow users to edit or reverse transactions owned by another user.
+
+Editing and reversal must follow existing financial rules and update all affected balances, budgets and analytics correctly.
+
+Require explicit confirmation.
+
+High-risk operations may require recent authenticated web approval.
+
+Undo must use an auditable reversal mechanism rather than directly deleting ledger history.
+
+---
+
+## 17. Wallet management
+
+Implement /wallets, /wallet, /balance, /addwallet and /defaultwallet.
+
+Display actual wallets from Finora.
+
+Example:
+
+💳 Your Wallets
+
+🏦 ABA Bank
+
+Balance: $850.00
+
+🏦 ACLEDA Bank
+
+Balance: $1,200.00
+
+💵 Cash USD
+
+Balance: $150.00
+
+💵 Cash KHR
+
+Balance: ៛120,000
+
+Allow users to:
+
+- View wallet balances.
+- View wallet details.
+- View wallet transaction history.
+- Create wallets through guided forms.
+- Select default income wallet.
+- Select default expense wallet.
+- Record wallet transfers.
+- Open advanced wallet management on Finora Web.
+
+Do not request actual banking login information.
+
+These wallets are manually managed financial records, not connected bank accounts.
+
+Use existing currency conversion rules when displaying combined balances.
+
+Do not silently add USD and KHR values together.
+
+If an exchange rate is missing, display separate currency totals.
+
+---
+
+## 18. Wallet transfers
+
+Support natural language:
+
+`Transfer $100 ABA to ACLEDA`
+
+Support guided transfers:
+
+1. Select source wallet.
+2. Select destination wallet.
+3. Enter amount.
+4. Confirm source currency.
+5. Enter destination amount or exchange rate for cross-currency transfers.
+6. Enter optional fee.
+7. Review all details.
+8. Confirm.
+
+Confirmation:
+
+🔄 Wallet Transfer
+
+From: ABA Bank
+
+To: ACLEDA Bank
+
+Amount: $100.00
+
+Fee: $0.00
+
+Source balance after transfer: calculated value
+
+Destination balance after transfer: calculated value
+
+Buttons:
+
+- Confirm Transfer
+- Edit
+- Cancel
+
+Use existing atomic wallet transfer services.
+
+Do not implement a separate transfer calculation system.
+
+Prevent:
+
+- Self-transfer.
+- Cross-user wallet references.
+- Invalid exchange rates.
+- Duplicate transfers.
+- Partial transfers.
+- Inconsistent balances.
+
+Transfers must not increase income or expenses.
+
+Transfer fees are expenses.
+
+Display clearly that Finora only records the transfer and does not execute an actual bank payment.
+
+---
+
+## 19. Saving goals
+
+Implement:
+
+- /goals
+- /addgoal
+- /save
+- /withdraw
+- /simulate
+
+Display saving goals with text-based progress bars.
+
+Example:
+
+🎯 Your Saving Goals
+
+💍 Wedding Fund
+
+$3,000 / $10,000
+
+███░░░░░░░ 30%
+
+🛡 Emergency Fund
+
+$750 / $1,500
+
+█████░░░░░ 50%
+
+Support:
+
+- View saving goals.
+- View goal details.
+- Create saving goal.
+- Edit goal through supported guided flows or authenticated web pages.
+- Add contribution.
+- Withdraw contribution.
+- View contribution history.
+- Pause or resume goals.
+- View target dates.
+- View required monthly savings.
+- View estimated completion date.
+- Simulate saving plans.
+
+Support natural language:
+
+`Save $250 for wedding fund`
+
+Ask the user to select the actual wallet holding those funds.
+
+Validate available unallocated funds.
+
+Do not create artificial money.
+
+Saving allocations must not be counted as expenses.
+
+Do not allow funds to be allocated to multiple goals simultaneously.
+
+Reuse existing saving services and financial calculations.
+
+---
+
+## 20. Budget management
+
+Implement:
+
+- /budgets
+- /addbudget
+- /remaining
+- /safetospend
+
+Example:
+
+📉 Monthly Budgets
+
+🍔 Food
+
+$85 / $100
+
+████████░░ 85%
+
+⚠️ Remaining: $15
+
+⛽ Transport
+
+$30 / $80
+
+████░░░░░░ 37.5%
+
+✅ Remaining: $50
+
+Support:
+
+- Overall monthly budget.
+- Category-specific budget.
+- Weekly budget.
+- Custom-period budget.
+- Create budget.
+- View budget history.
+- View actual spending.
+- View remaining budget.
+- View usage percentage.
+- View suggested daily allowance.
+- View overspending warnings.
+
+Reuse existing budget calculation services.
+
+Do not count transfers and saving contributions as expenses.
+
+Do not sum overlapping overall and category budgets as independent available spending amounts.
+
+### Safe-to-spend
+
+Display the existing Finora safe-to-spend estimate.
+
+Include:
+
+- Eligible liquid balances.
+- Reserved saving allocations.
+- Upcoming unpaid obligations.
+- Additional planned saving commitments.
+- Safety buffer.
+- Estimated available spending.
+
+Avoid double-counting obligations.
+
+Label the result as a planning estimate rather than guaranteed affordability.
+
+---
+
+## 21. Financial dashboard and analytics
+
+Implement:
+
+- /dashboard
+- /summary
+- /weekly
+- /monthly
+- /yearly
+- /spending
+- /cashflow
+- /insights
+- /report
+
+Example:
+
+📊 November Financial Report
+
+Income: $680.00
+
+Expenses: $295.00
+
+Net Cash Flow: $385.00
+
+Allocated Savings: $250.00
+
+Net Saving Rate: 56.6%
+
+Top Spending Categories:
+
+🍔 Food: $95.00
+
+██████░░░░
+
+🏠 Family: $100.00
+
+███████░░░
+
+⛽ Transport: $45.00
+
+███░░░░░░░
+
+Buttons:
+
+- Previous Month
+- Next Month
+- View Categories
+- View Transactions
+- Export Report
+- Open Analytics
+
+Support:
+
+- Daily summary.
+- Weekly summary.
+- Monthly summary.
+- Yearly summary.
+- Custom date periods.
+- Income trends.
+- Expense trends.
+- Cash flow.
+- Saving rates.
+- Saving allocations.
+- Budget progress.
+- Top expense categories.
+- Wallet distribution.
+- Previous-period comparison.
+- Spending insights.
+
+Use existing backend analytics services.
+
+Do not duplicate calculation logic.
+
+When appropriate, generate lightweight financial chart images using Java image-rendering capabilities or an existing suitable library.
+
+Charts should follow Finora's Glacier Blue visual identity.
+
+Support:
+
+- Income versus expenses bar chart.
+- Spending category chart.
+- Savings progress chart.
+- Monthly balance trend.
+
+Keep chart generation memory-efficient for Render.
+
+If chart generation is unavailable, provide a complete text-based report.
+
+Do not depend on external paid chart-generation services.
+
+---
+
+## 22. Financial calendar, recurring payments and subscriptions
+
+Implement:
+
+- /calendar
+- /bills
+- /subscriptions
+- /recurring
+- /addrecurring
+
+Display:
+
+📅 Upcoming Financial Activities
+
+Tomorrow
+
+🧾 Internet Bill — $15.00
+
+December 1
+
+🏠 Rent — $100.00
+
+December 5
+
+💰 Expected Salary — $500.00
+
+Support:
+
+- View upcoming payments.
+- View expected income.
+- View subscription costs.
+- View recurring transactions.
+- Create recurring rules.
+- Pause recurring rules.
+- Resume recurring rules.
+- Confirm occurrence.
+- Skip occurrence.
+- View recurring history.
+- View financial calendar by period.
+
+When a user presses Mark as Paid, create the appropriate existing financial transaction only after confirmation.
+
+Prevent duplicate recurring occurrence posting.
+
+Do not count unpaid bills as completed expenses.
+
+Do not count expected income as received.
+
+---
+
+## 23. Telegram financial notifications
+
+Integrate with Finora's existing notification infrastructure.
+
+Support these notification types:
+
+### Daily financial summary
+
+Example:
+
+🌙 Your Daily Financial Summary
+
+Today's income: $0.00
+
+Today's expenses: $8.50
+
+Transactions: 4
+
+Remaining daily allowance: $3.50
+
+### Weekly financial report
+
+Include:
+
+- Weekly income.
+- Weekly expenses.
+- Net cash flow.
+- Top spending categories.
+- Saving progress.
+- Previous-week comparison.
+
+### Monthly financial report
+
+Include:
+
+- Total monthly income.
+- Total monthly expenses.
+- Saving allocations.
+- Net saving rate.
+- Largest expense category.
+- Budget performance.
+- Goal achievements.
+
+### Salary reminder
+
+Example:
+
+💰 Salary Reminder
+
+Your expected salary date is today.
+
+Have you received your salary?
+
+Buttons:
+
+- Record Income
+- Remind Me Later
+- Skip
+
+### Bill reminder
+
+Example:
+
+🧾 Upcoming Payment
+
+Your internet bill of $15 is due tomorrow.
+
+Buttons:
+
+- Mark as Paid
+- Remind Me Later
+- View Bill
+
+### Budget warning
+
+Send configurable threshold alerts.
+
+Example:
+
+⚠️ Food Budget Warning
+
+You have used 85% of your monthly food budget.
+
+Remaining: $15.
+
+### Saving reminders and achievements
+
+Support:
+
+- Planned contribution reminders.
+- Goal deadline reminders.
+- Saving milestones.
+- Goal completion announcements.
+
+### Notification scheduling
+
+Default proposed schedules:
+
+- Daily summary: 9:00 PM.
+- Weekly summary: Sunday at 8:00 PM.
+- Monthly summary: First day of the following month.
+- Bill reminder: One day before due date.
+- Salary reminder: Configured salary date.
+- Saving reminder: Configured contribution date.
+
+Use Asia/Phnom_Penh by default.
+
+All schedules must be configurable and opt-in.
+
+Implement quiet hours.
+
+Prevent duplicate alerts.
+
+### Delivery reliability
+
+Use PostgreSQL-backed notification scheduling and an outbox.
+
+Persist:
+
+- Notification type.
+- Recipient account.
+- Scheduled time.
+- Delivery status.
+- Retry count.
+- Last attempt.
+- Next retry.
+- Telegram message ID when available.
+- Deduplication key.
+
+Handle:
+
+- Application restarts.
+- Temporary Telegram API failures.
+- Rate limiting.
+- Blocked bots.
+- Invalid chat IDs.
+- Disconnected Telegram accounts.
+- Expired notifications.
+
+Financial operations must remain idempotent even when outgoing notification delivery is retried.
+
+Do not promise exactly-once Telegram message delivery when the external API cannot guarantee it.
+
+---
+
+## 24. Render free hosting compatibility
+
+Finora currently uses a single Render web service.
+
+Preserve this deployment architecture.
+
+Do not create a second paid service for Telegram.
+
+The webhook must work through the existing Finora public HTTPS URL.
+
+Example:
+
+`https://YOUR-FINORA-DOMAIN/api/v1/integrations/telegram/webhook`
+
+Render Free may sleep after inactivity.
+
+Account for:
+
+- Cold starts.
+- Temporary webhook failures.
+- Duplicate webhook deliveries.
+- Application restarts.
+- Interrupted conversations.
+- Delayed notifications.
+- Ephemeral local filesystem.
+- Limited RAM and CPU.
+
+Persist important Telegram conversation state, pending transactions, inbox updates and outbox messages in PostgreSQL.
+
+Do not depend exclusively on in-memory state.
+
+Implement startup recovery for:
+
+- Unprocessed inbox updates.
+- Interrupted processing leases.
+- Pending actions.
+- Retryable outgoing messages.
+- Due notification work.
+
+Do not replay completed financial actions.
+
+Do not assume that Spring scheduled tasks execute while Render is asleep.
+
+Prepare an optional authenticated scheduler endpoint:
+
+`POST /api/v1/internal/telegram/notifications/process-due`
+
+Protect it using a separate scheduler credential.
+
+The scheduler endpoint must not be publicly usable without authentication.
+
+It should process legitimate due financial notification work.
+
+Do not introduce artificial keep-alive traffic merely to bypass hosting limits.
+
+Document that timely scheduled notifications require a reliable scheduler or always-on hosting.
+
+Core on-demand expense and income entry must work independently of the optional scheduler.
+
+Keep the target additional infrastructure cost at zero where possible.
+
+---
+
+## 25. Database migrations
+
+Inspect the current Finora PostgreSQL schema before creating tables.
+
+Reuse equivalent existing structures where available.
+
+Create incremental Flyway migrations for necessary Telegram integration tables.
+
+### telegram_accounts
+
+Suggested fields:
+
+- id
+- user_id
+- telegram_user_id
+- telegram_chat_id
+- telegram_username
+- first_name
+- last_name
+- status
+- linked_at
+- last_active_at
+- disconnected_at
+- created_at
+- updated_at
+- version
+
+### telegram_link_tokens
+
+Suggested fields:
+
+- id
+- user_id
+- token_hash
+- status
+- pending_telegram_user_id
+- pending_telegram_chat_id
+- expires_at
+- approval_expires_at
+- consumed_at
+- created_at
+
+### telegram_preferences
+
+Suggested fields:
+
+- id
+- telegram_account_id
+- language
+- timezone
+- default_expense_wallet_id
+- default_income_wallet_id
+- preferred_currency
+- privacy_mode
+- daily_summary_enabled
+- daily_summary_time
+- weekly_summary_enabled
+- weekly_summary_day
+- weekly_summary_time
+- monthly_summary_enabled
+- notification_preferences
+- quiet_hours
+- created_at
+- updated_at
+
+### telegram_permissions
+
+Store integration permissions using an appropriate relational or validated structured model.
+
+Include:
+
+- telegram_account_id
+- permission
+- enabled
+- created_at
+- updated_at
+
+### telegram_conversations
+
+Suggested fields:
+
+- id
+- telegram_account_id
+- conversation_type
+- current_step
+- state_data
+- status
+- expires_at
+- created_at
+- updated_at
+- version
+
+### telegram_pending_actions
+
+Suggested fields:
+
+- id
+- telegram_account_id
+- action_type
+- validated_action_data
+- status
+- expires_at
+- confirmed_at
+- cancelled_at
+- completed_at
+- idempotency_key
+- resulting_entity_id
+- created_at
+- updated_at
+- version
+
+### telegram_processed_updates
+
+Use this table or an equivalent durable inbox.
+
+Suggested fields:
+
+- id
+- bot_identity
+- telegram_update_id
+- telegram_user_id
+- update_type
+- processing_payload
+- processing_status
+- retry_count
+- next_retry_at
+- processing_lease_until
+- processed_at
+- created_at
+- sanitized_error
+
+### telegram_notification_outbox
+
+Suggested fields:
+
+- id
+- telegram_account_id
+- notification_type
+- message_data
+- deduplication_key
+- delivery_status
+- scheduled_at
+- sent_at
+- retry_count
+- next_retry_at
+- telegram_message_id
+- created_at
+- updated_at
+
+### telegram_category_aliases
+
+Optional user-approved category keywords.
+
+Suggested fields:
+
+- id
+- user_id
+- alias
+- language
+- category_id
+- created_at
+- updated_at
+
+### telegram_wallet_aliases
+
+Optional wallet aliases.
+
+Suggested fields:
+
+- id
+- user_id
+- alias
+- wallet_id
+- created_at
+- updated_at
+
+### Additional tables
+
+Create additional tables for receipt processing, voice processing or Mini App session replay protection only when required.
+
+### Database requirements
+
+- UUID internal primary keys.
+- BIGINT Telegram identifiers.
+- Foreign keys.
+- Appropriate unique constraints.
+- User ownership constraints.
+- Indexes for account lookups.
+- Indexes for pending processing.
+- Indexes for notification delivery.
+- Expiration indexes where necessary.
+- Optimistic or pessimistic locking as appropriate.
+- Appropriate transaction isolation.
+- Auditability.
+- Configurable retention policies.
+- Minimal storage of sensitive Telegram content.
+
+Delete or redact processed raw message payloads after they are no longer needed, according to a documented retention policy.
+
+Keep financial ledger records and necessary audit metadata.
+
+Do not drop existing tables.
+
+Do not truncate financial data.
+
+Do not modify previously applied Flyway migrations.
+
+Do not reset migration history.
+
+Never run destructive tests against the live Supabase database.
+
+---
+
+## 26. Transaction source tracking
+
+Review the existing transaction model.
+
+Add a source field only if an equivalent field does not already exist.
+
+Suggested enum:
+
+```java
+public enum TransactionSource {
+    WEB,
+    TELEGRAM,
+    MOBILE,
+    IMPORT,
+    RECURRING
+}
+```
+
+Transactions created through Telegram must be identified as TELEGRAM.
+
+Preserve existing financial records.
+
+Do not mislabel historical transactions when their source cannot be established.
+
+Add a documented migration strategy for existing records.
+
+Update Finora Web transaction history to display:
+
+- Web source.
+- Telegram source.
+- Mobile source when available.
+- Imported source.
+- Recurring source.
+
+Add a transaction source filter.
+
+Example:
+
+Lunch — $3.50 — Telegram
+
+Salary — $500.00 — Web
+
+Internet — $15.00 — Recurring
+
+Use subtle source indicators consistent with the existing Finora UI.
+
+Include the source in financial audit history and relevant exports.
+
+---
+
+## 27. Conversation state management
+
+Implement a durable conversation state machine.
+
+Example states:
+
+- IDLE
+- WAITING_FOR_AMOUNT
+- WAITING_FOR_CURRENCY
+- WAITING_FOR_CATEGORY
+- WAITING_FOR_WALLET
+- WAITING_FOR_DESTINATION_WALLET
+- WAITING_FOR_DESCRIPTION
+- WAITING_FOR_DATE
+- WAITING_FOR_CONFIRMATION
+- WAITING_FOR_GOAL
+- WAITING_FOR_RECEIPT
+- WAITING_FOR_VOICE
+- COMPLETED
+- CANCELLED
+- EXPIRED
+
+Support:
+
+- Multi-step conversations.
+- Back navigation.
+- Cancel.
+- Resume interrupted conversations.
+- Expiration.
+- Restart operation.
+- Input validation.
+- Concurrent callback protection.
+
+Persist important state in PostgreSQL.
+
+A user must not accidentally complete an outdated operation after starting another operation.
+
+Require fresh confirmation when a pending financial action has been edited.
+
+Bind every pending action to:
+
+- Linked user.
+- Telegram user ID.
+- Private chat ID.
+- Allowed operation.
+- Expiration.
+- Current action version.
+
+When a confirmation arrives:
+
+1. Verify webhook authenticity.
+2. Verify linked account.
+3. Verify permission.
+4. Verify private chat ownership.
+5. Verify pending action ownership.
+6. Verify expiration.
+7. Verify action status and version.
+8. Revalidate current financial conditions.
+9. Execute the existing financial service atomically.
+10. Record the idempotency result.
+11. Mark the pending action completed.
+12. Queue the success response.
+
+An already completed action must return its existing result rather than post another transaction.
+
+---
+
+## 28. English and Khmer localization
+
+Implement bilingual support.
+
+Languages:
+
+- English: en
+- Khmer: km
+
+Use localized message bundles.
+
+Suggested files:
+
+- messages_telegram_en.properties
+- messages_telegram_km.properties
+
+Translate:
+
+- Welcome messages.
+- Main menu.
+- Command descriptions.
+- Transaction confirmations.
+- Financial reports.
+- Error messages.
+- Saving goals.
+- Budget warnings.
+- Notifications.
+- Settings.
+- Account linking.
+- Help instructions.
+
+Support Khmer Unicode correctly.
+
+Support Khmer digits and currency symbols.
+
+Use professional, natural Khmer terminology.
+
+Do not translate Java enum values or internal database codes.
+
+Persist the user's selected language.
+
+Support /language with interactive buttons.
+
+The command names remain stable English slash commands, while descriptions and responses may be localized.
+
+Avoid duplicating handlers for each language.
+
+---
+
+## 29. Telegram privacy and security
+
+Finora contains sensitive personal financial data.
+
+Implement strong security boundaries.
+
+Mandatory security requirements:
+
+- Validate webhook secret.
+- Verify linked Telegram identity.
+- Restrict to private chats.
+- Enforce application account status.
+- Enforce Telegram-specific permissions.
+- Validate every financial resource's ownership.
+- Protect against IDOR vulnerabilities.
+- Prevent replay attacks.
+- Prevent duplicate financial operations.
+- Protect against callback tampering.
+- Rate-limit abusive users.
+- Expire old actions.
+- Secure account linking.
+- Secure account unlinking.
+- Protect Mini App authentication.
+- Redact sensitive logs.
+- Never expose OAuth or bot tokens.
+- Never expose database credentials.
+- Validate uploaded files.
+- Prevent unsafe external URL fetching.
+- Escape user-controlled Telegram message formatting.
+
+Never use Telegram usernames as authentication credentials.
+
+Never allow a user to specify another Finora user ID.
+
+Never request bank credentials, PINs, OTPs or payment card information.
+
+Financial exports and sensitive account administration must remain behind authenticated Finora Web pages.
+
+### Privacy mode
+
+Support /privacy.
+
+Allow users to:
+
+- Hide wallet balances.
+- Hide total financial balance.
+- Hide transaction amounts in summaries.
+- Disable detailed financial notifications.
+- Disable reports.
+- Configure notification privacy.
+
+When privacy mode is enabled, replace sensitive amounts with masked values.
+
+Do not expose sensitive amounts in hidden sections, callback payloads or generated images.
+
+Explain that Telegram bot conversations are not end-to-end encrypted Secret Chats.
+
+Previously delivered Telegram messages may remain in the user's chat history.
+
+Do not claim that unlinking or deleting a message permanently removes all copies of previously shared information.
+
+Use Telegram content-protection options where appropriate, without treating them as a complete confidentiality guarantee.
+
+### Sensitive financial operations
+
+Require explicit confirmation for:
+
+- Income creation.
+- Expense creation.
+- Transfers.
+- Saving contributions.
+- Saving withdrawals.
+- Transaction edits.
+- Reversals.
+- Wallet creation.
+- Budget creation.
+- Recurring payment confirmation.
+
+Require recent Google-authenticated web approval for particularly sensitive account changes where appropriate.
+
+---
+
+## 30. REST APIs for Finora Web integration
+
+Create or extend these APIs according to existing application conventions.
+
+### Connection management
+
+- GET /api/v1/integrations/telegram/status
+- POST /api/v1/integrations/telegram/link
+- GET /api/v1/integrations/telegram/link/status
+- POST /api/v1/integrations/telegram/link/approve
+- POST /api/v1/integrations/telegram/link/reject
+- DELETE /api/v1/integrations/telegram/link
+
+### Preferences and permissions
+
+- GET /api/v1/integrations/telegram/preferences
+- PATCH /api/v1/integrations/telegram/preferences
+- GET /api/v1/integrations/telegram/permissions
+- PATCH /api/v1/integrations/telegram/permissions
+
+### Integration activity
+
+- GET /api/v1/integrations/telegram/activity
+- POST /api/v1/integrations/telegram/test-notification
+
+### Telegram webhook
+
+- POST /api/v1/integrations/telegram/webhook
+
+### Internal scheduler
+
+- POST /api/v1/internal/telegram/notifications/process-due
+
+### Mini App authentication, when enabled
+
+- POST /api/v1/integrations/telegram/miniapp/auth
+- POST /api/v1/integrations/telegram/miniapp/logout
+
+Reuse existing response models and API conventions.
+
+Do not introduce a parallel API architecture unnecessarily.
+
+All web integration management endpoints must require the existing authenticated Finora session.
+
+The webhook and scheduler endpoints must use their own dedicated authentication mechanisms.
+
+---
+
+## 31. Payment screenshot and receipt recognition
+
+Implement this as an optional smart automation module.
+
+Users should eventually be able to send:
+
+- ABA payment screenshots.
+- ACLEDA payment screenshots.
+- KHQR payment receipts.
+- Store receipts.
+- Restaurant receipts.
+- Supported invoice images.
+
+Flow:
+
+1. User sends photo or document.
+2. Bot verifies permission and feature availability.
+3. Backend validates file metadata and file size.
+4. Backend downloads the file through the Telegram Bot API.
+5. OCR provider extracts available text.
+6. Parser identifies likely payment amount, currency, date, merchant and reference.
+7. Finora prepares a transaction draft.
+8. User reviews and corrects the extracted details.
+9. User selects the wallet and category.
+10. User confirms.
+11. Existing transaction service saves the expense or income.
+
+Example:
+
+📷 Payment Detected
+
+Amount: $4.50
+
+Merchant: Coffee Shop
+
+Date: Today
+
+Currency: USD
+
+Suggested category: Food & Drinks
+
+Please review the extracted information.
+
+Buttons:
+
+- Confirm
+- Edit Amount
+- Change Wallet
+- Change Category
+- Cancel
+
+Never automatically post a transaction directly from OCR output.
+
+Support uncertainty and ambiguous receipt formats.
+
+Prevent duplicate receipt submissions using appropriate fingerprinting and duplicate warnings.
+
+Do not assume every banking receipt contains the same fields.
+
+Do not store full receipt images unnecessarily.
+
+Use existing private receipt storage when configured.
+
+Add:
+
+- ReceiptOcrProvider interface.
+- Local or self-hosted OCR implementation where practical.
+- Optional external OCR provider integration.
+- Configurable file-size limits.
+- Memory and timeout limits.
+- Feature flags.
+- Receipt retention settings.
+
+Evaluate lightweight OCR options for the existing Render resource constraints.
+
+If reliable OCR requires infrastructure that is not available, complete the provider abstraction and safe upload-review workflow, leave the feature disabled and report the blocker honestly.
+
+Do not fabricate OCR results.
+
+Do not introduce paid services without approval.
+
+---
+
+## 32. Voice transaction entry
+
+Implement an optional voice recognition module.
+
+Example user voice message:
+
+"I spent three dollars on lunch today using ABA."
+
+Expected workflow:
+
+1. Validate linked account and voice permission.
+2. Validate file size and duration.
+3. Download the Telegram voice message securely.
+4. Convert audio format when required.
+5. Send audio to a configured speech-to-text provider.
+6. Receive transcription.
+7. Pass transcription through the same natural language parser.
+8. Display the interpreted transaction.
+9. Ask for confirmation.
+10. Save through the existing financial service.
+
+Support English and Khmer where the chosen transcription provider supports them.
+
+Do not claim Khmer recognition quality without testing.
+
+Create a SpeechToTextProvider interface.
+
+Support a configurable local or external implementation.
+
+Keep voice recognition disabled by default until a working provider is configured.
+
+Do not introduce a memory-intensive speech recognition runtime into Render without evaluating resource requirements.
+
+Do not automatically transmit financial audio to a third-party provider without explicit user consent.
+
+Delete temporary voice files after processing.
+
+Never create financial transactions directly from unconfirmed transcription.
+
+---
+
+## 33. Finora Wrapped
+
+Implement monthly and yearly financial story cards inspired by the concept of annual personalized activity summaries.
+
+Use Finora's own visual identity.
+
+Do not copy another company's branding.
+
+Command:
+
+`/wrapped`
+
+Allow selection of:
+
+- This month.
+- Last month.
+- This year.
+- Previous year.
+
+Generate financial summary cards containing:
+
+1. Total income.
+2. Total expenses.
+3. Net cash flow.
+4. Saving rate.
+5. Largest expense category.
+6. Most-used wallet.
+7. Biggest financial achievement.
+8. Completed saving goals.
+9. Best saving month.
+10. Budget performance.
+
+Use actual financial records.
+
+Avoid unsupported comparisons or judgmental language.
+
+Generate attractive images using the existing Finora Glacier Blue palette.
+
+Support image delivery through Telegram.
+
+Allow users to preview the story.
+
+Default to private delivery only.
+
+Provide an optional shareable privacy-safe version that hides sensitive amounts and identifiers.
+
+Do not publish financial summaries publicly without an explicit user action.
+
+If image rendering fails, provide a complete text-based summary.
+
+---
+
+## 34. Optional Finora AI financial assistant
+
+Implement a provider-independent AI assistant architecture.
+
+Command:
+
+`/assistant`
+
+Example questions:
+
+- How much did I spend on coffee this month?
+- What was my biggest expense category?
+- How much did I save last month?
+- Compare my spending this month with last month.
+- How much money is available to spend?
+- Am I on track for my emergency fund?
+- When is my next internet bill?
+- Show my transactions from yesterday.
+
+### Core assistant
+
+Before integrating an external AI provider, implement deterministic support for common financial questions using existing analytics and financial query services.
+
+This core assistant should work without API costs.
+
+### Optional AI provider
+
+Create:
+
+- FinancialAssistant interface.
+- FinancialIntentResolver.
+- FinancialQueryService.
+- AiProvider interface.
+- Configurable external provider implementation where credentials are supplied.
+
+An external model may assist with understanding natural language and formatting answers.
+
+It must not independently calculate authoritative balances or access the database directly.
+
+Use approved backend financial functions to retrieve real results.
+
+Do not allow arbitrary SQL generation or execution.
+
+Do not allow the model to invoke unrestricted financial mutations.
+
+Require confirmation for any suggested transaction.
+
+Treat all user messages and uploaded receipt content as untrusted input.
+
+Protect against prompt injection and data exfiltration.
+
+Minimize financial information shared with external providers.
+
+Require explicit user consent.
+
+Do not send complete financial histories unnecessarily.
+
+Do not provide fabricated financial information.
+
+Do not present AI estimates as guaranteed financial outcomes.
+
+If no provider credentials exist, keep deterministic assistant functionality available and clearly report that advanced AI is disabled.
+
+---
+
+## 35. Telegram Mini App
+
+Prepare a premium Mini App experience using Finora's existing responsive React frontend.
+
+Do not build a second React project.
+
+Create a dedicated route such as:
+
+`/telegram`
+
+Reuse:
+
+- Existing design tokens.
+- Finora branding.
+- Glacier Glass components.
+- Wallet cards.
+- Transaction forms.
+- Dashboard charts.
+- Saving goal cards.
+- Budget components.
+- Existing REST API client.
+
+### Mini App UI
+
+Create a compact native-like experience containing:
+
+- Dashboard.
+- Total balance.
+- Income and expenses.
+- Quick-add transaction button.
+- Recent transactions.
+- Wallets.
+- Saving goals.
+- Budgets.
+- Financial insights.
+- Floating bottom navigation.
+- Telegram-safe-area support.
+- Light and dark appearance support.
+
+Integrate Telegram's Mini App JavaScript APIs where applicable.
+
+Support:
+
+- App initialization.
+- Theme information.
+- Viewport and safe-area handling.
+- Back button.
+- Main button where suitable.
+- Haptic feedback where supported.
+- Close action.
+
+### Mini App authentication
+
+This requires separate authentication design.
+
+Never trust Telegram initDataUnsafe as authentication.
+
+Use the raw signed Telegram initData value.
+
+Send it to the backend over HTTPS.
+
+Validate according to the official Telegram Mini App authentication specification.
+
+Requirements:
+
+- Cryptographic signature verification.
+- Constant-time comparison.
+- Fresh auth_date validation.
+- Replay protection.
+- Linked Telegram account verification.
+- Existing Finora user status validation.
+- Mini App permission verification.
+- Short-lived restricted application session.
+- Session revocation when Telegram is unlinked.
+- CSRF protection appropriate to the chosen session mechanism.
+- Secure handling of browser and WebView authentication state.
+
+Do not allow an unlinked Telegram user to access financial data.
+
+Do not silently replace existing Google web authentication.
+
+Do not expose the bot token to the frontend.
+
+Reuse existing financial authorization rules.
+
+Validate the actual Mini App environment on supported Telegram clients.
+
+If production Mini App configuration is missing, complete the route, authentication logic, tests and documentation, but do not enable access prematurely.
+
+---
+
+## 36. Backend module structure
+
+Integrate the new code with existing Finora conventions.
+
+Suggested structure:
+
+```text
+com.finora/
+├── telegram/
+│   ├── config/
+│   ├── controller/
+│   ├── client/
+│   ├── command/
+│   ├── handler/
+│   ├── parser/
+│   ├── conversation/
+│   ├── keyboard/
+│   ├── formatter/
+│   ├── security/
+│   ├── notification/
+│   ├── scheduler/
+│   ├── inbox/
+│   ├── outbox/
+│   ├── receipt/
+│   ├── voice/
+│   ├── assistant/
+│   ├── miniapp/
+│   ├── service/
+│   ├── entity/
+│   ├── repository/
+│   ├── dto/
+│   └── enums/
+├── transaction/
+├── wallet/
+├── saving/
+├── budget/
+├── analytics/
+├── dashboard/
+└── recurring/
+```
+
+Suggested important classes:
+
+- TelegramProperties
+- TelegramApiClient
+- TelegramWebhookController
+- TelegramIntegrationController
+- TelegramWebhookVerifier
+- TelegramUpdateProcessor
+- TelegramCommandRegistry
+- TelegramCommandRouter
+- TelegramMessageHandler
+- TelegramCallbackHandler
+- TelegramAccountService
+- TelegramLinkService
+- TelegramPermissionService
+- TelegramConversationService
+- TelegramPendingActionService
+- TelegramNotificationService
+- TelegramInboxService
+- TelegramOutboxService
+- TransactionTextParser
+- AmountParser
+- CurrencyParser
+- IntentResolver
+- WalletResolver
+- CategoryResolver
+- DateResolver
+- TelegramKeyboardFactory
+- TelegramMessageFormatter
+
+Adapt names to existing project conventions.
+
+Avoid unnecessary abstractions and duplicate functionality.
+
+---
+
+## 37. Financial correctness requirements
+
+All Telegram financial operations must follow existing Finora financial rules.
+
+Mandatory:
+
+- Use Java BigDecimal.
+- Use PostgreSQL NUMERIC.
+- Preserve transaction currency.
+- Preserve historical exchange rates.
+- Support USD and KHR.
+- Use existing ledger entries.
+- Reuse transaction services.
+- Reuse wallet services.
+- Reuse saving services.
+- Reuse budget calculations.
+- Reuse recurring occurrence logic.
+- Maintain transaction audit history.
+- Protect against duplicate posting.
+- Protect against concurrent balance inconsistencies.
+
+Remember:
+
+- Wallet transfers are not income or expenses.
+- Transfer fees are expenses.
+- Opening balances are not income.
+- Saving allocations are not expenses.
+- Saving contributions do not create money.
+- Expected income is not received income.
+- Unpaid bills are not completed expenses.
+- Refunds and reversals must follow existing accounting rules.
+- Cross-currency values cannot be combined without conversion.
+
+The same transaction must produce the same balances whether created from Telegram or Finora Web.
+
+---
+
+## 38. Web synchronization
+
+Telegram transactions must immediately update the shared persistent financial records.
+
+When the user opens or refreshes Finora Web, they must see the latest Telegram transactions.
+
+Improve frontend query refresh behavior using existing TanStack Query capabilities.
+
+Support:
+
+- Refetch on window focus.
+- Refetch on reconnect.
+- Appropriate cache invalidation.
+- Optional bounded polling while the dashboard is visible.
+- Manual refresh.
+
+Do not introduce WebSocket or Redis just for synchronization unless a clear requirement and explicit approval justify it.
+
+Add Telegram integration activity indicators to existing screens where useful.
+
+Do not duplicate transaction records.
+
+---
+
+## 39. Testing requirements
+
+Run existing Finora tests before making significant changes.
+
+Create automated tests for the Telegram module.
+
+### Account linking tests
+
+- Successful token generation.
+- Token expiration.
+- Single-use enforcement.
+- Invalid token rejection.
+- Pending account approval.
+- Unauthorized web approval.
+- Account takeover prevention.
+- Duplicate Telegram account mapping.
+- Unlinking.
+- Revocation of pending actions.
+- Blocked or inactive Finora user.
+
+### Webhook tests
+
+- Valid webhook secret.
+- Invalid webhook secret.
+- Missing webhook secret.
+- Duplicate update delivery.
+- Out-of-order updates.
+- Restart recovery.
+- Concurrent update handling.
+- Invalid JSON.
+- Unsupported update.
+- Group chat rejection.
+
+### Financial action tests
+
+- Income recording.
+- Expense recording.
+- Wallet transfer.
+- Cross-currency transfer.
+- Transfer fees.
+- Saving contribution.
+- Saving withdrawal.
+- Recurring payment confirmation.
+- Transaction reversal.
+- Duplicate confirmation.
+- Expired confirmation.
+- Modified confirmation.
+- Concurrent balance updates.
+- Unauthorized wallet references.
+- Unauthorized user access.
+- Financial mutation failure.
+- Atomic financial action completion.
+
+### Parser tests
+
+Test:
+
+- Lunch $3.50
+- Coffee 6000 KHR
+- Coffee 6,000៛
+- Fuel 10$ ABA
+- +650 Salary
+- Salary $500
+- Transfer $100 ABA to ACLEDA
+- Save $250 for wedding fund
+- បាយ 12000 រៀល
+- កាហ្វេ 2$
+- ប្រាក់ខែ 500$
+- Khmer digits
+- Invalid amounts
+- Negative amounts
+- Ambiguous amounts
+- Unknown wallets
+- Currency mismatch
+- Multiple amounts
+- Unsupported commands
+- Relative dates
+- Timezone boundaries
+
+### Notification tests
+
+- Scheduled report generation.
+- Duplicate prevention.
+- Retry behavior.
+- Telegram HTTP 429.
+- Blocked bot.
+- Invalid chat.
+- Notification opt-out.
+- Quiet hours.
+- Restart catch-up.
+- Permission changes before delivery.
+
+### Mini App tests
+
+- Valid signed initData.
+- Invalid signature.
+- Expired auth_date.
+- Replay attempt.
+- Unlinked Telegram account.
+- Disabled Mini App permission.
+- Session revocation.
+- Cross-user resource access.
+
+### Frontend tests
+
+- Integration settings page.
+- Connection workflow.
+- Pending approval.
+- Linked account display.
+- Disconnect confirmation.
+- Permission controls.
+- Notification preferences.
+- Transaction source indicators.
+- Responsive layouts.
+- Light and dark themes.
+- Mini App route when enabled.
+
+Mock Telegram HTTP responses during automated tests.
+
+Use isolated PostgreSQL or Testcontainers.
+
+Do not send automated test messages to real users.
+
+Do not run destructive tests against the production Supabase database.
+
+Perform a controlled live bot smoke test only after valid credentials and authorization are available.
+
+---
+
+## 40. Performance and resource optimization
+
+The application currently runs on Render's limited free hosting resources.
+
+Keep the Telegram module lightweight.
+
+Requirements:
+
+- Small bounded worker pool.
+- Bounded notification processing.
+- Conservative database connection usage.
+- Reuse existing HikariCP pool.
+- Efficient indexed queries.
+- Pagination.
+- Avoid loading complete transaction histories.
+- Compact Telegram response generation.
+- Bounded inbox and outbox processing batches.
+- File-size limits.
+- Image-resolution limits.
+- Audio-duration limits.
+- Processing timeouts.
+- Automatic temporary file cleanup.
+
+Heavy OCR, speech recognition and AI modules must remain optional.
+
+Do not cause the entire Finora application to exceed its memory limits simply to support optional features.
+
+Measure actual application memory and performance where possible.
+
+---
+
+## 41. Implementation order
+
+Implement the complete scope incrementally.
+
+### Stage 1 — Foundation
+
+- Review existing Finora code.
+- Create implementation plan.
+- Configure Telegram properties.
+- Create Telegram API client.
+- Implement webhook verification.
+- Create database migrations.
+- Implement durable inbox and outbox.
+- Implement secure account linking.
+- Implement Telegram integration settings page.
+- Implement permissions.
+- Register command infrastructure.
+
+### Stage 2 — Core financial bot
+
+- Main menu.
+- Help command.
+- Quick expense entry.
+- Quick income entry.
+- Natural language parser.
+- English and Khmer support.
+- Wallet selection.
+- Category selection.
+- Confirmation workflow.
+- Transaction persistence.
+- Duplicate prevention.
+- Transaction source tracking.
+- Recent transaction history.
+
+### Stage 3 — Complete financial companion
+
+- Wallet management.
+- Transfers.
+- Transaction editing and reversal.
+- Saving goals.
+- Saving contributions.
+- Budget management.
+- Financial dashboard.
+- Financial reports.
+- Financial calendar.
+- Recurring payments.
+- Subscriptions.
+- All supported commands.
+
+### Stage 4 — Notifications
+
+- Daily summaries.
+- Weekly summaries.
+- Monthly reports.
+- Salary reminders.
+- Bill reminders.
+- Budget warnings.
+- Saving milestones.
+- Notification preferences.
+- Quiet hours.
+- Durable retry processing.
+- Scheduler integration.
+
+### Stage 5 — Smart automation
+
+- Payment screenshot recognition.
+- Receipt processing.
+- OCR provider configuration.
+- Voice transaction entry.
+- Speech-to-text provider configuration.
+- Improved natural language handling.
+
+### Stage 6 — Advanced experience
+
+- Finora Wrapped.
+- Financial chart images.
+- Deterministic financial assistant.
+- Optional AI provider.
+- Telegram Mini App.
+- Secure Mini App authentication.
+
+### Stage 7 — Verification and deployment preparation
+
+- Run backend tests.
+- Run frontend tests.
+- Run integration tests.
+- Run parser tests.
+- Validate security.
+- Verify database migrations.
+- Verify financial correctness.
+- Verify frontend build.
+- Verify Spring Boot build.
+- Verify Docker build.
+- Verify Render configuration.
+- Update documentation.
+- Prepare production setup instructions.
+
+Complete the core functionality first.
+
+Continue implementing advanced features where technically possible.
+
+Do not let an unavailable OCR, AI or speech recognition provider block the core bot.
+
+---
+
+## 42. Documentation
+
+Create or update:
+
+- README.md
+- AGENTS.md
+- CLAUDE.md
+- docs/HANDOVER.md
+- docs/PROJECT_STATUS.md
+- docs/TELEGRAM_IMPLEMENTATION_PLAN.md
+- docs/TELEGRAM_SETUP.md
+- docs/TELEGRAM_COMMANDS.md
+- docs/TELEGRAM_ARCHITECTURE.md
+- docs/TELEGRAM_SECURITY.md
+- docs/TELEGRAM_DATABASE.md
+- docs/TELEGRAM_DEPLOYMENT.md
+
+Document:
+
+- Bot creation.
+- Bot branding.
+- BotFather configuration.
+- Environment variables.
+- Webhook registration.
+- Account linking.
+- All supported commands.
+- English and Khmer examples.
+- Database changes.
+- Permissions.
+- Notification scheduling.
+- Render limitations.
+- Troubleshooting.
+- OCR provider setup.
+- Voice provider setup.
+- Optional AI provider setup.
+- Mini App setup.
+- Security considerations.
+- Testing instructions.
+- Known limitations.
+
+Use official references:
+
+- https://core.telegram.org/bots/api
+- https://core.telegram.org/bots/features
+- https://core.telegram.org/bots/tutorial
+- https://core.telegram.org/bots/webapps
+- https://render.com/docs/free
+
+Never include real secrets in documentation.
+
+Maintain the handover file so Codex or Claude Code can continue the project in future sessions.
+
+---
+
+## 43. Acceptance criteria
+
+The core Telegram integration is complete only when:
+
+- Existing Finora Web functionality remains working.
+- Telegram webhook authenticates requests securely.
+- Users can link Telegram to their existing Google-authenticated Finora accounts.
+- Unauthorized Telegram users cannot access financial records.
+- The main menu works.
+- Implemented commands are registered automatically or through documented administrative setup.
+- Users can record expenses through natural language.
+- Users can record income through natural language.
+- English and Khmer entry work for supported formats.
+- Transactions require confirmation.
+- Confirmed transactions persist in Supabase PostgreSQL.
+- Wallet balances update correctly.
+- Telegram transactions appear in Finora Web.
+- Duplicate updates do not create duplicate transactions.
+- Duplicate confirmation clicks do not create duplicate transactions.
+- Users can view wallets.
+- Users can view transactions.
+- Wallet transfers follow existing financial rules.
+- Saving goals and contributions work.
+- Budgets and analytics use actual financial data.
+- Recurring payments can be confirmed safely.
+- Telegram preferences and permissions work.
+- Privacy mode works.
+- Disconnecting Telegram revokes access.
+- Pending operations recover safely after restart.
+- Financial data remains isolated by user.
+- Existing frontend and backend tests pass.
+- New Telegram tests pass.
+- The application still builds as one Docker image.
+
+Advanced features must be evaluated separately.
+
+Mark OCR, voice recognition, external AI and Mini App functionality as COMPLETE only when their required configurations and actual behavior have been verified.
+
+Mark unavailable functionality as BLOCKED, DISABLED or UNVERIFIED.
+
+Do not claim an advanced feature is working when only its interface or configuration placeholder exists.
+
+---
+
+## 44. Final implementation instructions
+
+You are authorized to inspect and modify the existing Finora repository.
+
+You may:
+
+- Create necessary backend modules.
+- Extend existing financial services safely.
+- Create frontend integration components.
+- Add required dependencies.
+- Create non-destructive Flyway migrations.
+- Add database tables and indexes.
+- Implement Telegram command handlers.
+- Implement notification processing.
+- Implement optional advanced provider integrations.
+- Execute builds.
+- Execute automated tests.
+- Fix discovered issues.
+- Improve project documentation.
+
+You must not:
+
+- Rebuild Finora from scratch.
+- Remove working features.
+- Delete existing financial records.
+- Drop existing database tables.
+- Hardcode secret tokens.
+- Expose private financial data.
+- Bypass existing security.
+- Introduce paid external services without approval.
+- Automatically push to GitHub without approval.
+- Replace an existing production webhook during local development.
+- Deploy unverified changes to production without approval.
+
+Do not stop after reviewing the project.
+
+Do not merely provide sample code.
+
+Implement working functionality in the existing codebase.
+
+If a particular external credential is missing, document the blocker and continue all unrelated implementation work.
+
+Make ordinary engineering decisions independently while respecting the agreed architecture.
+
+Prioritize:
+
+1. Financial correctness.
+2. Security.
+3. Fast daily transaction entry.
+4. Reliable persistence.
+5. Complete command functionality.
+6. Excellent user experience.
+7. Maintainability.
+8. Low infrastructure cost.
+
+At the end of the development session, provide a clear report containing:
+
+- Existing project review results.
+- Implemented Telegram features.
+- Supported commands.
+- New API endpoints.
+- Database migrations.
+- Frontend integration changes.
+- Security improvements.
+- Automated test results.
+- Build results.
+- Live verification results, if performed.
+- Required environment variables.
+- Webhook registration instructions.
+- Render deployment instructions.
+- Optional feature configuration.
+- Remaining blockers.
+- Known limitations.
+- Recommended next steps.
+
+Update docs/HANDOVER.md with exact implementation progress.
+
+**Application: Finora**
+
+**Telegram Bot: @FinoraPeronalFinanceBot**
+
+**Frontend: React + TypeScript + Vite**
+
+**Backend: Java 21 + Spring Boot**
+
+**Database: Existing Supabase PostgreSQL**
+
+**Authentication: Google OAuth2 + Secure Telegram Account Linking**
+
+**Deployment: Existing Render Single Web Service**
+
+**Design: Apple-inspired Glacier Financial Glass**
+
+**Mission: Make Finora a complete, secure, intelligent personal financial companion directly inside Telegram.**
+
+Start reviewing and implementing the integration now.
+
+** Telegram bot info
+Done! Congratulations on your new bot. You will find it at t.me/FinoraPeronalFinanceBot. You can now add a description, about section and profile picture for your bot, see /help for a list of commands. By the way, when you've finished creating your cool bot, ping our Bot Support if you want a better username for it. Just make sure the bot is fully operational before you do this.
+
+Use this token to access the HTTP API:
+<redacted — stored only in the TELEGRAM_BOT_TOKEN environment variable>
+Keep your token secure and store it safely, it can be used by anyone to control your bot.
+
+For a description of the Bot API, see this page: https://core.telegram.org/bots/api
+

@@ -649,6 +649,13 @@ dd {
 .positive {
   color: var(--green);
 }
+.negative {
+  color: var(--coral);
+}
+.muted {
+  color: var(--muted);
+  text-decoration: line-through;
+}
 .plot {
   height: 185px;
   min-width: 0;
@@ -1680,4 +1687,304 @@ dd {
 .donut {
   contain: inline-size;
   max-width: 100%;
+}
+.row-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.block {
+  display: block;
+}
+.item-link.insight strong {
+  display: block;
+  font-size: 0.875rem;
+}
+.item-link.insight.warning strong {
+  color: color-mix(in srgb, #f59e0b 70%, var(--ink));
+}
+.item-link.insight.positive strong {
+  color: var(--green);
+}
+
+/* ---------------------------------------------------------------------------
+   Glacier Financial Glass refinement layer.
+   Brand tokens from the approved reference; surfaces become frosted glass over
+   a soft glacier backdrop. Text colors keep their contrast-checked values.
+   ------------------------------------------------------------------------- */
+:root {
+  --brand-glacier: #38bdf8;
+  --brand-ocean: #2563eb;
+  --brand-ice: #f0f9ff;
+  --brand-midnight: #0f172a;
+  --brand-frost: #dbeafe;
+  --brand-income: #34d399;
+  --brand-expense: #fb7185;
+  --brand-saving: #a78bfa;
+  --brand-warning: #f59e0b;
+  --brand-secondary: #64748b;
+  --panel: rgba(255, 255, 255, 0.62);
+  --side: rgba(255, 255, 255, 0.55);
+  --glass-edge: rgba(255, 255, 255, 0.78);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow: 0 10px 34px rgba(37, 99, 235, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+:root[data-theme="dark"] {
+  --panel: rgba(23, 40, 61, 0.66);
+  --side: rgba(17, 31, 49, 0.7);
+  --glass-edge: rgba(148, 184, 228, 0.16);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow: 0 12px 36px rgba(2, 8, 23, 0.36);
+}
+body {
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgba(56, 189, 248, 0.22), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 20%, rgba(37, 99, 235, 0.14), transparent 60%),
+    radial-gradient(40rem 30rem at 60% 110%, rgba(167, 139, 250, 0.12), transparent 60%),
+    linear-gradient(180deg, #eef6fe 0%, #e4effa 100%);
+  min-height: 100dvh;
+}
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 20%, rgba(37, 99, 235, 0.16), transparent 60%),
+    linear-gradient(180deg, #0f1a2b 0%, #0b1422 100%);
+}
+.card,
+.sidebar,
+.modal {
+  background: var(--panel);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-highlight), var(--shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+}
+.sidebar {
+  background: var(--side);
+}
+.topbar {
+  border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+.primary {
+  border-color: transparent;
+  background: linear-gradient(140deg, var(--brand-glacier) -20%, var(--brand-ocean) 75%);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.primary:hover {
+  background: linear-gradient(140deg, #4cc6fa -20%, #1f57d6 75%);
+}
+.secondary,
+.period,
+.theme-switch,
+.segments {
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  border-color: var(--glass-edge);
+}
+.sidebar nav a.active,
+.mobile-menu a.active {
+  background: linear-gradient(120deg, rgba(56, 189, 248, 0.16), rgba(37, 99, 235, 0.1));
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.14);
+}
+.metric {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.metric:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-highlight), 0 14px 34px rgba(37, 99, 235, 0.12);
+}
+.balance-card {
+  box-shadow: 0 16px 38px rgba(16, 43, 71, 0.28);
+}
+@media (max-width: 650px) {
+  .bottom-nav {
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    border-color: var(--glass-edge);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    box-shadow: var(--glass-highlight), 0 10px 30px rgba(15, 23, 42, 0.16);
+  }
+  .bottom-nav .mobile-add {
+    background: linear-gradient(140deg, var(--brand-glacier) -20%, var(--brand-ocean) 75%);
+    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.35);
+    transform: translateY(-6px);
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+  }
+  .card {
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --panel: #f8fbff;
+    --side: #f1f7fe;
+  }
+  :root[data-theme="dark"] {
+    --panel: #17283b;
+    --side: #14243a;
+  }
+  .card,
+  .sidebar,
+  .modal,
+  .bottom-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Dialogs and sheets stay near-opaque so forms remain easy to read. */
+.modal {
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+}
+.wallet-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+}
+.calendar-heatmap {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  grid-auto-flow: column;
+  grid-auto-columns: 14px;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+}
+.calendar-heatmap > *,
+.heatmap-legend span {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: block;
+}
+.calendar-heatmap .pad {
+  visibility: hidden;
+}
+.lvl0 {
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+}
+.lvl1 {
+  background: color-mix(in srgb, var(--brand-expense) 30%, transparent);
+}
+.lvl2 {
+  background: color-mix(in srgb, var(--brand-expense) 52%, transparent);
+}
+.lvl3 {
+  background: color-mix(in srgb, var(--brand-expense) 76%, transparent);
+}
+.lvl4 {
+  background: var(--brand-expense);
+}
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.rate-notice {
+  display: block;
+  margin-bottom: 14px;
+  border-color: color-mix(in srgb, var(--brand-warning) 45%, var(--glass-edge));
+  color: var(--ink);
+}
+.rate-notice strong {
+  color: color-mix(in srgb, var(--brand-warning) 70%, var(--ink));
+}
+.login-form {
+  width: 100%;
+  text-align: left;
+  margin: 6px 0 4px;
+}
+.login-form input {
+  width: 100%;
+}
+.primary.wide {
+  width: 100%;
+  min-height: 44px;
+}
+.login-links {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin: 4px 0 8px;
+}
+.login-notice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  text-align: left;
+}
+.telegram-card {
+  grid-column: 1 / -1;
+  order: 50;
+}
+.telegram-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.telegram-brand h2 {
+  margin: 0;
+}
+.telegram-logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(140deg, #37aee2, #1e96c8);
+  color: white;
+}
+.telegram-link {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.telegram-qr {
+  width: 156px;
+  height: 156px;
+  padding: 6px;
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--glass-edge);
+}
+.telegram-qr svg {
+  width: 100%;
+  height: 100%;
+}
+.telegram-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 6px 16px;
+}
+.telegram-card .check.disabled {
+  color: var(--muted);
+}
+.telegram-card h3 {
+  margin: 18px 0 8px;
+  font-size: 0.95rem;
+}
+.telegram-pending p {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pill.status-connected {
+  color: var(--green);
+}
+.pill.status-pending,
+.pill.status-waiting,
+.pill.status-blocked {
+  color: color-mix(in srgb, var(--brand-warning) 75%, var(--ink));
+}
+.muted-note {
+  color: var(--muted);
+}
+.source-pill {
+  color: #1e96c8;
+  font-weight: 600;
 }

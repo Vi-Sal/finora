@@ -6,6 +6,9 @@ export interface Profile {
   full_name: string;
   email: string;
   picture: string | null;
+  username?: string | null;
+  must_change_password?: boolean;
+  auth_method?: "google" | "password";
 }
 export interface Preferences {
   currency: Currency;

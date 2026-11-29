@@ -17,7 +17,7 @@ import { useWorkspace } from "../../app/context";
 import { useUI } from "../../stores/ui";
 import { Card, Busy, Empty, ErrorBox } from "../../components/glass/System";
 import { Editor, opts, type Field } from "../../components/forms/Fields";
-import { money, label } from "../../utils/format";
+import { money, label, subtractDecimal } from "../../utils/format";
 import type { Datum } from "../../types";
 export default function Wallets() {
   const data = useData<Datum[]>("/wallets"),
@@ -26,6 +26,7 @@ export default function Wallets() {
     hide = useUI((s) => s.privacy),
     [edit, setEdit] = useState<Datum | null>(null),
     [adj, setAdj] = useState<Datum | null>(null),
+    [recon, setRecon] = useState<Datum | null>(null),
     [selected, setSelected] = useState<Datum | null>(null),
     [archived, setArchived] = useState(false);
   const trend = useData<Datum[]>(
@@ -135,6 +136,16 @@ export default function Wallets() {
                   <dt>Reserved for goals</dt>
                   <dd>{money(w.reserved, w.currency, hide)}</dd>
                 </div>
+                <div>
+                  <dt>Available</dt>
+                  <dd>
+                    {money(
+                      subtractDecimal(String(w.balance), String(w.reserved)),
+                      w.currency,
+                      hide,
+                    )}
+                  </dd>
+                </div>
               </dl>
               <div className="actions wrap">
                 <Link className="secondary" to={"/transactions?wallet=" + w.id}>
@@ -156,6 +167,12 @@ export default function Wallets() {
                       onClick={() => setEdit(w)}
                     >
                       <Settings2 size={15} />
+                    </button>
+                    <button
+                      className="text-button"
+                      onClick={() => setRecon(w)}
+                    >
+                      Reconcile
                     </button>
                     <button className="text-button" onClick={() => setAdj(w)}>
                       Adjust balance
@@ -205,6 +222,28 @@ export default function Wallets() {
           path={"/wallets" + (edit.id ? "/" + edit.id : "")}
           method={edit.id ? "PUT" : "POST"}
           onClose={() => setEdit(null)}
+        />
+      )}
+      {recon && (
+        <Editor
+          title={"Reconcile " + recon.name}
+          submit="Record counted balance"
+          fields={[
+            {
+              key: "actual_balance",
+              label:
+                "Counted balance (" +
+                recon.currency +
+                ") · ledger shows " +
+                money(recon.balance, recon.currency, hide),
+              type: "number",
+              min: "0",
+              required: true,
+            },
+            { key: "note", label: "Note (optional)" },
+          ]}
+          path={"/wallets/" + recon.id + "/reconcile"}
+          onClose={() => setRecon(null)}
         />
       )}
       {adj && (

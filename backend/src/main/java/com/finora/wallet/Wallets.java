@@ -26,12 +26,16 @@ public class Wallets {
 
   public record Wallet(
       @NotBlank @Size(max = 100) String name,
-      @NotNull String type,
+      @NotNull
+          @Pattern(
+              regexp = "CASH|BANK_ACCOUNT|SAVINGS_ACCOUNT|E_WALLET|INVESTMENT_ACCOUNT|OTHER",
+              message = "Select a supported wallet type")
+          String type,
       @Pattern(regexp = "USD|KHR") @NotNull String currency,
       @PositiveOrZero BigDecimal opening_balance,
       String icon,
       @Pattern(regexp = "#[a-fA-F0-9]{6}") String color,
-      String description,
+      @Size(max = 1000) String description,
       Boolean liquid,
       Integer position) {}
 
@@ -149,5 +153,29 @@ public class Wallets {
   @PostMapping("/{id}/adjustments")
   public Map<String, UUID> adjust(@PathVariable UUID id, @Valid @RequestBody Adjustment a) {
     return Map.of("id", ledger.adjust(db.user(), id, a.delta(), a.reason(), "ADJUSTMENT"));
+  }
+
+  public record Reconciliation(@NotNull BigDecimal actual_balance, @Size(max = 160) String note) {}
+
+  /** Records the difference between the counted balance and the ledger balance. */
+  @PostMapping("/{id}/reconcile")
+  public Map<String, Object> reconcile(
+      @PathVariable UUID id, @Valid @RequestBody Reconciliation r) {
+    UUID u = db.user();
+    db.lock(u);
+    var w = get(id);
+    require(!Boolean.TRUE.equals(w.get("archived")), "Archived wallets cannot be reconciled");
+    BigDecimal actual = money(r.actual_balance(), false);
+    require(actual.signum() >= 0, "Enter the balance you counted, zero or more");
+    BigDecimal delta = actual.subtract((BigDecimal) w.get("balance"));
+    Map<String, Object> result = new LinkedHashMap<>();
+    result.put("delta", delta);
+    result.put("id", null);
+    if (delta.signum() != 0) {
+      String note = r.note() == null || r.note().isBlank() ? "Reconciliation" : r.note().strip();
+      result.put("id", ledger.adjust(u, id, delta, note, "ADJUSTMENT"));
+    }
+    result.put("wallet", get(id));
+    return result;
   }
 }

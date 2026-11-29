@@ -17,9 +17,14 @@ import org.springframework.web.bind.annotation.*;
 @Transactional
 public class Accounts {
   private final Db db;
+  private final com.finora.security.PasswordAuth passwords;
+  private final com.finora.security.Tokens tokens;
 
-  public Accounts(Db db) {
+  public Accounts(
+      Db db, com.finora.security.PasswordAuth passwords, com.finora.security.Tokens tokens) {
     this.db = db;
+    this.passwords = passwords;
+    this.tokens = tokens;
   }
 
   @GetMapping("/auth/csrf")
@@ -30,7 +35,9 @@ public class Accounts {
   @GetMapping({"/auth/me", "/users/me"})
   public Map<String, Object> me() {
     return db.row(
-        "select id,email,full_name,picture,status,created_at,last_login from users where id=:u",
+        "select id,email,full_name,picture,status,created_at,last_login,username,must_change_password,"
+            + "case when username is null then 'google' else 'password' end auth_method from users"
+            + " where id=:u",
         "u",
         db.user());
   }
@@ -126,23 +133,41 @@ public class Accounts {
         .body(result);
   }
 
-  public record Confirmation(String confirmation) {}
+  public record Confirmation(String confirmation, String password) {}
 
   @DeleteMapping("/users/me")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void remove(@RequestBody Confirmation confirm, HttpServletRequest request) {
+  public void remove(
+      @RequestBody Confirmation confirm,
+      HttpServletRequest request,
+      jakarta.servlet.http.HttpServletResponse response) {
     require("DELETE FINORA".equals(confirm.confirmation()), "Type DELETE FINORA to confirm");
     UUID u = db.user();
-    require(
-        ((org.springframework.security.oauth2.core.oidc.user.OidcUser)
-                org.springframework.security.core.context.SecurityContextHolder.getContext()
-                    .getAuthentication()
-                    .getPrincipal())
-            .getIdToken()
-            .getIssuedAt()
-            .isAfter(java.time.Instant.now().minusSeconds(300)),
-        "Sign in again before deleting your account");
+    var principal =
+        org.springframework.security.core.context.SecurityContextHolder.getContext()
+            .getAuthentication()
+            .getPrincipal();
+    boolean hasPassword =
+        !db.rows("select id from users where id=:u and password_hash is not null", "u", u)
+            .isEmpty();
+    if (principal instanceof org.springframework.security.oauth2.core.oidc.user.OidcUser oidc)
+      require(
+          oidc.getIdToken().getIssuedAt().isAfter(java.time.Instant.now().minusSeconds(300)),
+          "Sign in again before deleting your account");
+    else if (hasPassword)
+      require(passwords.verify(u, confirm.password()), "Enter your current password to confirm");
+    else
+      // Google-only accounts must have signed in within the last five minutes.
+      require(
+          principal instanceof com.finora.security.FinoraPrincipal p
+              && !db.rows(
+                      "select id from auth_sessions where id=:s and created_at>now()-interval '5"
+                          + " minutes'",
+                      "s",
+                      p.sessionId())
+                  .isEmpty(),
+          "Sign in again before deleting your account");
     changed(db.run("delete from users where id=:u", "u", u));
-    request.getSession().invalidate();
+    tokens.clear(response);
   }
 }

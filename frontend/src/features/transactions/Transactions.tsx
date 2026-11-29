@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
+  Trash2,
 } from "lucide-react";
 import { useData, useSave, params } from "../../services/api";
 import { useWorkspace } from "../../app/context";
@@ -16,6 +17,25 @@ import { Card, Busy, Empty, ErrorBox } from "../../components/glass/System";
 import { GlassModal } from "../../components/ui/dialog";
 import { label, money, shortDate } from "../../utils/format";
 import type { Datum, Page } from "../../types";
+/** Wallet-side direction of a movement: transfers out are neutral, reversed rows are muted. */
+const sign = (r: Datum) =>
+  r.status === "REVERSED" || r.type === "TRANSFER"
+    ? ""
+    : Number(r.direction) > 0
+      ? "+"
+      : Number(r.direction) < 0
+        ? "−"
+        : "";
+const tone = (r: Datum) =>
+  r.status === "REVERSED"
+    ? "muted"
+    : r.type === "TRANSFER"
+      ? ""
+      : Number(r.direction) > 0
+        ? "positive"
+        : Number(r.direction) < 0
+          ? "negative"
+          : "";
 export default function Transactions() {
   const { add } = useWorkspace(),
     hide = useUI((s) => s.privacy),
@@ -49,7 +69,9 @@ export default function Transactions() {
     try {
       await save.mutateAsync({ path, method });
       put("id", "");
-      useUI.getState().notify("Transaction updated");
+      useUI
+        .getState()
+        .notify(method === "DELETE" ? "Transaction deleted" : "Transaction updated");
     } catch {
       /* mutation toast */
     }
@@ -150,6 +172,18 @@ export default function Transactions() {
               </select>
             </label>
             <label>
+              Source
+              <select
+                value={url.get("source") || ""}
+                onChange={(e) => put("source", e.target.value)}
+              >
+                <option value="">All</option>
+                <option value="WEB">Web</option>
+                <option value="TELEGRAM">Telegram</option>
+                <option value="RECURRING">Recurring</option>
+              </select>
+            </label>
+            <label>
               Sort
               <select
                 value={url.get("sort") || "newest"}
@@ -199,15 +233,29 @@ export default function Transactions() {
                     <span>
                       <strong>{r.title}</strong>
                       <small>
-                        {label(r.type)} ·{" "}
+                        {r.source === "TELEGRAM" && (
+                          <span className="source-pill" title="Recorded from Telegram">
+                            Telegram ·{" "}
+                          </span>
+                        )}
+                        {r.source === "RECURRING" && (
+                          <span className="source-pill" title="Posted from a recurring rule">
+                            Recurring ·{" "}
+                          </span>
+                        )}
+                        {label(r.type)}
                         {r.status === "REVERSED"
-                          ? "Reversed"
-                          : r.category_name || label(r.type)}
+                          ? " · Reversed"
+                          : r.type === "TRANSFER" && r.destination_name
+                            ? " → " + r.destination_name
+                            : r.category_name
+                              ? " · " + r.category_name
+                              : ""}
                       </small>
                     </span>
                     <span>{r.wallet_name}</span>
-                    <b className={r.type === "INCOME" ? "positive" : ""}>
-                      {money(r.amount, r.currency, hide)}
+                    <b className={tone(r)}>
+                      {hide ? "••••" : sign(r) + money(r.amount, r.currency)}
                     </b>
                   </button>
                 ))}
@@ -260,6 +308,7 @@ export default function Transactions() {
                   "transaction_date",
                   "description",
                   "tag_names",
+                  "source",
                   "status",
                 ]
                   .filter((k) => d.data![k] != null && d.data![k] !== "")
@@ -281,62 +330,70 @@ export default function Transactions() {
                   ))}
               </dl>
               <Receipts id={id} />
-              {d.data.status === "POSTED" &&
-                ["INCOME", "EXPENSE", "TRANSFER", "REFUND"].includes(
-                  String(d.data.type),
-                ) && (
-                  <div className="actions wrap">
-                    <button
-                      className="primary"
-                      onClick={() => {
-                        put("id", "");
-                        add(d.data);
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="secondary"
-                      disabled={save.isPending}
-                      onClick={() =>
-                        action("/transactions/" + id + "/duplicate")
-                      }
-                    >
-                      Duplicate
-                    </button>
-                    {["INCOME", "EXPENSE"].includes(String(d.data.type)) && (
+              <div className="actions wrap">
+                {d.data.status === "POSTED" &&
+                  ["INCOME", "EXPENSE", "TRANSFER", "REFUND"].includes(
+                    String(d.data.type),
+                  ) && (
+                    <>
                       <button
-                        className="secondary"
+                        className="primary"
                         onClick={() => {
                           put("id", "");
-                          add({
-                            type: "REFUND",
-                            parent_id: id,
-                            wallet_id: d.data!.wallet_id,
-                            amount: d.data!.amount,
-                            title: "Refund · " + d.data!.title,
-                          });
+                          add(d.data);
                         }}
                       >
-                        Refund
+                        Edit
                       </button>
-                    )}
+                      <button
+                        className="secondary"
+                        disabled={save.isPending}
+                        onClick={() =>
+                          action("/transactions/" + id + "/duplicate")
+                        }
+                      >
+                        Duplicate
+                      </button>
+                    </>
+                  )}
+                {d.data.status === "POSTED" &&
+                  ["INCOME", "EXPENSE"].includes(String(d.data.type)) && (
                     <button
-                      className="danger"
-                      disabled={save.isPending}
+                      className="secondary"
                       onClick={() => {
-                        if (
-                          confirm(
-                            "Reverse this transaction and its ledger entries?",
-                          )
-                        )
-                          void action("/transactions/" + id, "DELETE");
+                        put("id", "");
+                        add({
+                          type: "REFUND",
+                          parent_id: id,
+                          wallet_id: d.data!.wallet_id,
+                          amount: d.data!.amount,
+                          title: "Refund · " + d.data!.title,
+                        });
                       }}
                     >
-                      Reverse
+                      Refund
                     </button>
-                  </div>
+                  )}
+                {d.data.type !== "FEE" && (
+                  <button
+                    className="danger"
+                    disabled={save.isPending}
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Delete this record permanently? Wallet balances, budgets and reports will be recalculated." +
+                            (d.data!.type === "TRANSFER"
+                              ? " Its transfer fee is deleted too."
+                              : ""),
+                        )
+                      )
+                        void action("/transactions/" + id, "DELETE");
+                    }}
+                  >
+                    <Trash2 size={14} /> Delete
+                  </button>
                 )}
+              </div>
             </>
           )}
         </GlassModal>

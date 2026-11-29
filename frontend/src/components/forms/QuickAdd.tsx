@@ -159,7 +159,9 @@ export function QuickAdd({
           return;
         }
       }
-      useUI.getState().notify("Transaction saved");
+      useUI
+        .getState()
+        .notify(initial.id ? "Changes saved" : "Transaction saved");
       if (another) {
         reset({ ...v, amount: "", title: "", description: "", tags: "" });
         setKey(crypto.randomUUID());
@@ -385,7 +387,11 @@ export function QuickAdd({
           )}
           <div className="actions">
             <button className="primary" disabled={save.isPending}>
-              {save.isPending ? "Saving…" : "Save transaction"}
+              {save.isPending
+                ? "Saving…"
+                : initial.id
+                  ? "Save changes"
+                  : "Save transaction"}
             </button>
             {!initial.id && (
               <button

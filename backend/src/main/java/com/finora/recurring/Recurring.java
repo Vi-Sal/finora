@@ -25,12 +25,16 @@ public class Recurring {
   }
 
   public record Rule(
-      @NotBlank String name,
+      @NotBlank @Size(max = 100) String name,
       @Pattern(regexp = "INCOME|EXPENSE") @NotNull String type,
       @NotNull UUID wallet_id,
       @NotNull UUID category_id,
       @Positive @NotNull BigDecimal amount,
-      @NotNull String frequency,
+      @NotNull
+          @Pattern(
+              regexp = "DAILY|WEEKLY|MONTHLY|QUARTERLY|YEARLY|CUSTOM",
+              message = "Select a supported frequency")
+          String frequency,
       @NotNull LocalDate start_date,
       @Positive Integer interval_days,
       boolean auto_post) {}

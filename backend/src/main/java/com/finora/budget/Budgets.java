@@ -25,11 +25,13 @@ public class Budgets {
   public record Budget(
       @NotBlank @Size(max = 100) String name,
       UUID category_id,
-      @NotNull String currency,
+      @NotNull @Pattern(regexp = "USD|KHR", message = "Select USD or KHR") String currency,
       @NotNull @Positive BigDecimal amount,
       @NotNull LocalDate start_date,
       @NotNull LocalDate end_date,
-      BigDecimal threshold,
+      @DecimalMin(value = "1", message = "Use an alert threshold of 1–100%")
+          @DecimalMax(value = "100", message = "Use an alert threshold of 1–100%")
+          BigDecimal threshold,
       boolean rollover) {}
 
   public static final String QUERY =

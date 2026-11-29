@@ -46,4 +46,12 @@ public class Rates {
             "r",
             r.khr_per_usd()));
   }
+
+  /** Removing a rate never changes posted transactions, which keep their own rate snapshot. */
+  @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void remove(@PathVariable UUID id) {
+    Db.changed(
+        db.run("delete from exchange_rates where user_id=:u and id=:id", "u", db.user(), "id", id));
+  }
 }

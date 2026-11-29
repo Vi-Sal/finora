@@ -253,3 +253,134 @@ test("onboard, record, plan, refresh and navigate on mobile", async ({
   await page.context().setOffline(false);
   expect(errors).toEqual([]);
 });
+test("sign up, one-time password, forced change and onboarding", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const name = "user" + Date.now().toString(36);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Full name").fill("Dara Sok");
+  await page.getByLabel("Username").fill(name);
+  await page.getByLabel("Email").fill(name + "@example.invalid");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Check your email" }),
+  ).toBeVisible();
+  const mail = await (await page.request.get("/__fixture/mail")).json();
+  expect(mail.one_time_password).toHaveLength(10);
+  await page.getByRole("button", { name: "Go to sign in" }).click();
+  await page.getByLabel("Username or email").fill(name);
+  await page.getByLabel("Password").fill(mail.one_time_password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Choose your password" }),
+  ).toBeVisible();
+  // Financial APIs stay closed until the password is changed.
+  expect((await page.request.get("/api/v1/wallets")).status()).toBe(403);
+  // The one-time password was just used to sign in, so it is not asked for again.
+  await expect(page.getByLabel("Current password")).toHaveCount(0);
+  await page.getByLabel("New password", { exact: true }).fill("Glacier-2026-safe");
+  await page.getByLabel("Confirm new password").fill("Glacier-2026-safe");
+  await page.getByRole("button", { name: "Set password and continue" }).click();
+  await expect(page.getByRole("heading", { name: /Welcome, Dara/ })).toBeVisible();
+  expect((await page.request.get("/api/v1/wallets")).status()).toBe(200);
+  // Both tokens are HttpOnly cookies, invisible to page scripts.
+  const cookies = await page.context().cookies();
+  expect(cookies.find((c) => c.name === "FINORA_ACCESS")?.httpOnly).toBe(true);
+  expect(cookies.find((c) => c.name === "FINORA_REFRESH")?.httpOnly).toBe(true);
+  expect(await page.evaluate(() => document.cookie)).not.toContain("FINORA_");
+  // Access token gone (as if expired): the refresh token silently restores the session.
+  await page.context().clearCookies({ name: "FINORA_ACCESS" });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Welcome, Dara/ })).toBeVisible();
+  // Signing in from another browser signs this one out on its next request.
+  const other = await page.context().browser()!.newContext({
+    baseURL: "http://127.0.0.1:18080",
+  });
+  const second = await other.newPage();
+  await second.goto("/");
+  await second.getByLabel("Username or email").fill(name);
+  await second.getByLabel("Password").fill("Glacier-2026-safe");
+  await second.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    second.getByRole("heading", { name: /Welcome, Dara/ }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("You signed in on another device")).toBeVisible();
+  await other.close();
+  expect(errors).toEqual([]);
+});
+test("edit overwrites a transaction and delete removes it", async ({
+  page,
+}) => {
+  await page.goto("/__fixture/login");
+  for (let i = 0; i < 3; i++)
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByLabel("Opening balance").fill("100");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Open dashboard" }).click();
+  await page.getByRole("button", { name: "Quick add", exact: true }).click();
+  let dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Amount", exact: true }).fill("12");
+  await dialog.getByLabel("Title", { exact: true }).fill("Wrong coffee");
+  await dialog.getByRole("button", { name: "Save transaction" }).click();
+  await expect(dialog).not.toBeVisible();
+  await page.goto("/transactions");
+  await page.getByRole("button", { name: /Wrong coffee/ }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Amount", exact: true }).fill("4.50");
+  await dialog.getByLabel("Title", { exact: true }).fill("Coffee");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).not.toBeVisible();
+  // One corrected row; no reversed copy left behind.
+  await expect(page.getByRole("button", { name: /Coffee/ })).toHaveCount(1);
+  await expect(page.getByText("Wrong coffee")).toHaveCount(0);
+  await expect(page.getByText(/Reversed/)).toHaveCount(0);
+  await expect(page.getByText("−$4.50")).toBeVisible();
+  await page.getByRole("button", { name: /Coffee/ }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("button", { name: /Coffee/ })).toHaveCount(0);
+  await page.goto("/wallets");
+  await expect(page.getByText("$100.00").first()).toBeVisible();
+});
+
+test("a change in one tab appears live in another without reloading", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/__fixture/login");
+  for (let i = 0; i < 3; i++)
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByLabel("Opening balance").fill("100");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Open dashboard" }).click();
+  // Onboarding must be saved before navigating away.
+  await expect(page.getByRole("button", { name: "Quick add", exact: true })).toBeVisible();
+  // Resolves once the reloaded page's live socket is connected ("ready" frame).
+  const live = new Promise<void>((resolve) =>
+    page.on("websocket", (ws) =>
+      ws.on("framereceived", (f) => {
+        if (String(f.payload).includes('"ready"')) resolve();
+      }),
+    ),
+  );
+  await page.goto("/transactions");
+  await live;
+  await expect(page.getByText("Live noodles")).toHaveCount(0);
+
+  const other = await context.newPage();
+  await other.goto("/dashboard");
+  await other.getByRole("button", { name: "Quick add", exact: true }).click();
+  const dialog = other.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Amount", exact: true }).fill("7");
+  await dialog.getByLabel("Title", { exact: true }).fill("Live noodles");
+  await dialog.getByRole("button", { name: "Save transaction" }).click();
+  await expect(dialog).not.toBeVisible();
+
+  // The first tab was never reloaded or focused: the WebSocket push refreshed it.
+  await expect(page.getByRole("button", { name: /Live noodles/ })).toBeVisible({ timeout: 5000 });
+});

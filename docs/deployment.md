@@ -8,13 +8,21 @@
 | `DATABASE_USERNAME` | Supplied pooler user `postgres.ojqignpakzgfhcnmujlh` or an appropriately scoped database role. |
 | `DATABASE_PASSWORD` | Password for that database role. |
 | `DATABASE_POOL_SIZE` | Hikari maximum, default 5. Minimum idle is 1. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Credentials of the Google OAuth **Web application** client. |
-| `GOOGLE_ALLOWED_EMAILS` | Comma-separated exact addresses. Matching is case-insensitive. All profiles enforce the allowlist and verified Google email. A blank production allowlist prevents startup. |
 | `APP_BASE_URL` | Public origin without a trailing slash, such as `https://finora.onrender.com`. |
 | `FRONTEND_URL` | Vite origin for hot reload. Empty for the production or bundled frontend. |
 | `PORT` | Hosting provider port, default 8080. |
 | `SPRING_PROFILES_ACTIVE`, `COOKIE_SECURE` | Local HTTP uses `local` and `false`. Render uses `prod` and enforces secure cookies. |
-| `SUPABASE_URL`, `SUPABASE_STORAGE_SERVICE_KEY`, `SUPABASE_RECEIPTS_BUCKET` | Optional server-only storage origin, service credential and private bucket name. Leave empty to disable receipt upload. |
+| `JWT_SECRET` | Session-cookie signing key, at least 32 random bytes, different per environment. |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Gmail SMTP with an app password, for one-time passwords. |
+| `TELEGRAM_*` | Finora Bot; see `TELEGRAM_SETUP.md` and `TELEGRAM_DEPLOYMENT.md`. In production `TELEGRAM_MODE=webhook` and `TELEGRAM_WEBHOOK_AUTO_REGISTER=true`. |
+| `KEEP_AWAKE_ENABLED` | Self-ping to keep the free instance awake (below). |
+
+`.env.example` lists exactly these. Features that are built but currently switched off are configured only when needed and are not in the template:
+
+| Optional variable | Purpose |
+| --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ALLOWED_EMAILS` | Optional Google sign-in (Web application client; comma-separated allowlist, required in prod once Google is enabled). |
+| `SUPABASE_URL`, `SUPABASE_STORAGE_SERVICE_KEY`, `SUPABASE_RECEIPTS_BUCKET` | Optional receipt uploads to a private Supabase Storage bucket. Leave unset to disable. |
 
 The template contains no usable secrets. Keep actual values in your local ignored environment file or in Render’s secret environment settings. Never pass the storage credential to Vite.
 
@@ -60,7 +68,17 @@ Create a **private** Supabase Storage bucket. Limit uploads to 5 MiB and JPEG, P
 
 Push this repository to a GitHub repository you control and connect it to Render. Choose **New → Blueprint**, select the repository containing `render.yaml`, set the secret values above, then apply the blueprint. It builds one Docker web service and checks `/actuator/health`. The Java runtime runs as user `finora`. TLS terminates at Render. Keep direct upstream access restricted to the trusted proxy. Frontend and backend share the same public hostname. [Render Blueprint reference](https://render.com/docs/blueprint-spec)
 
-The process stores sessions in memory. A restart or instance replacement requires users to sign in again. Database records and receipt objects persist. Run a single application instance for browser-session continuity. A sleeping service processes no schedules until it wakes. The scheduler catches up in bounded batches and retains pending items that lack sufficient funds. Database uniqueness, user-level locking and transaction boundaries prevent duplicate postings during retries.
+Sign-ins are stateless JWT cookies backed by the `auth_sessions` table, so a restart or redeploy keeps users signed in. Live-update sockets reconnect by themselves after a restart. Run a single application instance (live updates are tracked in memory).
+
+### Keeping the free instance awake
+
+Render stops a free web service after 15 minutes without inbound traffic, and a sleeping service runs no schedules (recurring postings, Telegram summaries) and answers its first request slowly. `config/KeepAwake.java` therefore calls the service's own public URL, `RENDER_EXTERNAL_URL` + `/api/v1/ping`, every minute (`KEEP_AWAKE_INTERVAL_MS`, default 60000). Render sets `RENDER_EXTERNAL_URL` automatically, so nothing needs configuring; set `KEEP_AWAKE_URL` to override it or `KEEP_AWAKE_ENABLED=false` to turn it off. The request goes out through Render's public proxy, which is what counts as traffic.
+
+`GET /api/v1/ping` is public, uses no database and returns `{"status":"ok","time":...}` with `Cache-Control: no-store`. Failures are logged once per outage, not every minute.
+
+Limits: the self-ping only keeps an instance awake that is already running. After a deploy or restart the app starts pinging again by itself, but if Render ever does put it to sleep, nothing inside it can wake it; an external monitor (for example a free uptime checker hitting the same `/api/v1/ping` URL) covers that case. Running 24/7 uses about 744 instance hours a month, inside the free plan's 750 hours only if this is the workspace's only free service.
+
+The scheduler catches up in bounded batches and retains pending items that lack sufficient funds. Database uniqueness, user-level locking and transaction boundaries prevent duplicate postings during retries.
 
 ## Troubleshooting
 

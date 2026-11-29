@@ -10,3 +10,4 @@ playwright-report/
 .idea/
 .DS_Store
 *.log
+*.tsbuildinfo

@@ -8,7 +8,7 @@ import java.util.UUID;
 public class Profile {
   @Id public UUID id;
 
-  @Column(name = "google_sub", nullable = false, unique = true)
+  @Column(name = "google_sub", unique = true)
   public String subject;
 
   public String email;

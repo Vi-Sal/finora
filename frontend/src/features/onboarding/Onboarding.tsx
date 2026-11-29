@@ -9,6 +9,7 @@ import type { Profile, Datum } from "../../types";
 export default function Onboarding({ user }: { user: Profile }) {
   const [step, setStep] = useState(0),
     [currency, cur] = useState("USD"),
+    [walletCurrency, setWalletCurrency] = useState("USD"),
     [name, setName] = useState("Cash USD"),
     [type, setType] = useState("CASH"),
     [balance, setBalance] = useState(""),
@@ -28,12 +29,18 @@ export default function Onboarding({ user }: { user: Profile }) {
       if (step === 4) {
         const dates = range("This month");
         await api("/onboarding", "POST", {
-          wallet: { name, type, currency, opening_balance: balance || "0" },
+          currency,
+          wallet: {
+            name,
+            type,
+            currency: walletCurrency,
+            opening_balance: balance || "0",
+          },
           goal:
             plan === "Goal"
               ? {
                   name: title,
-                  currency,
+                  currency: walletCurrency,
                   target_amount: amount,
                   target_date: targetDate,
                 }
@@ -42,7 +49,7 @@ export default function Onboarding({ user }: { user: Profile }) {
             plan === "Budget"
               ? {
                   name: title,
-                  currency,
+                  currency: walletCurrency,
                   amount,
                   start_date: dates.from,
                   end_date: dates.to,
@@ -109,6 +116,7 @@ export default function Onboarding({ user }: { user: Profile }) {
                 value={currency}
                 onChange={(e) => {
                   cur(e.target.value);
+                  setWalletCurrency(e.target.value);
                   setName("Cash " + e.target.value);
                 }}
               >
@@ -129,6 +137,16 @@ export default function Onboarding({ user }: { user: Profile }) {
                 />
               </label>
               <label>
+                Wallet currency
+                <select
+                  value={walletCurrency}
+                  onChange={(e) => setWalletCurrency(e.target.value)}
+                >
+                  <option>USD</option>
+                  <option>KHR</option>
+                </select>
+              </label>
+              <label>
                 Type
                 <select value={type} onChange={(e) => setType(e.target.value)}>
                   {[
@@ -146,7 +164,7 @@ export default function Onboarding({ user }: { user: Profile }) {
           )}
           {step === 3 && !wallets.data?.length && (
             <label>
-              Opening balance ({currency})
+              Opening balance ({walletCurrency})
               <input
                 type="number"
                 min="0"

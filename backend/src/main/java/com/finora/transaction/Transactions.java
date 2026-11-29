@@ -25,6 +25,7 @@ public class Transactions {
       """
       select t.*,w.name wallet_name,d.name destination_name,c.name category_name,c.color category_color,
       coalesce((select sum(amount) from transactions f where f.parent_id=t.id and f.type='FEE' and f.status='POSTED'),0) fee,
+      (select sign(e.signed_amount)::int from transaction_entries e where e.transaction_id=t.id and e.wallet_id=t.wallet_id order by e.created_at,e.id limit 1) direction,
       coalesce((select string_agg(g.name,', ' order by g.name) from tags g join transaction_tags x on x.tag_id=g.id where x.transaction_id=t.id),'') tag_names
       from transactions t join wallets w on t.wallet_id=w.id left join wallets d on d.id=t.destination_wallet_id left join categories c on c.id=t.category_id
       """;
@@ -45,7 +46,9 @@ public class Transactions {
       p.put("wallet", wallet != null ? wallet : UUID.fromString(q.get("wallet")));
     }
     for (String key :
-        List.of("category", "from", "to", "min", "max", "type", "currency", "status", "search")) {
+        List.of(
+            "category", "from", "to", "min", "max", "type", "currency", "status", "search",
+            "source")) {
       var value = q.get(key);
       if (value == null || value.isBlank()) continue;
       String expr =
@@ -55,7 +58,10 @@ public class Transactions {
             case "to" -> "t.transaction_date<=";
             case "min" -> "t.amount>=";
             case "max" -> "t.amount<=";
-            case "search" -> "concat_ws(' ',t.title,t.description,c.name) ilike ";
+            case "search" ->
+                "concat_ws(' ',t.title,t.description,c.name,(select string_agg(g.name,' ') from"
+                    + " tags g join transaction_tags x on x.tag_id=g.id where"
+                    + " x.transaction_id=t.id)) ilike ";
             default -> "t." + key + "=";
           };
       where.append(" and ").append(expr).append(":").append(key);
@@ -65,7 +71,14 @@ public class Transactions {
             case "category" -> UUID.fromString(value);
             case "from", "to" -> LocalDate.parse(value);
             case "min", "max" -> new BigDecimal(value);
-            case "search" -> "%" + value + "%";
+            case "search" ->
+                "%"
+                    + value
+                        .strip()
+                        .replace("\\", "\\\\")
+                        .replace("%", "\\%")
+                        .replace("_", "\\_")
+                    + "%";
             default -> value;
           });
     }
@@ -131,13 +144,13 @@ public class Transactions {
       @Valid @RequestBody Ledger.Entry e,
       @RequestHeader("Idempotency-Key") UUID key) {
     editable(e);
-    return Map.of("id", ledger.replace(db.user(), id, e, key));
+    return Map.of("id", ledger.update(db.user(), id, e, key));
   }
 
   @DeleteMapping("/transactions/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(@PathVariable UUID id) {
-    ledger.reverse(db.user(), id, true);
+    ledger.delete(db.user(), id);
   }
 
   @PostMapping("/transactions/{id}/duplicate")
@@ -185,7 +198,14 @@ public class Transactions {
             "currency",
             "wallet_name",
             "category_name",
-            "status");
+            "status",
+            "destination_name",
+            "destination_amount",
+            "destination_currency",
+            "fee",
+            "tag_names",
+            "description",
+            "source");
     var out = new StringBuilder(String.join(",", cols) + "\r\n");
     for (Object item : (List<?>) data.get("items")) {
       var r = (Map<?, ?>) item;

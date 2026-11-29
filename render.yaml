@@ -9,6 +9,9 @@ services:
         value: prod
       - key: COOKIE_SECURE
         value: "true"
+      # Self-ping of RENDER_EXTERNAL_URL/api/v1/ping every minute keeps the free instance awake.
+      - key: KEEP_AWAKE_ENABLED
+        value: "true"
       - key: APP_BASE_URL
         sync: false
       - key: DATABASE_URL
@@ -17,9 +20,33 @@ services:
         sync: false
       - key: DATABASE_PASSWORD
         sync: false
-      - key: GOOGLE_CLIENT_ID
+      - key: DATABASE_POOL_SIZE
+        value: "5"
+      - key: MAIL_USERNAME
         sync: false
-      - key: GOOGLE_CLIENT_SECRET
+      - key: MAIL_PASSWORD
         sync: false
-      - key: GOOGLE_ALLOWED_EMAILS
+      - key: MAIL_FROM
         sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TELEGRAM_ENABLED
+        value: "true"
+      - key: TELEGRAM_MODE
+        value: webhook
+      - key: TELEGRAM_BOT_USERNAME
+        value: FinoraPeronalFinanceBot
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: TELEGRAM_WEBHOOK_URL
+        sync: false
+      - key: TELEGRAM_SCHEDULER_SECRET
+        generateValue: true
+      - key: TELEGRAM_WEBHOOK_AUTO_REGISTER
+        value: "true"
+      - key: TELEGRAM_ADMIN_CHAT_ID
+        sync: false
+      - key: TELEGRAM_ADMIN_TIMEZONE
+        value: Asia/Phnom_Penh

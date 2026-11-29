@@ -109,4 +109,6 @@ The fixture binds to 127.0.0.1:18080, creates a disposable PostgreSQL container 
 - [Database model, ER diagram, migration and recovery](docs/database.md)
 - [API routes, contracts and interactive documentation](docs/api.md)
 - [Verification results and remaining limitations](docs/verification.md)
+- [Financial rules](docs/financial-rules.md) · [Project status](docs/PROJECT_STATUS.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Development handover](docs/HANDOVER.md)
+- Agent guidance for Claude Code and Codex: [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md)
 

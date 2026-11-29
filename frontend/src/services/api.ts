@@ -4,19 +4,56 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     detail: string,
+    public code?: string,
   ) {
     super(detail);
   }
 }
+/** Why the last silent refresh failed, shown once on the sign-in screen. */
+export const SIGNED_OUT_REASON = "finora-signed-out-reason";
 let csrf: Promise<{ header: string; token: string }> | undefined;
 export function resetCsrf() {
   csrf = undefined;
+}
+// Paths that must never trigger a silent refresh (they are the auth flow itself).
+const NO_REFRESH = [
+  "/auth/login",
+  "/auth/refresh",
+  "/auth/csrf",
+  "/auth/logout",
+  "/auth/register",
+  "/auth/password-reset",
+  "/auth/options",
+];
+let refreshing: Promise<boolean> | undefined;
+/**
+ * Exchanges the HttpOnly "keep me signed in" cookie for a new session. Single-flight: concurrent
+ * 401s share one refresh, so the rotating token is used once.
+ */
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= (async () => {
+    try {
+      resetCsrf();
+      await api("/auth/refresh", "POST");
+      resetCsrf();
+      return true;
+    } catch (e) {
+      const code = (e as ApiError).code;
+      if (code === "SIGNED_IN_ELSEWHERE" || code === "REUSED")
+        sessionStorage.setItem(SIGNED_OUT_REASON, (e as Error).message);
+      return false;
+    } finally {
+      setTimeout(() => (refreshing = undefined), 0);
+    }
+  })();
+  return refreshing;
 }
 export async function api<T>(
   path: string,
   method = "GET",
   body?: unknown,
   key?: string,
+  retried = false,
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") {
@@ -41,12 +78,18 @@ export async function api<T>(
     cache: "no-store",
   });
   if (!res.ok) {
-    if (res.status === 401 && path !== "/auth/me") {
+    if (res.status === 401 && !retried && !NO_REFRESH.includes(path)) {
+      // The session expired: try the refresh cookie once, then repeat the request.
+      if (await refreshSession()) return api<T>(path, method, body, key, true);
+    }
+    if (res.status === 401 && !path.startsWith("/auth/")) {
       resetCsrf();
       window.dispatchEvent(new Event("finora-expired"));
     }
     if (res.status === 403) resetCsrf();
     const err = await res.json().catch(() => ({}));
+    if (err.code === "PASSWORD_CHANGE_REQUIRED")
+      window.dispatchEvent(new Event("finora-password-change"));
     throw new ApiError(
       res.status,
       err.detail ||
@@ -56,6 +99,7 @@ export async function api<T>(
           404: "Record could not be found.",
         }[res.status] ||
         "Could not complete this request. Please try again.",
+      err.code,
     );
   }
   const text = await res.text();
