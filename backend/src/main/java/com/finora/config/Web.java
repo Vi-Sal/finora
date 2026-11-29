@@ -51,7 +51,18 @@ public class Web {
       "/analytics",
       "/settings",
       "/onboarding",
-      "/demo"
+      "/demo",
+      // Administrator console (the page itself is public; every admin API is ADMIN-only).
+      "/admin",
+      "/admin/dashboard",
+      "/admin/users",
+      "/admin/users/{userId}",
+      "/admin/analytics",
+      "/admin/audit-logs",
+      "/admin/telegram",
+      "/admin/system",
+      "/admin/settings",
+      "/admin/security"
     })
     public String index() {
       return "forward:/index.html";

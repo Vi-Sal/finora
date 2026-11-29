@@ -133,6 +133,14 @@ public class Recovery {
     db.run("update auth_otp_challenges set reset_token_expires_at=now(),invalidated_at=coalesce(invalidated_at,now()) where user_id=:u and purpose='PASSWORD_RESET'", "u", user);
     tokens.revokeAll(user, null, "PASSWORD_RESET");
     db.audit(user, "PASSWORD_RESET", user);
+    // An administrator-initiated request (if any) is now completed by the user themself.
+    int completed = db.run(
+        "update admin_password_resets set status='COMPLETED',updated_at=now() where target_user_id=:u and status in ('REQUESTED','NOTIFICATION_SENT')",
+        "u", user);
+    if (completed > 0)
+      db.run(
+          "insert into admin_audit_logs(target_user_id,action,module,resource_type,resource_id,result) values(:u,'USER_PASSWORD_RESET_COMPLETED','SECURITY','USER',:r,'SUCCESS')",
+          "u", user, "r", user.toString());
     telegram.notify(user, "auth.password.reset");
     cookies.clear(res, AuthCookies.RESET_AUTH);
     cookies.clear(res, AuthCookies.RESET);

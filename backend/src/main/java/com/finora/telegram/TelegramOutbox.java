@@ -132,6 +132,7 @@ public class TelegramOutbox {
   @Scheduled(fixedDelay = 5000, initialDelay = 4000)
   public void flush() {
     if (!props.ready()) return;
+    com.finora.common.JobStatus.ok("telegram-outbox");
     for (int round = 0; round < 5; round++) {
       var due =
           db.rows(

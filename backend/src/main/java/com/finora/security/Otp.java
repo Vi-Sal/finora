@@ -22,7 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @Service
 public class Otp {
-  public enum Purpose { REGISTRATION, PASSWORD_RESET, ACCOUNT_MIGRATION, TELEGRAM_RELINK, SENSITIVE_ACTION }
+  public enum Purpose { REGISTRATION, PASSWORD_RESET, ACCOUNT_MIGRATION, TELEGRAM_RELINK, SENSITIVE_ACTION, ADMIN_LOGIN }
 
   /** Who a challenge belongs to: a user or a registration request. */
   public record Subject(UUID user, UUID registration) {

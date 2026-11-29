@@ -76,7 +76,7 @@ class TelegramIT {
   static final String PASSWORD = "Glacier-Test-Pass-2026";
 
   static org.springframework.test.web.servlet.request.RequestPostProcessor as(FinoraPrincipal p) {
-    return authentication(new UsernamePasswordAuthenticationToken(p, null, List.of()));
+    return authentication(new UsernamePasswordAuthenticationToken(p, null, p.authorities()));
   }
   UUID user, wallet;
   long tg;

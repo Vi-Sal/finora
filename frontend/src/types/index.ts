@@ -15,6 +15,23 @@ export interface Profile {
   telegram_username?: string | null;
   telegram_linked_at?: string | null;
   telegram_verified_at?: string | null;
+  /** Finora 1.8 RBAC (from /auth/me). */
+  role?: "USER" | "ADMIN" | null;
+  status?: string;
+  permissions?: string[];
+  menus?: MenuItem[];
+  default_route?: string;
+  telegram_connected?: boolean;
+}
+export interface MenuItem {
+  code: string;
+  label: string;
+  label_key?: string | null;
+  icon: string;
+  path: string;
+  group: string;
+  order: number;
+  children?: MenuItem[];
 }
 export interface Preferences {
   currency: Currency;

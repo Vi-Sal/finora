@@ -1,0 +1,2975 @@
+# Finora 1.8 — Administration, RBAC & Financial Intelligence
+
+## 1. Project objective
+
+Upgrade the existing Finora personal finance application into a secure, manageable multi-user financial platform by implementing:
+
+- Role-Based Access Control (RBAC).
+- Permission-based backend authorization.
+- Database-driven navigation menus.
+- Dynamic menu responses through the existing /me API.
+- Administrator dashboard.
+- Complete user management.
+- Read-only financial intelligence.
+- User financial rankings.
+- Account status management.
+- Telegram-based administrator-initiated password recovery.
+- Administrative audit logs.
+- Administrator security controls.
+- Platform monitoring.
+- Telegram operational alerts.
+
+Current application:
+
+https://finora-financial.onrender.com/
+
+Do not rebuild the application from scratch.
+
+Do not create a separate administrator frontend application, backend service, database or deployment.
+
+The administrator and normal users must use the same Finora website, authentication system, backend and database, with different authorized menus, routes, permissions and dashboard experiences.
+
+The existing personal finance functionality must continue working without regression.
+
+---
+
+## 2. Existing technology stack
+
+Preserve the existing project architecture and technology stack.
+
+Frontend:
+
+- React.
+- TypeScript.
+- Vite.
+- Existing routing and state management libraries.
+- Existing component library.
+- Existing charting library.
+- Existing responsive design.
+- Existing PWA capabilities.
+- Existing Apple-inspired Glacier Financial Glass UI/UX.
+
+Backend:
+
+- Java 21.
+- Spring Boot.
+- Spring Security.
+- Spring Data JPA.
+- Existing database migration framework.
+- Existing authentication and session management.
+- Existing Telegram Bot API integration.
+
+Infrastructure:
+
+- Supabase PostgreSQL.
+- Existing Docker deployment.
+- Existing Render deployment.
+- Existing environment configuration.
+
+Inspect the actual repository before making assumptions about libraries, dependencies, package names or database tables.
+
+Reuse existing implementations wherever possible.
+
+Do not introduce unnecessary infrastructure such as Kafka, Redis, additional microservices or another hosting service.
+
+---
+
+## 3. Mandatory repository inspection
+
+Before implementation, inspect:
+
+- README.md.
+- CLAUDE.md.
+- AGENTS.md.
+- Existing project documentation.
+- Frontend directory structure.
+- Backend package structure.
+- Authentication controllers and services.
+- Spring Security configuration.
+- User entities and repositories.
+- Existing /me API.
+- Registration and password recovery flows.
+- Telegram account linking.
+- Telegram webhook implementation.
+- Session management.
+- Wallet services.
+- Transaction services.
+- Savings services.
+- Budget services.
+- Financial analytics.
+- Database migrations.
+- Existing database constraints.
+- Existing environment variables.
+- Docker and Render deployment configuration.
+
+Identify which features from previous Finora releases have actually been implemented.
+
+Do not assume a feature exists simply because it was included in a previous implementation prompt.
+
+Create:
+
+`docs/ADMIN_IMPLEMENTATION_PLAN.md`
+
+Document:
+
+- Current architecture.
+- Existing authentication model.
+- Existing database structure.
+- Required changes.
+- Migration risks.
+- Security risks.
+- Implementation phases.
+- Compatibility considerations.
+
+After completing the inspection, proceed with implementation.
+
+Do not stop after producing the implementation plan.
+
+---
+
+## 4. Preserve existing authentication
+
+Finora currently uses or is migrating toward native authentication with Telegram verification.
+
+Preserve the intended authentication flow:
+
+### New user registration
+
+1. Enter full name.
+2. Enter username.
+3. Validate both fields.
+4. Enable Connect Telegram only when both fields are valid.
+5. Connect the existing Finora Telegram bot.
+6. Verify the Telegram identity.
+7. Optionally collect the user's phone number.
+8. Send six-digit Telegram OTP.
+9. Verify OTP.
+10. Create password.
+11. Confirm password.
+12. Activate account.
+13. Assign the USER role automatically.
+14. Redirect to the personal dashboard.
+
+Phone number collection must remain optional.
+
+### Normal user login
+
+Username → Password → Personal dashboard.
+
+### Normal user password recovery
+
+Username → Telegram OTP → Verify OTP → New password → Confirm password → Login.
+
+Do not reintroduce Google OAuth2, Email OTP, email registration or email password recovery.
+
+If legacy authentication migration is incomplete, preserve the necessary isolated migration mechanism until existing users have safely migrated.
+
+---
+
+## 5. Final system architecture
+
+Use one application with role-specific modules.
+
+```text
+Finora Web Application
+        |
+        |-- Authentication
+        |
+        |-- USER Experience
+        |     |-- Personal Dashboard
+        |     |-- Wallets
+        |     |-- Transactions
+        |     |-- Budgets
+        |     |-- Savings Goals
+        |     |-- Reports
+        |     |-- Telegram
+        |     |-- Personal Settings
+        |
+        |-- ADMIN Experience
+              |-- Admin Dashboard
+              |-- User Management
+              |-- Financial Analytics
+              |-- Activity Logs
+              |-- Telegram Management
+              |-- System Settings
+        |
+Spring Boot Application
+        |
+Spring Security + RBAC
+        |
+        |-- Personal Finance Services
+        |-- Administration Services
+        |-- Read-only Analytics Services
+        |-- Authentication Services
+        |-- Telegram Services
+        |
+Supabase PostgreSQL
+```
+
+The same React application must dynamically render the authorized experience based on the authenticated user's role and permissions.
+
+---
+
+## 6. Role-Based Access Control
+
+Implement two active roles.
+
+### USER
+
+Role code:
+
+`USER`
+
+Spring Security authority:
+
+`ROLE_USER`
+
+This is the default role for every public registration.
+
+Normal users can:
+
+- Access their personal dashboard.
+- Manage their own wallets.
+- Manage their own transactions.
+- Manage their own income and expenses.
+- Manage their own budgets.
+- Manage their own savings goals.
+- View their own financial reports.
+- Manage their own Telegram preferences.
+- Manage their own account settings.
+- Use existing personal finance features.
+
+Normal users cannot:
+
+- Access administrator pages.
+- Access administrative APIs.
+- View another user's profile.
+- View another user's financial records.
+- Access platform-wide analytics.
+- Access user rankings.
+- Change their own role.
+- Assign permissions.
+- Access administrative audit logs.
+
+### ADMIN
+
+Role code:
+
+`ADMIN`
+
+Spring Security authority:
+
+`ROLE_ADMIN`
+
+There must be only one designated administrator account.
+
+The administrator can:
+
+- Access the administrator dashboard.
+- View registered user profiles.
+- Edit permitted user profile information.
+- Suspend user accounts.
+- Reactivate user accounts.
+- Soft-delete user accounts.
+- Restore soft-deleted accounts.
+- Initiate Telegram-based password recovery.
+- Revoke user sessions.
+- View read-only financial summaries.
+- View financial rankings.
+- View platform-wide financial analytics.
+- View administrative audit logs.
+- View Telegram integration statistics.
+- View sanitized system health information.
+
+The administrator cannot:
+
+- Create transactions for users.
+- Edit user transactions.
+- Delete user transactions.
+- Modify user wallet balances.
+- Create or delete user wallets.
+- Modify user savings goals.
+- Modify user budgets.
+- Modify recurring financial transactions.
+- Change exchange rates affecting historical financial records.
+- Directly set another user's password.
+- View password hashes.
+- View OTP codes.
+- View recovery codes.
+- Impersonate another user.
+- Generate a user session on another user's behalf.
+- Assign additional administrator roles through the application.
+
+Use mutually exclusive USER and ADMIN assignments for this release.
+
+Do not automatically grant USER financial permissions to ADMIN.
+
+---
+
+## 7. Database-driven RBAC architecture
+
+Inspect the existing database before creating new tables.
+
+Implement or adapt the following structure.
+
+### roles
+
+Suggested fields:
+
+- id.
+- code.
+- name.
+- description.
+- status.
+- created_at.
+- updated_at.
+
+Seed:
+
+- USER.
+- ADMIN.
+
+### user_roles
+
+Suggested fields:
+
+- id.
+- user_id.
+- role_id.
+- assigned_at.
+- assigned_by.
+
+Requirements:
+
+- Foreign key to users.
+- Foreign key to roles.
+- One active role assignment per user.
+- Unique role assignment constraints.
+- Database-level enforcement of the single administrator rule.
+
+### permissions
+
+Suggested fields:
+
+- id.
+- code.
+- name.
+- description.
+- module.
+- status.
+- created_at.
+- updated_at.
+
+### role_permissions
+
+Suggested fields:
+
+- role_id.
+- permission_id.
+- created_at.
+
+### menus
+
+Suggested fields:
+
+- id.
+- code.
+- label.
+- label_key.
+- description.
+- icon.
+- path.
+- parent_id.
+- group_code.
+- display_order.
+- required_permission.
+- visible.
+- status.
+- created_at.
+- updated_at.
+
+Support hierarchical menus and menu groups where appropriate.
+
+### role_menus
+
+Suggested fields:
+
+- role_id.
+- menu_id.
+- created_at.
+
+### admin_audit_logs
+
+Suggested fields:
+
+- id.
+- actor_user_id.
+- target_user_id.
+- action.
+- module.
+- resource_type.
+- resource_id.
+- reason.
+- before_value.
+- after_value.
+- result.
+- request_id.
+- created_at.
+
+Store only sanitized, permitted audit information.
+
+Adapt field names and data types to existing project conventions.
+
+Use incremental, non-destructive database migrations.
+
+Do not duplicate existing tables unnecessarily.
+
+---
+
+## 8. Existing user role migration
+
+This is mandatory.
+
+All existing normal users must receive the USER role.
+
+All future publicly registered users must automatically receive the USER role.
+
+The role must be assigned by the backend during account creation.
+
+Never accept role, permissions, administrator flags or account privileges from public registration requests.
+
+Prevent mass-assignment vulnerabilities.
+
+Use an idempotent migration strategy.
+
+Requirements:
+
+- Existing users retain their internal user IDs.
+- Existing users retain all financial records.
+- Existing Telegram associations remain intact.
+- Existing passwords remain intact.
+- Existing preferences remain intact.
+- No duplicate user records.
+- No duplicate role assignments.
+- No automatic promotion based on username alone.
+
+Ensure user creation and default role assignment are performed transactionally.
+
+If a user has no valid role assignment, deny protected access rather than accidentally granting elevated privileges.
+
+---
+
+## 9. Single administrator provisioning
+
+Create a secure administrator provisioning mechanism.
+
+Suggested configuration:
+
+```env
+FINORA_ADMIN_ENABLED=true
+FINORA_ADMIN_BOOTSTRAP_ENABLED=false
+FINORA_ADMIN_BOOTSTRAP_USER_ID=
+```
+
+Prefer an explicit, controlled bootstrap command or approved migration using the immutable internal user UUID.
+
+Do not automatically promote an account simply because its username matches a configured value.
+
+Before provisioning:
+
+- Confirm the intended account exists.
+- Confirm the account owner has been verified.
+- Confirm the account has valid native credentials.
+- Confirm Telegram is securely connected.
+- Confirm there is no other administrator.
+- Confirm the account is suitable for administrative use.
+
+If the intended account contains existing personal financial records, do not silently delete or transfer those records.
+
+Prefer creating a dedicated administrator account separate from personal financial activity.
+
+If an existing personal account is selected for promotion, report how its financial records will remain accessible before proceeding.
+
+Enforce the single administrator rule at the database level, including concurrent provisioning attempts.
+
+Do not expose administrator provisioning through public APIs.
+
+Do not hardcode administrator passwords.
+
+Do not create default production administrator credentials.
+
+Do not allow the administrator to promote other users.
+
+Disable bootstrap functionality after successful provisioning.
+
+Administrator replacement must require a controlled maintenance procedure and explicit approval.
+
+---
+
+## 10. Permission definitions
+
+Implement granular permission codes.
+
+### Normal user permissions
+
+Examples:
+
+```text
+PERSONAL_DASHBOARD_VIEW
+
+WALLET_VIEW_OWN
+WALLET_CREATE_OWN
+WALLET_UPDATE_OWN
+WALLET_DELETE_OWN
+
+TRANSACTION_VIEW_OWN
+TRANSACTION_CREATE_OWN
+TRANSACTION_UPDATE_OWN
+TRANSACTION_DELETE_OWN
+
+BUDGET_VIEW_OWN
+BUDGET_MANAGE_OWN
+
+SAVINGS_VIEW_OWN
+SAVINGS_MANAGE_OWN
+
+CATEGORY_MANAGE_OWN
+RECURRING_MANAGE_OWN
+
+PERSONAL_REPORT_VIEW
+PERSONAL_REPORT_EXPORT
+
+TELEGRAM_MANAGE_OWN
+PROFILE_MANAGE_OWN
+SESSION_MANAGE_OWN
+```
+
+### Administrator permissions
+
+Examples:
+
+```text
+ADMIN_DASHBOARD_VIEW
+
+USER_LIST
+USER_VIEW
+USER_UPDATE
+USER_STATUS_UPDATE
+USER_SUSPEND
+USER_ACTIVATE
+USER_SOFT_DELETE
+USER_RESTORE
+USER_PASSWORD_RESET_REQUEST
+USER_SESSION_REVOKE
+
+FINANCE_ANALYTICS_VIEW
+FINANCE_USER_SUMMARY_VIEW
+FINANCE_RANKINGS_VIEW
+
+PLATFORM_ANALYTICS_VIEW
+
+ADMIN_AUDIT_VIEW
+TELEGRAM_STATISTICS_VIEW
+SYSTEM_HEALTH_VIEW
+
+ADMIN_PROFILE_MANAGE_OWN
+ADMIN_SESSION_MANAGE_OWN
+```
+
+Adapt permission codes to existing naming conventions.
+
+The ADMIN role must never receive financial write permissions.
+
+Do not introduce unrestricted wildcard administrator permissions.
+
+Do not implement logic such as:
+
+```java
+if (isAdmin()) {
+    return true;
+}
+```
+
+for financial ownership checks.
+
+Administrator status must not bypass financial resource ownership or operation restrictions.
+
+---
+
+## 11. Spring Security implementation
+
+Extend the existing Spring Security configuration.
+
+Enable method-level authorization where necessary.
+
+Use:
+
+```java
+@EnableMethodSecurity
+```
+
+Implement permission-based authorization.
+
+Example:
+
+```java
+@PreAuthorize("hasAuthority('USER_LIST')")
+@GetMapping("/users")
+public BaseResponse<?> listUsers() {
+    return adminUserService.listUsers();
+}
+```
+
+Example:
+
+```java
+@PreAuthorize("hasAuthority('USER_UPDATE')")
+@PatchMapping("/users/{userId}")
+public BaseResponse<?> updateUser(
+        @PathVariable UUID userId,
+        @Valid @RequestBody AdminUpdateUserRequest request
+) {
+    return adminUserService.updateUser(userId, request);
+}
+```
+
+Example:
+
+```java
+@PreAuthorize("hasAuthority('FINANCE_ANALYTICS_VIEW')")
+@GetMapping("/analytics/overview")
+public BaseResponse<?> getOverview() {
+    return adminAnalyticsService.getOverview();
+}
+```
+
+Use existing response wrappers where applicable.
+
+Load authenticated roles and permissions from trusted backend data.
+
+Enforce:
+
+- Authentication.
+- Account status.
+- Role authorization.
+- Permission authorization.
+- Resource ownership.
+- Session validity.
+- CSRF protection.
+- Sensitive operation verification.
+
+Protect both controller and service boundaries.
+
+Return:
+
+- HTTP 401 for unauthenticated requests.
+- HTTP 403 for authenticated but unauthorized requests.
+- Appropriate validation and conflict responses.
+
+Do not rely on frontend route guards as a security boundary.
+
+When roles, permissions or account status change, invalidate or refresh affected authorization state immediately.
+
+Do not allow stale sessions to retain revoked privileges.
+
+---
+
+## 12. Critical financial security boundary
+
+This is the highest-priority business requirement.
+
+Administrators must have read-only access to financial summaries and analytics.
+
+They must never be able to modify user financial information.
+
+This restriction must cover:
+
+- Wallets.
+- Wallet balances.
+- Ledger entries.
+- Transactions.
+- Income.
+- Expenses.
+- Transfers.
+- Savings goals.
+- Savings allocations.
+- Budgets.
+- Financial categories.
+- Recurring transactions.
+- Financial imports.
+- Financial automation.
+- Telegram financial commands.
+- Telegram Mini App financial operations.
+- Existing internal financial APIs.
+
+Implement dedicated administrator financial read services.
+
+Suggested classes:
+
+```text
+AdminFinancialQueryService
+AdminFinancialAnalyticsService
+AdminFinancialReadRepository
+AdminFinancialSummaryResponse
+AdminFinancialRankingResponse
+```
+
+Use read-only transactions for administrative financial queries.
+
+Do not inject financial mutation services into administrator controllers.
+
+Do not expose financial entity mutation methods through administrator APIs.
+
+Use dedicated response DTOs instead of returning unrestricted JPA entities.
+
+Where practical, introduce PostgreSQL read-only views or a restricted database role for administrator financial analytics.
+
+Understand that @Transactional(readOnly = true) alone is not a complete security boundary.
+
+Combine it with explicit authorization, separate service interfaces, restricted queries and automated security tests.
+
+Prevent indirect financial modification through:
+
+- Account impersonation.
+- Administrator-defined user passwords.
+- Telegram identity reassignment.
+- Session creation on behalf of another user.
+- Account ownership transfer.
+- Cascading user deletion.
+- Generic entity update APIs.
+- Bulk mutation endpoints.
+
+---
+
+## 13. Dynamic navigation through /me
+
+Extend the existing authenticated /me endpoint.
+
+Do not create a competing identity endpoint if one already exists.
+
+The response must include:
+
+- Internal user ID.
+- Full name.
+- Username.
+- Role.
+- Account status.
+- Telegram connection status.
+- Authorized permissions.
+- Authorized menus.
+- Default route.
+- Existing required profile fields.
+
+Example USER response:
+
+```json
+{
+  "userId": "user-uuid",
+  "fullName": "Example User",
+  "username": "exampleuser",
+  "role": "USER",
+  "status": "ACTIVE",
+  "telegramConnected": true,
+  "defaultRoute": "/dashboard",
+  "permissions": [
+    "PERSONAL_DASHBOARD_VIEW",
+    "WALLET_VIEW_OWN",
+    "TRANSACTION_VIEW_OWN"
+  ],
+  "menus": [
+    {
+      "code": "DASHBOARD",
+      "label": "Dashboard",
+      "icon": "layout-dashboard",
+      "path": "/dashboard",
+      "group": "PERSONAL",
+      "order": 1
+    },
+    {
+      "code": "TRANSACTIONS",
+      "label": "Transactions",
+      "icon": "arrow-left-right",
+      "path": "/transactions",
+      "group": "FINANCE",
+      "order": 2
+    },
+    {
+      "code": "WALLETS",
+      "label": "Wallets",
+      "icon": "wallet",
+      "path": "/wallets",
+      "group": "FINANCE",
+      "order": 3
+    }
+  ]
+}
+```
+
+Example ADMIN response:
+
+```json
+{
+  "userId": "admin-uuid",
+  "fullName": "Finora Administrator",
+  "username": "finoraadmin",
+  "role": "ADMIN",
+  "status": "ACTIVE",
+  "telegramConnected": true,
+  "defaultRoute": "/admin/dashboard",
+  "permissions": [
+    "ADMIN_DASHBOARD_VIEW",
+    "USER_LIST",
+    "USER_VIEW",
+    "USER_UPDATE",
+    "FINANCE_ANALYTICS_VIEW"
+  ],
+  "menus": [
+    {
+      "code": "ADMIN_DASHBOARD",
+      "label": "Dashboard",
+      "icon": "layout-dashboard",
+      "path": "/admin/dashboard",
+      "group": "MANAGEMENT",
+      "order": 1
+    },
+    {
+      "code": "USER_MANAGEMENT",
+      "label": "User Management",
+      "icon": "users",
+      "path": "/admin/users",
+      "group": "MANAGEMENT",
+      "order": 2
+    },
+    {
+      "code": "FINANCIAL_ANALYTICS",
+      "label": "Financial Analytics",
+      "icon": "chart-no-axes-combined",
+      "path": "/admin/analytics",
+      "group": "MANAGEMENT",
+      "order": 3
+    }
+  ]
+}
+```
+
+These examples are not exhaustive.
+
+Preserve all existing normal user menus.
+
+Only return menus that are:
+
+- Active.
+- Visible.
+- Assigned to the authenticated role.
+- Authorized by the user's permissions.
+
+Sort menus by display order.
+
+Support nested children where required.
+
+Never return secrets, password hashes, OTPs or internal security tokens through /me.
+
+---
+
+## 14. Frontend dynamic menu rendering
+
+Refactor the existing sidebar and mobile navigation.
+
+Do not hardcode separate menu lists for USER and ADMIN.
+
+The frontend must render authorized menus returned by /me.
+
+Implement:
+
+- Dynamic sidebar.
+- Dynamic mobile navigation.
+- Dynamic menu groups.
+- Active route highlighting.
+- Nested menu support.
+- Menu icon mapping.
+- Responsive sidebar collapse.
+- Role-specific default route.
+- Permission-aware action buttons.
+- Unauthorized route handling.
+- Session expiration handling.
+
+Use a trusted icon registry to map backend icon names to existing frontend icon components.
+
+Do not dynamically execute code returned by the backend.
+
+Do not allow arbitrary external navigation URLs from menu data.
+
+Maintain a frontend route registry containing implemented pages.
+
+If an unknown menu code or route is returned, handle it safely.
+
+After successful login:
+
+1. Fetch /me.
+2. Store authenticated profile and authorized menus in existing application state.
+3. Resolve the authorized default route.
+4. Render the correct application layout.
+5. Redirect to the authorized dashboard.
+
+Do not briefly expose normal user or administrator content while authentication is loading.
+
+On logout, clear authenticated state, cached menus and private financial query data.
+
+Prevent service workers or browser caches from retaining sensitive administrator API responses.
+
+---
+
+## 15. Administrator navigation
+
+Seed the following administrator menus.
+
+### Management
+
+- Dashboard.
+- User Management.
+- Financial Analytics.
+
+### Monitoring
+
+- Activity Logs.
+- Telegram Management.
+- System Health.
+
+### Account
+
+- Settings.
+- Security.
+- Logout.
+
+Suggested routes:
+
+```text
+/admin/dashboard
+/admin/users
+/admin/users/:userId
+/admin/analytics
+/admin/audit-logs
+/admin/telegram
+/admin/system
+/admin/settings
+/admin/security
+```
+
+Reuse the existing application shell and design system.
+
+Do not create a separate frontend build.
+
+The administrator should not see personal finance transaction creation, wallet management, budget editing or savings editing menus.
+
+Normal users must never receive administrator menus.
+
+---
+
+## 16. Administrator dashboard
+
+Build a professional platform overview dashboard.
+
+The administrator dashboard must display actual backend data.
+
+Do not use hardcoded production statistics or fabricated users.
+
+### User statistics
+
+Display:
+
+- Total registered users.
+- Active accounts.
+- Suspended accounts.
+- Soft-deleted accounts.
+- New users today.
+- New users this week.
+- New users this month.
+- Users active in the last 7 days.
+- Users active in the last 30 days.
+- Telegram-connected users.
+- Telegram connection percentage.
+- Users with optional phone numbers.
+
+Clearly distinguish account status ACTIVE from recently active users.
+
+### Financial statistics
+
+Display:
+
+- Total recorded wallet balances.
+- Total recorded income.
+- Total recorded expenses.
+- Net cash flow.
+- Total savings allocations.
+- Total wallets.
+- Total transactions.
+- Average transaction value.
+- Number of users recording financial activity.
+
+Use existing financial calculations and ledger semantics.
+
+These are user-recorded financial values, not actual verified bank balances or Finora company revenue.
+
+### Growth and activity
+
+Display:
+
+- Daily registrations.
+- Weekly registrations.
+- Monthly registrations.
+- User growth trends.
+- Active user trends.
+- Transaction activity trends.
+- Telegram adoption trends.
+- Feature adoption.
+
+### Dashboard filters
+
+Support:
+
+- Today.
+- Last 7 days.
+- Last 30 days.
+- This month.
+- Last month.
+- This year.
+- Custom date range.
+- Currency.
+- Account status where appropriate.
+
+Clearly distinguish point-in-time wallet balances from date-range income and expense metrics.
+
+### Dashboard widgets
+
+Include:
+
+- KPI summary cards.
+- Income versus expense chart.
+- User registration chart.
+- User activity chart.
+- Currency distribution.
+- Top users by recorded balance.
+- Top users by income.
+- Top users by expenses.
+- Recent registrations.
+- Recent administrative activity.
+- Telegram integration status.
+- System health summary.
+
+Provide loading skeletons, empty states, error states and last-updated timestamps.
+
+---
+
+## 17. User Management page
+
+Create a new User Management menu and page.
+
+The page must support:
+
+- Server-side pagination.
+- Search.
+- Sorting.
+- Status filtering.
+- Telegram connection filtering.
+- Registration date filtering.
+- Last login filtering.
+- Responsive table layout.
+- User details.
+- Profile editing.
+- Account status management.
+- Password reset requests.
+- Session revocation.
+- Soft deletion.
+- Account restoration.
+
+### Summary cards
+
+Display:
+
+- Total users.
+- Active users.
+- Suspended users.
+- Deleted users.
+- New registrations.
+- Telegram-connected users.
+
+### User table columns
+
+Include:
+
+- User avatar or initials.
+- Full name.
+- Username.
+- Optional masked phone number.
+- Role.
+- Account status.
+- Telegram connection status.
+- Registration date.
+- Last login.
+- Last activity.
+- Actions.
+
+Use a compact action menu rather than overcrowding the table.
+
+Default page size: 20.
+
+Allow page sizes of 20, 50 and 100.
+
+Apply a backend maximum page size.
+
+Use indexed database queries and safe sorting field allowlists.
+
+Do not load the entire user table into the browser.
+
+Do not expose the administrator account as a manageable normal user.
+
+---
+
+## 18. User details page
+
+Create a dedicated administrator user details page.
+
+Suggested route:
+
+`/admin/users/:userId`
+
+Use a tab-based layout.
+
+### Tab 1: Overview
+
+Display:
+
+- Internal user ID.
+- Full name.
+- Username.
+- Role.
+- Account status.
+- Optional phone number.
+- Preferred language.
+- Preferred currency.
+- Timezone.
+- Registration date.
+- Last updated date.
+- Last login date.
+- Last activity date.
+
+### Tab 2: Telegram
+
+Display:
+
+- Telegram connection status.
+- Telegram username.
+- Masked Telegram identifiers by default.
+- Telegram connection date.
+- Telegram verification date.
+- Last Telegram interaction.
+- Optional phone-sharing status.
+- Notification preferences summary.
+
+Do not allow the administrator to replace the user's verified Telegram identity.
+
+### Tab 3: Financial Overview
+
+Read-only information:
+
+- Total recorded wallet balances.
+- Number of wallets.
+- Total income.
+- Total expenses.
+- Net cash flow.
+- Total savings allocations.
+- Number of budgets.
+- Transaction count.
+- Monthly financial trends.
+- Currency breakdown.
+
+Display a clear Read-only indicator.
+
+Do not include financial mutation buttons.
+
+Prefer aggregate summaries rather than exposing detailed transaction descriptions, receipt images, merchant information or private financial notes.
+
+### Tab 4: Security
+
+Display:
+
+- Password configured status.
+- Password last changed date.
+- Last successful login.
+- Recent failed login count.
+- Active session count.
+- Account security status.
+- Telegram recovery availability.
+
+Provide authorized actions:
+
+- Request password reset.
+- Revoke all sessions.
+- Suspend account.
+- Reactivate account.
+
+Never expose authentication secrets.
+
+### Tab 5: Activity
+
+Display relevant:
+
+- Registration events.
+- Login events.
+- Password reset events.
+- Account status changes.
+- Profile updates.
+- Telegram connection events.
+- Administrator actions.
+
+Use pagination and sanitized event descriptions.
+
+---
+
+## 19. Edit user information
+
+Allow administrators to edit explicitly permitted profile information.
+
+Allowed fields:
+
+- Full name.
+- Finora username, subject to uniqueness and security validation.
+- Preferred language.
+- Timezone.
+- Other non-financial profile metadata explicitly approved by the application.
+
+Username changes must be audited and communicated to the user.
+
+Use dedicated request DTOs with field allowlists.
+
+Example:
+
+```java
+public record AdminUpdateUserRequest(
+        String fullName,
+        String username,
+        String preferredLanguage,
+        String timezone,
+        String reason
+) {}
+```
+
+Do not allow arbitrary entity updates.
+
+Prohibited fields include:
+
+- Role.
+- Permissions.
+- Password.
+- Password hash.
+- Telegram user ID.
+- Telegram chat ID.
+- Verified Telegram identity.
+- Recovery codes.
+- Financial balances.
+- Wallet ownership.
+- Transaction ownership.
+- Financial account ownership.
+
+Verified phone numbers must not be overwritten by administrators without user verification.
+
+Allow the administrator to initiate a verified contact update process if needed.
+
+Require a reason for sensitive profile changes.
+
+Use optimistic locking or an equivalent concurrency mechanism to prevent lost updates.
+
+Record sanitized before-and-after values in audit logs.
+
+Notify users through Telegram when important account information changes.
+
+---
+
+## 20. Account status management
+
+Implement or adapt existing account statuses.
+
+Suggested statuses:
+
+```text
+PENDING
+ACTIVE
+SUSPENDED
+DELETED
+```
+
+Preserve existing status conventions where possible.
+
+Do not introduce conflicting status models.
+
+### Suspend account
+
+When an administrator suspends a user:
+
+- Require a reason.
+- Update the account status.
+- Revoke active sessions.
+- Revoke remember-me tokens.
+- Prevent new login.
+- Prevent Telegram financial operations.
+- Prevent Mini App authentication.
+- Prevent user-initiated financial mutations.
+- Preserve all existing financial data.
+- Send a Telegram notification when possible.
+- Create an audit record.
+
+Pause scheduled financial mutations associated with suspended accounts according to an explicit documented policy.
+
+Do not delete recurring transaction configurations.
+
+### Reactivate account
+
+When reactivating:
+
+- Validate the account is eligible.
+- Restore permitted access.
+- Preserve all financial data.
+- Notify the user.
+- Record the action.
+
+Do not automatically replay missed recurring transactions unless the existing business rules explicitly support that behavior.
+
+### Account status enforcement
+
+Enforce account status in:
+
+- Authentication.
+- Existing sessions.
+- Personal finance APIs.
+- Telegram bot commands.
+- Telegram Mini App.
+- Background financial processing.
+- Password recovery.
+
+Do not rely on login-time validation alone.
+
+---
+
+## 21. Delete user account
+
+Implement administrator deletion as logical deletion only.
+
+Do not physically delete user records from the database through administrator APIs.
+
+When deleting:
+
+1. Display a confirmation dialog.
+2. Display the target user's identity.
+3. Explain that financial records will be preserved.
+4. Require a deletion reason.
+5. Require recent administrator authentication.
+6. Require additional confirmation.
+7. Change the account status to DELETED.
+8. Record deleted_at and deleted_by where appropriate.
+9. Revoke sessions.
+10. Disable authentication.
+11. Disable Telegram financial access.
+12. Pause applicable background financial processing.
+13. Preserve all financial records.
+14. Create an audit record.
+15. Send a Telegram notification where appropriate.
+
+Review all foreign keys and JPA cascade configurations.
+
+Prevent cascading deletion of:
+
+- Wallets.
+- Transactions.
+- Ledger entries.
+- Budgets.
+- Savings goals.
+- Savings allocations.
+- Categories.
+- Recurring configurations.
+- Financial history.
+- Reports.
+
+Never call a generic user repository delete method for administrator account deletion.
+
+Keep deleted accounts distinguishable from active accounts in analytics.
+
+Implement controlled account restoration.
+
+Do not automatically reuse usernames or Telegram identities associated with restorable deleted accounts.
+
+Document that logical deletion is account deactivation, not permanent personal data erasure.
+
+Any future permanent data-erasure workflow must be separately designed and authorized.
+
+---
+
+## 22. Administrator-initiated password reset
+
+Administrators must be able to initiate password recovery for normal users.
+
+However, administrators must never be able to choose, view or directly set another user's password.
+
+Otherwise, an administrator could impersonate the user and modify financial records.
+
+Implement the following flow:
+
+1. Administrator opens user details.
+2. Administrator selects Reset Password.
+3. Administrator provides a reason.
+4. Backend validates administrator permission.
+5. Backend validates the target account.
+6. Backend initiates a purpose-specific recovery challenge.
+7. Finora sends a secure recovery notification or link to the user's verified Telegram private chat.
+8. User opens the official Finora recovery page.
+9. User receives and verifies a six-digit OTP.
+10. User creates a new password.
+11. User confirms the password.
+12. Backend securely updates the password hash.
+13. Backend revokes existing sessions and remember-me tokens.
+14. Backend invalidates previous recovery challenges.
+15. User receives a password change notification.
+16. User returns to the login screen.
+
+The administrator must not receive the user's OTP or recovery authorization token.
+
+Do not expose recovery tokens through administrative API responses.
+
+Do not log OTP codes.
+
+Apply cooldowns, rate limits and replay protection.
+
+An administrator-initiated reset request should not invalidate the current password until the user successfully completes recovery.
+
+Provide recovery request statuses such as:
+
+- REQUESTED.
+- NOTIFICATION_SENT.
+- COMPLETED.
+- EXPIRED.
+- DELIVERY_FAILED.
+
+If Telegram is unavailable or blocked, display the delivery failure without exposing secrets.
+
+Reuse the existing secure backup recovery mechanism where applicable.
+
+Do not create an insecure manual password reset bypass.
+
+---
+
+## 23. Session management
+
+Allow administrators to view limited session metadata for normal users.
+
+Display:
+
+- Session creation date.
+- Last activity date.
+- Device or browser information where available.
+- Session status.
+
+Do not expose raw session IDs, cookie values, access tokens or refresh tokens.
+
+Use opaque administrative session references.
+
+Allow:
+
+- Revoke a selected session.
+- Revoke all sessions for a user.
+
+Require a reason and audit record.
+
+Ensure session revocation works across:
+
+- Browser sessions.
+- Remember-me tokens.
+- Mini App sessions.
+- Existing mobile sessions where applicable.
+
+Session revocation must not create a new authenticated session for the administrator.
+
+---
+
+## 24. Administrator Financial Analytics
+
+Create a dedicated Financial Analytics page.
+
+Suggested route:
+
+`/admin/analytics`
+
+Use read-only financial data.
+
+### Financial overview
+
+Display:
+
+- Total recorded balances.
+- Total recorded income.
+- Total recorded expenses.
+- Net cash flow.
+- Savings allocations.
+- Transaction volume.
+- Transaction count.
+- Currency breakdown.
+- Financial activity trends.
+
+### User rankings
+
+Implement:
+
+- Top users by recorded wallet balance.
+- Top users by recorded income.
+- Top users by recorded expenses.
+- Top users by savings allocations.
+- Top users by net cash flow.
+- Top users by transaction count.
+
+Allow ranking sizes:
+
+- Top 5.
+- Top 10.
+- Top 20.
+- Top 50.
+
+Apply backend limits.
+
+### Financial charts
+
+Include:
+
+- Income versus expense trends.
+- Net cash flow trends.
+- Transaction activity.
+- Expense category distribution.
+- Currency distribution.
+- Savings trends.
+- User financial activity distribution.
+
+### Ranking table
+
+Display:
+
+- Rank.
+- User display name.
+- Username.
+- Account status.
+- Selected financial metric.
+- Currency.
+- Relevant transaction count.
+- Selected period where applicable.
+- View user summary action.
+
+Do not label wallet balance rankings as wealth or verified net worth.
+
+Use labels such as:
+
+- Highest recorded balance.
+- Highest recorded income.
+- Highest recorded expenses.
+
+These values represent user-entered financial records.
+
+---
+
+## 25. Financial calculation rules
+
+This is mandatory.
+
+Reuse the existing financial calculation semantics.
+
+Do not create conflicting financial formulas.
+
+### Wallet balances
+
+Use the authoritative existing wallet or ledger balance calculation.
+
+Do not calculate balances by incorrectly summing every transaction type.
+
+Respect wallet status and currency.
+
+### Income
+
+Include valid income transactions according to existing business rules.
+
+Exclude internal transfers from income.
+
+### Expenses
+
+Include valid expense transactions according to existing business rules.
+
+Exclude internal transfers from expenses.
+
+Handle refunds, reversals, deleted transactions and voided transactions consistently with the existing domain model.
+
+### Net cash flow
+
+```text
+Net Cash Flow = Recorded Income - Recorded Expenses
+```
+
+### Savings
+
+Savings allocations must not be treated as expenses unless the existing financial model explicitly defines a real expense operation.
+
+Avoid counting the same money twice as wallet balance and savings balance.
+
+### Currency handling
+
+Finora supports USD and KHR and may support additional currencies.
+
+Never add different currencies directly.
+
+For example:
+
+```text
+100 USD + 100,000 KHR
+```
+
+must not become:
+
+```text
+100,100 USD
+```
+
+Provide separate currency totals by default.
+
+If consolidated reporting is supported:
+
+- Use an explicit exchange rate.
+- Record the exchange rate source.
+- Record the effective date.
+- Clearly label converted values.
+- Use the existing currency conversion policy.
+- Never silently apply an arbitrary exchange rate.
+
+User rankings must compare values within the same currency unless a documented conversion policy is applied.
+
+Use BigDecimal in Java.
+
+Use appropriate PostgreSQL numeric types.
+
+Never use floating-point arithmetic for financial calculations.
+
+### Date handling
+
+Use the application's configured timezone.
+
+Default platform reporting timezone:
+
+`Asia/Phnom_Penh`
+
+Use consistent date boundaries.
+
+Clearly distinguish:
+
+- Transaction date.
+- Registration date.
+- Created date.
+- Last activity date.
+- Current wallet balance.
+
+Document all financial metric definitions.
+
+---
+
+## 26. Financial privacy requirements
+
+Financial data is sensitive personal information.
+
+The administrator dashboard must not become an unrestricted personal surveillance tool.
+
+Implement:
+
+- Aggregate-first analytics.
+- Permission-controlled individual summaries.
+- Audit logging for individual financial summary access.
+- Masked personal identifiers where appropriate.
+- Restricted financial response DTOs.
+- No public financial rankings.
+- No cross-user access for normal users.
+- No raw financial information in system alerts.
+- No unnecessary receipt or attachment access.
+- No bulk raw financial exports by default.
+
+Do not expose private transaction notes, uploaded receipts, OCR images or detailed merchant descriptions merely because the actor is an administrator.
+
+If detailed transaction access is considered necessary in the future, require a separate permission, documented purpose and explicit approval.
+
+Update the privacy notice to explain what financial information administrators can access and why.
+
+Do not silently introduce undisclosed administrative access to existing users' private financial data.
+
+Document appropriate access and retention policies.
+
+---
+
+## 27. Administrator audit logs
+
+Create an Activity Logs page.
+
+Suggested route:
+
+`/admin/audit-logs`
+
+Record sensitive administrative actions.
+
+Examples:
+
+```text
+ADMIN_LOGIN_SUCCESS
+ADMIN_LOGIN_FAILED
+ADMIN_OTP_VERIFIED
+
+USER_LIST_ACCESSED
+USER_PROFILE_VIEWED
+USER_PROFILE_UPDATED
+
+USER_SUSPENDED
+USER_ACTIVATED
+USER_SOFT_DELETED
+USER_RESTORED
+
+USER_PASSWORD_RESET_REQUESTED
+USER_PASSWORD_RESET_COMPLETED
+
+USER_SESSION_REVOKED
+USER_ALL_SESSIONS_REVOKED
+
+USER_FINANCIAL_SUMMARY_VIEWED
+FINANCIAL_RANKINGS_VIEWED
+
+ADMIN_PERMISSION_DENIED
+ADMIN_SETTINGS_UPDATED
+```
+
+Record:
+
+- Actor ID.
+- Target user ID where applicable.
+- Action.
+- Module.
+- Resource identifier.
+- Reason.
+- Sanitized before-and-after values.
+- Result.
+- Request ID.
+- Timestamp.
+
+Audit log UI must support:
+
+- Pagination.
+- Search.
+- Action filter.
+- Target user filter.
+- Date range.
+- Result filter.
+- Activity details.
+
+Use append-only audit behavior.
+
+Administrators must not be able to edit or delete audit records through the application.
+
+Where practical, enforce audit immutability using database permissions.
+
+Never include:
+
+- Passwords.
+- Password hashes.
+- OTPs.
+- Bot tokens.
+- Recovery codes.
+- Session secrets.
+- Full sensitive phone numbers.
+- Raw financial records.
+
+Use an explicit retention policy.
+
+---
+
+## 28. Administrator authentication security
+
+The administrator account has significantly more sensitive access than a normal user.
+
+Implement mandatory administrator two-step authentication.
+
+### Administrator login flow
+
+1. Enter username.
+2. Enter password.
+3. Verify credentials.
+4. Identify ADMIN role.
+5. Create a short-lived pre-authentication challenge.
+6. Send a six-digit OTP to the administrator's verified Telegram private chat.
+7. Verify OTP.
+8. Establish the fully authenticated administrator session.
+9. Fetch /me.
+10. Redirect to /admin/dashboard.
+
+The administrator must not receive administrative permissions before completing OTP verification.
+
+Do not expose administrative menus or data during pre-authentication.
+
+Normal USER accounts should continue using the existing username and password login flow.
+
+### Additional administrator security
+
+Implement:
+
+- Shorter administrator session idle timeout.
+- Absolute session expiration.
+- Session fixation protection.
+- Login rate limiting.
+- OTP rate limiting.
+- Recent-authentication checks.
+- Sensitive action step-up verification.
+- Administrator session revocation.
+- New-device security notifications.
+
+Disable administrator remember-me functionality unless a secure, explicitly approved trusted-device design exists.
+
+Require recent verification for:
+
+- Account deletion.
+- Account suspension.
+- Password reset initiation.
+- Username changes.
+- Session revocation.
+- Sensitive system configuration changes.
+
+Prevent administrators from suspending or deleting their own sole administrator account through normal user management.
+
+---
+
+## 29. Telegram integration
+
+Reuse the existing Finora Telegram bot.
+
+Bot username:
+
+`FinoraPeronalFinanceBot`
+
+Bot URL:
+
+`https://t.me/FinoraPeronalFinanceBot`
+
+Preserve the exact bot username.
+
+Do not create a second production bot or competing webhook.
+
+Extend the existing integration to support:
+
+- Administrator login OTP.
+- Administrator security alerts.
+- User suspension notifications.
+- User reactivation notifications.
+- User deletion notifications.
+- User restoration notifications.
+- Administrator-initiated password recovery.
+- Username change notifications.
+- Session revocation notifications.
+
+Preserve existing personal finance bot features.
+
+Normal USER bot commands must continue working according to their account status and permissions.
+
+Do not allow the ADMIN role to use Telegram commands to modify another user's financial records.
+
+Do not implement unrestricted administrator financial commands through Telegram.
+
+Ensure Telegram authorization checks use verified numeric Telegram identity and current account permissions.
+
+Never authorize based only on Telegram username.
+
+---
+
+## 30. Telegram system alert channel
+
+Preserve the existing operational alert channel.
+
+Channel ID:
+
+`-1005782049444`
+
+Use this channel for sanitized operational events.
+
+Examples:
+
+- Application startup.
+- Deployment success.
+- Database connection failure.
+- Telegram API failure.
+- Administrator login success.
+- Suspicious administrator authentication activity.
+- User account suspension.
+- User account restoration.
+- Password recovery delivery failure.
+- Background job failure.
+- Security authorization failures.
+- System health degradation.
+
+Use rate limiting and deduplication to prevent alert flooding.
+
+Do not send:
+
+- OTP codes.
+- Passwords.
+- Password hashes.
+- Recovery tokens.
+- Session identifiers.
+- Bot tokens.
+- Database credentials.
+- User phone numbers.
+- User financial balances.
+- User transaction details.
+
+Keep operational channel notifications separate from private user security notifications.
+
+---
+
+## 31. Telegram Management page
+
+Create an administrator Telegram Management page.
+
+Display:
+
+- Bot connection status.
+- Webhook configuration status.
+- Last successful webhook processing time.
+- Telegram-connected user count.
+- Telegram adoption percentage.
+- Message delivery success count.
+- Message delivery failure count.
+- Pending notification count.
+- Failed notification count.
+- Recent sanitized integration errors.
+
+Do not expose bot tokens or webhook secrets.
+
+Do not allow administrators to overwrite production webhook configuration through ordinary UI actions.
+
+Do not provide unrestricted broadcast messaging in this release.
+
+If notification retry functionality is implemented, restrict it to authorized existing notifications and enforce idempotency.
+
+Never retry expired OTP notifications.
+
+---
+
+## 32. System Health page
+
+Create a lightweight administrator System Health page.
+
+Display sanitized information:
+
+- Application status.
+- Application version.
+- Application uptime.
+- Database connectivity.
+- Telegram integration connectivity.
+- Background job status.
+- Notification processing status.
+- Recent system errors.
+- Last successful scheduled job execution.
+
+Reuse existing Spring Boot Actuator functionality where appropriate.
+
+Do not expose unrestricted Actuator endpoints publicly.
+
+Never expose:
+
+- Environment secrets.
+- Database credentials.
+- Full stack traces.
+- Heap dumps.
+- Internal network configuration.
+- Sensitive configuration properties.
+
+Use a dedicated safe system health DTO.
+
+---
+
+## 33. Administrator API design
+
+Group administrator APIs under:
+
+`/api/v1/admin`
+
+Adapt to existing API versioning and response conventions.
+
+### Dashboard
+
+```text
+GET /api/v1/admin/dashboard
+GET /api/v1/admin/dashboard/user-growth
+GET /api/v1/admin/dashboard/financial-trends
+GET /api/v1/admin/dashboard/recent-activity
+```
+
+### User management
+
+```text
+GET    /api/v1/admin/users
+GET    /api/v1/admin/users/statistics
+GET    /api/v1/admin/users/{userId}
+PATCH  /api/v1/admin/users/{userId}
+PATCH  /api/v1/admin/users/{userId}/status
+DELETE /api/v1/admin/users/{userId}
+POST   /api/v1/admin/users/{userId}/restore
+```
+
+### User security
+
+```text
+POST /api/v1/admin/users/{userId}/reset-password
+GET  /api/v1/admin/users/{userId}/password-reset-status
+GET  /api/v1/admin/users/{userId}/sessions
+POST /api/v1/admin/users/{userId}/revoke-sessions
+POST /api/v1/admin/users/{userId}/sessions/{sessionRef}/revoke
+GET  /api/v1/admin/users/{userId}/activity
+```
+
+### Read-only financial information
+
+```text
+GET /api/v1/admin/users/{userId}/financial-summary
+GET /api/v1/admin/users/{userId}/financial-trends
+
+GET /api/v1/admin/analytics/overview
+GET /api/v1/admin/analytics/rankings
+GET /api/v1/admin/analytics/income-expenses
+GET /api/v1/admin/analytics/currencies
+GET /api/v1/admin/analytics/categories
+GET /api/v1/admin/analytics/user-growth
+GET /api/v1/admin/analytics/feature-adoption
+```
+
+### Audit logs
+
+```text
+GET /api/v1/admin/audit-logs
+GET /api/v1/admin/audit-logs/{auditId}
+```
+
+### Telegram
+
+```text
+GET /api/v1/admin/telegram/statistics
+GET /api/v1/admin/telegram/health
+GET /api/v1/admin/telegram/delivery-history
+```
+
+### System
+
+```text
+GET /api/v1/admin/system/health
+GET /api/v1/admin/system/information
+GET /api/v1/admin/system/jobs
+```
+
+Do not create administrator financial mutation endpoints.
+
+Do not create administrator role assignment endpoints.
+
+Do not create administrator impersonation endpoints.
+
+---
+
+## 34. API response conventions
+
+Reuse existing API response wrappers.
+
+Implement consistent pagination responses.
+
+Example:
+
+```json
+{
+  "data": {
+    "content": [],
+    "page": 0,
+    "size": 20,
+    "totalElements": 0,
+    "totalPages": 0
+  }
+}
+```
+
+Use dedicated DTOs.
+
+Do not expose unrestricted entity serialization.
+
+Support:
+
+- Validation errors.
+- Permission errors.
+- Account status conflicts.
+- Duplicate username conflicts.
+- Invalid state transitions.
+- Rate limit responses.
+- Telegram delivery failures.
+- Expired security challenges.
+
+Use consistent error codes.
+
+Do not expose internal exception messages or sensitive database details.
+
+---
+
+## 35. Backend package structure
+
+Adapt the existing package organization.
+
+Suggested structure:
+
+```text
+finora/
+├── auth/
+├── security/
+│   ├── roles/
+│   ├── permissions/
+│   ├── menus/
+│   └── authorization/
+├── admin/
+│   ├── dashboard/
+│   ├── users/
+│   ├── analytics/
+│   ├── audit/
+│   ├── telegram/
+│   ├── system/
+│   └── security/
+├── user/
+├── telegram/
+├── wallet/
+├── transaction/
+├── budget/
+├── savings/
+├── analytics/
+└── common/
+```
+
+Keep the administrator module separate from personal financial mutation services.
+
+Use:
+
+- Controllers.
+- Services.
+- Repositories.
+- DTOs.
+- Mappers.
+- Validation.
+- Security policies.
+
+Follow existing project conventions.
+
+Avoid unnecessary abstractions and duplicate implementations.
+
+---
+
+## 36. Frontend project structure
+
+Extend the existing React project.
+
+Suggested structure:
+
+```text
+src/
+├── features/
+│   ├── auth/
+│   ├── dashboard/
+│   ├── wallets/
+│   ├── transactions/
+│   ├── budgets/
+│   ├── savings/
+│   └── admin/
+│       ├── dashboard/
+│       ├── users/
+│       ├── analytics/
+│       ├── audit/
+│       ├── telegram/
+│       ├── system/
+│       └── security/
+├── components/
+│   ├── layout/
+│   ├── navigation/
+│   ├── tables/
+│   ├── charts/
+│   └── security/
+├── hooks/
+├── services/
+├── routes/
+└── types/
+```
+
+Reuse the existing:
+
+- API client.
+- Authentication state.
+- Query management.
+- Error handling.
+- Theme management.
+- UI components.
+- Responsive layouts.
+
+Use lazy-loaded administrator routes where appropriate.
+
+Do not increase the normal user frontend bundle unnecessarily.
+
+---
+
+## 37. UI/UX design requirements
+
+Maintain Finora's Apple-inspired Glacier Financial Glass design.
+
+The administrator experience should feel like part of the same premium financial application.
+
+Design direction:
+
+- Inspired by macOS and iOS.
+- Frosted glass surfaces.
+- Glacier blue accents.
+- Subtle gradients.
+- Clean typography.
+- Refined shadows.
+- Rounded cards.
+- Generous spacing.
+- Smooth micro-interactions.
+- Minimal visual clutter.
+- Responsive layouts.
+- Light and dark modes.
+
+Do not create a generic Bootstrap-style administration template.
+
+### Administrator visual identity
+
+Include:
+
+- Finora branding.
+- Small Admin Console indicator.
+- Professional navigation groups.
+- Clear read-only financial indicators.
+- Consistent status colors.
+- Accessible charts.
+- Professional data tables.
+- Modern confirmation dialogs.
+
+### Dashboard design
+
+Use:
+
+- Responsive KPI card grid.
+- Interactive financial charts.
+- Date and currency filters.
+- Ranking tables.
+- Recent activity.
+- User growth visualization.
+
+### User management design
+
+Use:
+
+- Searchable data table.
+- Compact status indicators.
+- User avatars or initials.
+- Row action menus.
+- User detail panels or pages.
+- Accessible forms.
+- Confirmation dialogs.
+- Loading skeletons.
+- Empty states.
+
+### Responsive behavior
+
+Support:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile.
+
+On smaller screens, use responsive cards or scrollable tables where necessary.
+
+Respect reduced-motion preferences.
+
+Ensure keyboard navigation and sufficient contrast.
+
+---
+
+## 38. Confirmation dialogs
+
+Create consistent confirmation dialogs for sensitive administrative actions.
+
+### Suspend account
+
+Show:
+
+- Target user.
+- Current status.
+- Suspension consequences.
+- Required reason.
+- Cancel button.
+- Confirm suspension button.
+
+### Delete account
+
+Show:
+
+- Target user.
+- Warning that access will be disabled.
+- Confirmation that financial records will be preserved.
+- Required reason.
+- Typed username confirmation where appropriate.
+- Recent administrator verification requirement.
+
+### Reset password
+
+Show:
+
+- Target user.
+- Telegram connection availability.
+- Explanation that the user must complete recovery.
+- Required reason.
+- Confirm reset request button.
+
+### Revoke sessions
+
+Show:
+
+- Target user.
+- Number of affected sessions where available.
+- Required reason.
+- Confirmation button.
+
+Do not display success until the backend confirms the operation.
+
+Prevent duplicate submissions.
+
+---
+
+## 39. Database performance
+
+The application currently uses Supabase PostgreSQL and Render hosting.
+
+Keep the implementation lightweight.
+
+Optimize:
+
+- User list queries.
+- Pagination.
+- Username search.
+- Status filtering.
+- Financial aggregation.
+- Ranking queries.
+- Audit log queries.
+- Registration trends.
+- Transaction date filtering.
+
+Add indexes based on actual query patterns.
+
+Potential index candidates:
+
+```text
+users(normalized_username)
+users(status)
+users(created_at)
+users(last_login_at)
+
+user_roles(user_id)
+user_roles(role_id)
+
+transactions(user_id, transaction_date)
+transactions(transaction_date, currency)
+wallets(user_id, currency)
+
+admin_audit_logs(created_at)
+admin_audit_logs(actor_user_id, created_at)
+admin_audit_logs(target_user_id, created_at)
+```
+
+Adapt these to actual schema names and query plans.
+
+Avoid N+1 queries.
+
+Use projections and aggregate SQL queries.
+
+Do not load complete financial histories into Java memory for dashboard calculations.
+
+Use PostgreSQL aggregation where appropriate.
+
+Benchmark expensive queries with representative test data.
+
+Avoid creating unnecessary indexes.
+
+---
+
+## 40. Analytics caching strategy
+
+Start with efficient database queries.
+
+Do not introduce Redis solely for administrator dashboards.
+
+If required, use lightweight caching for aggregate statistics.
+
+Possible strategy:
+
+- Short-lived platform overview cache.
+- Short-lived user growth cache.
+- Short-lived financial ranking cache.
+- Explicit last-updated timestamps.
+
+Do not cache authorization decisions beyond their safe validity.
+
+Invalidate relevant caches when account statuses change.
+
+Do not share private user response caches across users.
+
+For future growth, consider:
+
+- Daily financial aggregate tables.
+- Materialized views.
+- Scheduled aggregation.
+- Incremental statistics.
+
+Do not prematurely introduce complex analytics infrastructure.
+
+---
+
+## 41. Database migration strategy
+
+Prepare incremental database migrations.
+
+Suggested migration phases:
+
+### Migration A
+
+- Create role definitions.
+- Create permission definitions.
+- Create user role assignments.
+- Assign USER to existing users.
+
+### Migration B
+
+- Create menu definitions.
+- Create role-menu mappings.
+- Create role-permission mappings.
+- Seed existing normal user navigation.
+- Seed administrator navigation.
+
+### Migration C
+
+- Add required account status metadata.
+- Add administrative audit tables.
+- Add necessary security metadata.
+
+### Migration D
+
+- Add analytics indexes.
+- Add read-only views where appropriate.
+
+### Migration E
+
+- Prepare controlled administrator provisioning.
+
+Requirements:
+
+- Non-destructive.
+- Idempotent where appropriate.
+- Compatible with existing data.
+- Transactional where supported.
+- Tested against an isolated database.
+- Documented rollback or forward-recovery strategy.
+
+Before production migration, verify that a usable backup or recovery mechanism exists.
+
+Do not assume the current Supabase plan provides automatic backups.
+
+Do not reset the database.
+
+Do not drop existing financial tables.
+
+Do not delete existing users.
+
+Do not change financial amounts during migration.
+
+Do not execute production migrations without explicit approval.
+
+---
+
+## 42. Environment configuration
+
+Adapt existing configuration.
+
+Suggested properties:
+
+```env
+FINORA_RBAC_ENABLED=true
+FINORA_ADMIN_ENABLED=true
+
+FINORA_ADMIN_BOOTSTRAP_ENABLED=false
+FINORA_ADMIN_BOOTSTRAP_USER_ID=
+
+FINORA_ADMIN_OTP_REQUIRED=true
+FINORA_ADMIN_OTP_TTL_SECONDS=300
+FINORA_ADMIN_SESSION_IDLE_MINUTES=15
+FINORA_ADMIN_SESSION_MAX_HOURS=8
+FINORA_ADMIN_STEP_UP_TTL_SECONDS=300
+
+FINORA_ADMIN_AUDIT_ENABLED=true
+FINORA_ADMIN_FINANCIAL_ACCESS_AUDIT_ENABLED=true
+
+FINORA_ADMIN_DEFAULT_PAGE_SIZE=20
+FINORA_ADMIN_MAX_PAGE_SIZE=100
+FINORA_ADMIN_MAX_RANKING_SIZE=50
+
+FINORA_ADMIN_ANALYTICS_CACHE_TTL_SECONDS=60
+FINORA_ADMIN_REPORTING_TIMEZONE=Asia/Phnom_Penh
+
+TELEGRAM_ENABLED=true
+TELEGRAM_BOT_USERNAME=FinoraPeronalFinanceBot
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=
+
+TELEGRAM_ALERT_ENABLED=true
+TELEGRAM_ALERT_CHAT_ID=-1005782049444
+```
+
+These are proposed configuration names.
+
+Reuse existing properties where possible.
+
+Do not duplicate authentication or Telegram configuration.
+
+Never hardcode real secrets.
+
+Update:
+
+- .env.example.
+- Application configuration.
+- Render deployment documentation.
+- Local development instructions.
+
+Ensure production-only security requirements cannot be accidentally disabled through insecure default settings.
+
+---
+
+## 43. Testing requirements
+
+Implement comprehensive automated tests.
+
+### Role and permission tests
+
+Verify:
+
+- New registrations receive USER.
+- Existing users receive USER during migration.
+- Public registration cannot assign ADMIN.
+- Profile updates cannot change roles.
+- Only one administrator can exist.
+- Concurrent administrator provisioning cannot create duplicates.
+- Missing role assignments fail safely.
+- Revoked permissions take effect.
+- ADMIN cannot inherit financial write permissions.
+
+### Dynamic menu tests
+
+Verify:
+
+- USER receives normal user menus.
+- ADMIN receives administrator menus.
+- Unauthorized menus are excluded.
+- Disabled menus are excluded.
+- Menu ordering is correct.
+- Default routes are authorized.
+- Frontend navigation is rendered from /me.
+- Unknown menu routes are handled safely.
+
+### Administrator authorization tests
+
+Verify:
+
+- Normal users cannot access administrator endpoints.
+- Normal users cannot access administrator pages.
+- Unauthenticated requests receive 401.
+- Unauthorized requests receive 403.
+- Administrator OTP is mandatory.
+- Pre-authentication sessions cannot access administrator data.
+- Sensitive operations require recent verification.
+
+### User management tests
+
+Verify:
+
+- Pagination.
+- Search.
+- Filtering.
+- Sorting.
+- Profile updates.
+- Duplicate username rejection.
+- Prohibited field updates rejected.
+- Suspension.
+- Reactivation.
+- Soft deletion.
+- Restoration.
+- Session revocation.
+- Audit logging.
+
+### Critical financial protection tests
+
+Verify that ADMIN cannot:
+
+- Create user transactions.
+- Edit user transactions.
+- Delete user transactions.
+- Modify wallet balances.
+- Create or delete user wallets.
+- Modify budgets.
+- Modify savings.
+- Modify ledger entries.
+- Change financial ownership.
+- Execute financial operations through Telegram.
+- Execute financial operations through Mini App.
+- Impersonate another user.
+- Directly set another user's password.
+
+Test direct HTTP requests, not only hidden UI buttons.
+
+Verify that administrator account deletion does not delete any financial records.
+
+### Financial analytics tests
+
+Verify:
+
+- Income calculation.
+- Expense calculation.
+- Transfer exclusion.
+- Refund handling.
+- Savings allocation handling.
+- Currency separation.
+- Date range boundaries.
+- Ranking order.
+- Pagination.
+- Empty data.
+- Suspended account treatment.
+- Deleted account treatment.
+- No financial double-counting.
+
+### Password recovery tests
+
+Verify:
+
+- Administrator can initiate recovery.
+- Administrator cannot access OTP.
+- Administrator cannot access reset token.
+- User receives recovery notification.
+- User verifies OTP.
+- User creates their own password.
+- Previous sessions are revoked.
+- Expired challenges fail.
+- Replayed challenges fail.
+- Telegram delivery failures are handled.
+
+### Regression tests
+
+Verify all existing Finora features continue working:
+
+- Registration.
+- Login.
+- Password recovery.
+- Telegram linking.
+- Optional phone sharing.
+- Wallet management.
+- Income.
+- Expenses.
+- Transfers.
+- Budgets.
+- Savings goals.
+- Reports.
+- Recurring transactions.
+- Existing Telegram commands.
+- Existing notifications.
+- Existing OCR and voice features where implemented.
+- Existing Mini App where implemented.
+- Responsive design.
+- Light and dark modes.
+
+Use isolated test databases and mocked Telegram API responses.
+
+Do not send test notifications to production users.
+
+Do not run destructive tests against production Supabase.
+
+---
+
+## 44. Security review
+
+Perform a security review before declaring completion.
+
+Check for:
+
+- Broken access control.
+- IDOR.
+- Horizontal privilege escalation.
+- Vertical privilege escalation.
+- Mass assignment.
+- Role manipulation.
+- Permission bypass.
+- Financial mutation bypass.
+- Account impersonation.
+- Session fixation.
+- Session replay.
+- OTP replay.
+- CSRF.
+- XSS.
+- SQL injection.
+- Unsafe entity serialization.
+- Sensitive information exposure.
+- Insecure caching.
+- Race conditions.
+- Cascading deletion.
+- Administrator account takeover.
+- Telegram identity reassignment.
+- Unauthorized financial analytics access.
+
+Pay particular attention to alternative paths that could allow an administrator to gain access as a normal user.
+
+The prohibition on administrator financial modification must apply to indirect access as well as direct endpoints.
+
+Document any remaining security limitations.
+
+---
+
+## 45. Implementation phases
+
+### Phase 1 — Repository inspection
+
+- Inspect current implementation.
+- Review database schema.
+- Review authentication.
+- Review existing Telegram integration.
+- Create implementation plan.
+
+### Phase 2 — RBAC foundation
+
+- Roles.
+- Permissions.
+- User role assignments.
+- Existing user migration.
+- Single administrator enforcement.
+- Controlled administrator provisioning.
+
+### Phase 3 — Dynamic navigation
+
+- Menu database structure.
+- Role-menu mappings.
+- Extend /me.
+- Dynamic sidebar.
+- Route guards.
+- Role-specific dashboard redirects.
+
+### Phase 4 — Administrator authentication
+
+- Password plus Telegram OTP.
+- Pre-authentication challenge.
+- Administrator session policy.
+- Sensitive action verification.
+
+### Phase 5 — User management
+
+- User list.
+- Search.
+- Filters.
+- Pagination.
+- User details.
+- Profile editing.
+- Account status management.
+- Soft deletion.
+- Restoration.
+
+### Phase 6 — Account security management
+
+- Administrator-initiated password recovery.
+- Session management.
+- Session revocation.
+- Telegram security notifications.
+
+### Phase 7 — Administrator dashboard
+
+- User statistics.
+- Financial overview.
+- Registration trends.
+- Activity charts.
+- Recent users.
+
+### Phase 8 — Financial intelligence
+
+- Read-only financial services.
+- Financial rankings.
+- Income and expense analytics.
+- Currency handling.
+- User financial summaries.
+
+### Phase 9 — Monitoring
+
+- Administrative audit logs.
+- Telegram management.
+- System health.
+- Operational alerts.
+
+### Phase 10 — Optimization and verification
+
+- Query optimization.
+- Database indexes.
+- Security review.
+- Regression testing.
+- Responsive UI refinement.
+- Documentation.
+- Deployment readiness.
+
+Implement all phases.
+
+Do not stop after generating frontend mockups or backend skeletons.
+
+---
+
+## 46. Documentation
+
+Create or update:
+
+```text
+README.md
+CLAUDE.md
+AGENTS.md
+docs/ADMIN_IMPLEMENTATION_PLAN.md
+docs/RBAC_ARCHITECTURE.md
+docs/ADMIN_USER_MANAGEMENT.md
+docs/ADMIN_API.md
+docs/DYNAMIC_MENU_ARCHITECTURE.md
+docs/ADMIN_AUTHENTICATION.md
+docs/ADMIN_FINANCIAL_ANALYTICS.md
+docs/FINANCIAL_METRIC_DEFINITIONS.md
+docs/ADMIN_SECURITY.md
+docs/ADMIN_AUDIT_LOGS.md
+docs/DATABASE_MIGRATIONS.md
+docs/ADMIN_PROVISIONING.md
+docs/DEPLOYMENT.md
+.env.example
+```
+
+Document:
+
+- Role definitions.
+- Permission matrix.
+- Database relationships.
+- Menu response structure.
+- Administrator provisioning.
+- Administrator login.
+- User management operations.
+- Financial read-only restrictions.
+- Password recovery.
+- Account deletion and restoration.
+- Financial calculations.
+- Privacy considerations.
+- Audit logging.
+- Deployment instructions.
+- Testing instructions.
+- Recovery procedures.
+
+---
+
+## 47. Definition of done
+
+The upgrade is complete when:
+
+- One Finora frontend supports both USER and ADMIN.
+- No separate administrator website is required.
+- No additional backend service is required.
+- Existing users have the USER role.
+- New registrations automatically receive USER.
+- Only one administrator can exist.
+- Administrator provisioning is secure.
+- Administrator login requires Telegram OTP.
+- Menus are returned dynamically through /me.
+- Normal users see only authorized personal finance menus.
+- Administrator sees only authorized administration menus.
+- Backend permissions are enforced.
+- User management works.
+- Search, sorting, filtering and pagination work.
+- Permitted profile editing works.
+- Suspension and reactivation work.
+- Soft deletion and restoration work.
+- User financial records survive account deletion.
+- Administrator-initiated password recovery works.
+- Session revocation works.
+- Administrator dashboard displays actual data.
+- Financial rankings display actual data.
+- USD and KHR are handled correctly.
+- Administrators cannot modify financial records.
+- Administrators cannot impersonate users.
+- Individual financial summary access is audited.
+- Administrative actions are audited.
+- Telegram monitoring works.
+- System health information is sanitized.
+- Existing financial functionality remains operational.
+- Database migrations are tested.
+- Frontend build passes.
+- Backend build passes.
+- Automated tests pass.
+- Security review is completed.
+- Documentation is updated.
+
+---
+
+## 48. Final implementation report
+
+After completing implementation, provide a detailed report containing:
+
+1. Executive summary.
+2. Existing architecture findings.
+3. Updated system architecture.
+4. Implemented roles.
+5. Permission matrix.
+6. Database tables and migrations.
+7. Existing user migration results.
+8. Administrator provisioning instructions.
+9. Updated /me API response.
+10. Administrator navigation.
+11. Normal user navigation.
+12. Administrator dashboard.
+13. User management functionality.
+14. Financial analytics functionality.
+15. Financial calculation definitions.
+16. Financial security restrictions.
+17. Password recovery implementation.
+18. Telegram integration changes.
+19. Administrative audit logging.
+20. System monitoring.
+21. API endpoint summary.
+22. Frontend changes.
+23. Backend changes.
+24. Performance improvements.
+25. Security review findings.
+26. Automated test results.
+27. Required environment variables.
+28. Deployment instructions.
+29. Screenshots where possible.
+30. Remaining blockers and limitations.
+
+Classify every major feature as:
+
+- COMPLETE.
+- BLOCKED.
+- DISABLED.
+- UNVERIFIED.
+
+Do not claim a feature works unless it has actually been implemented and verified.
+
+If an existing feature is incomplete, report it rather than fabricating success.
+
+Do not push changes, deploy to production, promote a production administrator or execute production database migrations without explicit approval.
+
+Do not expose production credentials in code, documentation, test fixtures or the implementation report.
+
+Implement this upgrade as:
+
+**Finora 1.8 — Administration, RBAC & Financial Intelligence**
+
+The final result must be a secure, professional, unified financial platform with a single administrator account, dynamic role-based navigation, complete user management and strictly read-only administrative financial intelligence.

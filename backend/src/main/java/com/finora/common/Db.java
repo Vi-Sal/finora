@@ -73,7 +73,20 @@ public class Db {
   }
 
   public void lock(UUID u) {
+    guardFinancialWrite();
     jdbc.sql("select id from users where id=? for update").param(u).query(UUID.class).single();
+  }
+
+  /**
+   * Every financial write takes the user lock first, so this is the service-level boundary behind
+   * the URL rules: an administrator (or any non-USER role) can never write financial data, whatever
+   * path reaches the service. Unauthenticated contexts (scheduler, sign-up) are not affected.
+   */
+  public static void guardFinancialWrite() {
+    var auth = SecurityContextHolder.getContext().getAuthentication();
+    if (auth != null && auth.getPrincipal() instanceof com.finora.security.FinoraPrincipal p
+        && !com.finora.security.FinoraPrincipal.USER.equals(p.role()))
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrators can't change financial records.");
   }
 
   public Map<String, Object> row(String sql, Object... kv) {

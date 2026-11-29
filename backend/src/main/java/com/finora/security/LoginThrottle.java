@@ -36,6 +36,7 @@ public class LoginThrottle extends OncePerRequestFilter {
         && (path.equals("/api/v1/auth/login")
             || path.startsWith("/api/v1/auth/register/")
             || path.equals("/api/v1/auth/forgot-password")
+            || path.startsWith("/api/v1/auth/admin/")
             || path.startsWith("/api/v1/auth/reset-password/")
             || path.equals("/api/v1/auth/refresh")));
   }

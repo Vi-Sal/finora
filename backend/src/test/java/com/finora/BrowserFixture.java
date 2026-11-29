@@ -41,6 +41,8 @@ public class BrowserFixture {
           "--spring.profiles.active=local",
           "--server.servlet.session.cookie.secure=false",
           "--AUTH_BREACHED_PASSWORD_CHECK=false",
+          "--AUTH_OTP_RESEND_COOLDOWN_SECONDS=0",
+          "--AUTH_OTP_MAX_SENDS_PER_HOUR=100",
           "--KEEP_AWAKE_ENABLED=false"
         });
   }
@@ -81,7 +83,8 @@ public class BrowserFixture {
     @Bean
     RouterFunction<ServerResponse> testSession(
         Identity identity, com.finora.common.Db db, Tokens tokens, Passwords passwords,
-        TelegramIdentity telegram, CapturingTelegram api, ObjectMapper json) {
+        TelegramIdentity telegram, CapturingTelegram api, ObjectMapper json,
+        com.finora.admin.AdminProvisioning provisioning) {
       return RouterFunctions.route()
           // A fresh native account, signed in.
           .GET(
@@ -126,6 +129,25 @@ public class BrowserFixture {
                 press.set("callback_query", callback);
                 telegram.handle(press, message, from, tg, "en", null, "cb" + tg);
                 return ServerResponse.ok().body(Map.of("telegram_user_id", tg));
+              })
+          // The single administrator (created and provisioned once), with a verified Telegram link.
+          .GET(
+              "/__fixture/admin",
+              req -> {
+                var existing = db.rows("select u.username from users u join user_roles r on r.user_id=u.id where r.role_id=2");
+                if (existing.isEmpty()) {
+                  UUID id = db.insert(
+                      "insert into users(username,normalized_username,full_name,password_hash) values('finora_admin','finora_admin','Finora Administrator',:h) returning id",
+                      "h", passwords.hash("Glacier-Admin-2026"));
+                  identity.seedDefaults(id);
+                  long tg = telegramIds.incrementAndGet();
+                  UUID a = db.insert(
+                      "insert into telegram_accounts(user_id,telegram_user_id,telegram_chat_id,telegram_username,first_name,verified_at) values(:u,:t,:t,'finora_admin','Admin',now()) returning id",
+                      "u", id, "t", tg);
+                  db.run("insert into telegram_preferences(telegram_account_id) values(:a)", "a", a);
+                  provisioning.provision(id);
+                }
+                return ServerResponse.ok().body(Map.of("username", "finora_admin", "password", "Glacier-Admin-2026"));
               })
           // The last verification code the bot "sent" (fixture only).
           .GET("/__fixture/telegram/code", req -> ServerResponse.ok().body(Map.of("code", api.lastCode.get())))

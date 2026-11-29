@@ -74,7 +74,7 @@ class FinanceIT {
 
   /** Signs the request in as the given account (what the JWT cookie filter would do). */
   static org.springframework.test.web.servlet.request.RequestPostProcessor as(FinoraPrincipal p) {
-    return authentication(new UsernamePasswordAuthenticationToken(p, null, List.of()));
+    return authentication(new UsernamePasswordAuthenticationToken(p, null, p.authorities()));
   }
 
   @BeforeEach
@@ -147,7 +147,7 @@ class FinanceIT {
   @Test
   void migrationAndAllowlist() {
     assertEquals(
-        35,
+        43,
         db.jdbc
             .sql(
                 "select count(*) from information_schema.tables where table_schema='finora' and"

@@ -19,9 +19,12 @@ public class Accounts {
   private final Db db;
   private final com.finora.security.PasswordAuth passwords;
   private final com.finora.security.Tokens tokens;
+  private final com.finora.security.Menus menus;
 
   public Accounts(
-      Db db, com.finora.security.PasswordAuth passwords, com.finora.security.Tokens tokens) {
+      Db db, com.finora.security.PasswordAuth passwords, com.finora.security.Tokens tokens,
+      com.finora.security.Menus menus) {
+    this.menus = menus;
     this.db = db;
     this.passwords = passwords;
     this.tokens = tokens;
@@ -34,6 +37,24 @@ public class Accounts {
 
   @GetMapping({"/auth/me", "/users/me"})
   public Map<String, Object> me() {
+    var me = new java.util.LinkedHashMap<>(profile());
+    // Finora 1.8: role, permissions and navigation come from the database for this account.
+    var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+    String role = null;
+    java.util.Set<String> permissions = java.util.Set.of();
+    if (auth != null && auth.getPrincipal() instanceof com.finora.security.FinoraPrincipal p) {
+      role = p.role();
+      permissions = p.permissions() == null ? java.util.Set.of() : new java.util.TreeSet<>(p.permissions());
+    }
+    me.put("role", role);
+    me.put("permissions", permissions);
+    me.put("menus", menus.forRole(role));
+    me.put("default_route", com.finora.security.Menus.defaultRoute(role));
+    me.put("telegram_connected", me.get("telegram_verified_at") != null || me.get("telegram_linked_at") != null);
+    return me;
+  }
+
+  private Map<String, Object> profile() {
     return db.row(
         """
         select u.id,u.full_name,u.picture,u.status,u.created_at,u.last_login,u.username,

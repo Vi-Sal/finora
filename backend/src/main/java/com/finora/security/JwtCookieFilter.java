@@ -36,7 +36,7 @@ public class JwtCookieFilter extends OncePerRequestFilter {
               p -> {
                 var ctx = SecurityContextHolder.createEmptyContext();
                 ctx.setAuthentication(
-                    UsernamePasswordAuthenticationToken.authenticated(p, null, List.of()));
+                    UsernamePasswordAuthenticationToken.authenticated(p, null, p.authorities()));
                 SecurityContextHolder.setContext(ctx);
                 // Marks the request as already authenticated so the session-management filter
                 // does not treat it as a new login (which would rotate the CSRF cookie).

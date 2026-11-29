@@ -39,6 +39,7 @@ public class TelegramNotifier {
 
   /** Queues every due alert and summary. Returns how many messages were queued. */
   public int processDue() {
+    com.finora.common.JobStatus.ok("telegram-notifications");
     int queued = 0;
     for (var row :
         db.rows(
@@ -46,7 +47,8 @@ public class TelegramNotifier {
             select a.id,a.user_id,a.telegram_chat_id chat,a.linked_at,p.*,u.timezone
             from telegram_accounts a join telegram_preferences p on p.telegram_account_id=a.id
             join users x on x.id=a.user_id join user_preferences u on u.user_id=a.user_id
-            where a.status='CONNECTED' and x.status='ACTIVE' limit 500
+            join user_roles ur on ur.user_id=a.user_id
+            where a.status='CONNECTED' and x.status='ACTIVE' and ur.role_id=1 limit 500
             """)) {
       try {
         queued += account(row);

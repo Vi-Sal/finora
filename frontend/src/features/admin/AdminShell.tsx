@@ -1,0 +1,132 @@
+import { lazy, Suspense, useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { LogOut, Menu, Moon, PanelLeftClose, Sun } from "lucide-react";
+import { GlassNavbar, GlassSidebar } from "../../components/glass/Controls";
+import { Brand, Busy } from "../../components/glass/System";
+import { GlassModal } from "../../components/ui/dialog";
+import { allowedMenus, NavItems } from "../../app/navigation";
+import { api, useSave } from "../../services/api";
+import { useUI } from "../../stores/ui";
+import type { Profile } from "../../types";
+import { StepUpProvider } from "./common";
+
+const Dashboard = lazy(() => import("./AdminDashboard")),
+  Users = lazy(() => import("./AdminUsers")),
+  UserDetail = lazy(() => import("./AdminUserDetail")),
+  Analytics = lazy(() => import("./AdminAnalytics")),
+  Audit = lazy(() => import("./AdminMonitoring").then((m) => ({ default: m.AuditLogs }))),
+  Telegram = lazy(() => import("./AdminMonitoring").then((m) => ({ default: m.TelegramPage }))),
+  System = lazy(() => import("./AdminMonitoring").then((m) => ({ default: m.SystemPage }))),
+  Settings = lazy(() => import("./AdminAccount").then((m) => ({ default: m.AdminSettings }))),
+  Security = lazy(() => import("./AdminAccount").then((m) => ({ default: m.AdminSecurity })));
+
+/** Routes the administrator console implements (menus outside this list are ignored). */
+const ADMIN_ROUTES = [
+  "/admin/dashboard",
+  "/admin/users",
+  "/admin/analytics",
+  "/admin/audit-logs",
+  "/admin/telegram",
+  "/admin/system",
+  "/admin/settings",
+  "/admin/security",
+];
+
+export async function signOut(client: ReturnType<typeof useQueryClient>) {
+  await api("/auth/logout", "POST").catch(() => undefined);
+  client.clear();
+  sessionStorage.clear();
+  location.assign("/");
+}
+
+export default function AdminShell({ user }: { user: Profile }) {
+  const { pathname } = useLocation(),
+    client = useQueryClient(),
+    save = useSave(),
+    { theme, setTheme } = useUI();
+  const [collapse, setCollapse] = useState(false),
+    [more, setMore] = useState(false);
+  const menus = allowedMenus(user.menus, ADMIN_ROUTES),
+    paths = menus.map((m) => m.path),
+    home = paths.includes(user.default_route || "") ? user.default_route! : paths[0] || "/admin/dashboard",
+    has = (p: string) => paths.includes(p);
+  const changeTheme = () => {
+    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    setTheme(t);
+    save.mutate({ path: "/preferences", method: "PATCH", body: { theme: t } });
+  };
+  const nav = (
+    <>
+      <NavItems menus={menus} grouped onNavigate={() => setMore(false)} />
+      <button className="nav-logout" onClick={() => signOut(client)}>
+        <LogOut size={19} />
+        <span>Sign out</span>
+      </button>
+    </>
+  );
+  const crumb = menus.find((m) => pathname.startsWith(m.path))?.label || "Dashboard";
+  return (
+    <StepUpProvider>
+      <div className={"workspace admin-console " + (collapse ? "collapsed" : "")}>
+        <GlassSidebar>
+          <Link to={home} className="admin-brand">
+            <Brand />
+            <span className="admin-badge">Admin Console</span>
+          </Link>
+          <nav>{nav}</nav>
+          <Link className="profile-button" to={has("/admin/settings") ? "/admin/settings" : home}>
+            <span className="avatar">{user.full_name[0]}</span>
+            <span>
+              <strong>{user.full_name}</strong>
+              <small>Administrator</small>
+            </span>
+          </Link>
+        </GlassSidebar>
+        <main className="main-pane">
+          <GlassNavbar>
+            <button className="icon collapse" title="Toggle sidebar" onClick={() => setCollapse(!collapse)}>
+              <PanelLeftClose size={19} />
+            </button>
+            <span className="crumb">
+              Admin Console <span>/</span> {crumb}
+            </span>
+            <Link to={home} className="mobile-brand">
+              <Brand />
+            </Link>
+            <div className="top-actions">
+              <button className="icon" aria-label="Toggle theme" onClick={changeTheme}>
+                {theme === "dark" ? <Moon size={17} /> : <Sun size={17} />}
+              </button>
+              <button className="icon admin-menu-button" aria-label="Open navigation" onClick={() => setMore(true)}>
+                <Menu size={17} />
+              </button>
+            </div>
+          </GlassNavbar>
+          <section className="page-content">
+            <Suspense fallback={<Busy />}>
+              <Routes>
+                {has("/admin/dashboard") && <Route path="/admin/dashboard" element={<Dashboard />} />}
+                {has("/admin/users") && <Route path="/admin/users" element={<Users />} />}
+                {has("/admin/users") && <Route path="/admin/users/:userId" element={<UserDetail />} />}
+                {has("/admin/analytics") && <Route path="/admin/analytics" element={<Analytics />} />}
+                {has("/admin/audit-logs") && <Route path="/admin/audit-logs" element={<Audit />} />}
+                {has("/admin/telegram") && <Route path="/admin/telegram" element={<Telegram />} />}
+                {has("/admin/system") && <Route path="/admin/system" element={<System />} />}
+                {has("/admin/settings") && <Route path="/admin/settings" element={<Settings user={user} />} />}
+                {has("/admin/security") && <Route path="/admin/security" element={<Security user={user} />} />}
+                {/* Personal-finance routes and anything unknown lead back to the console. */}
+                <Route path="*" element={<Navigate to={home} replace />} />
+              </Routes>
+            </Suspense>
+          </section>
+        </main>
+      </div>
+      {more && (
+        <GlassModal title="Admin Console" onClose={() => setMore(false)}>
+          <nav className="mobile-menu">{nav}</nav>
+        </GlassModal>
+      )}
+    </StepUpProvider>
+  );
+}

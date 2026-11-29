@@ -63,10 +63,12 @@ public class KeepAwake {
     if (target == null) return;
     try {
       http.get().uri(target).header("User-Agent", "Finora-KeepAwake").retrieve().toBodilessEntity();
+      com.finora.common.JobStatus.ok("keep-awake");
       if (failures > 0) log.info("Keep-awake ping recovered after {} failed attempt(s)", failures);
       failures = 0;
     } catch (RuntimeException e) {
       // Logged once per outage, not every minute.
+      com.finora.common.JobStatus.fail("keep-awake", e);
       if (failures++ == 0)
         log.warn("Keep-awake ping failed: {}", e.getClass().getSimpleName());
     }

@@ -30,10 +30,14 @@ public class PasswordAuth {
   private final RateLimits limits;
   private final TelegramIdentity telegram;
   private final AdminAlerts alerts;
+  private final AdminLogin adminLogin;
+  private final com.finora.admin.AdminAudit audit;
 
   public PasswordAuth(
       Db db, Passwords passwords, Tokens tokens, RateLimits limits, TelegramIdentity telegram,
-      AdminAlerts alerts) {
+      AdminAlerts alerts, AdminLogin adminLogin, com.finora.admin.AdminAudit audit) {
+    this.adminLogin = adminLogin;
+    this.audit = audit;
     this.db = db;
     this.passwords = passwords;
     this.tokens = tokens;
@@ -62,8 +66,9 @@ public class PasswordAuth {
     limits.hit("login:user:" + (n.length() > 64 ? n.substring(0, 64) : n), 20, 900);
     var rows = db.rows(
         """
-        select id,status,password_hash,failed_logins,locked_until,auth_migration_required from users
-        where normalized_username=:n or (normalized_username is null and lower(username)=:n)
+        select u.id,u.status,u.password_hash,u.failed_logins,u.locked_until,u.auth_migration_required,r.code role
+        from users u left join user_roles ur on ur.user_id=u.id left join roles r on r.id=ur.role_id
+        where u.normalized_username=:n or (u.normalized_username is null and lower(u.username)=:n)
         """,
         "n", n);
     if (rows.isEmpty()) {
@@ -78,7 +83,13 @@ public class PasswordAuth {
       throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many failed attempts. Try again in 15 minutes or reset your password.");
     }
     String hash = (String) u.get("password_hash");
-    if (!passwords.matches(body.password(), hash) || !"ACTIVE".equals(u.get("status"))) {
+    boolean correct = passwords.matches(body.password(), hash);
+    boolean admin = "ADMIN".equals(u.get("role"));
+    // Suspension is only revealed to someone who knows the password.
+    if (correct && "SUSPENDED".equals(u.get("status")))
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is suspended. Contact Finora support.");
+    if (!correct || !"ACTIVE".equals(u.get("status"))) {
+      if (admin) audit.failure("ADMIN_LOGIN_FAILED", "AUTH", id, null, "FAILURE");
       int failures = ((Number) u.get("failed_logins")).intValue() + 1;
       db.run(
           """
@@ -92,6 +103,11 @@ public class PasswordAuth {
     // Legacy BCrypt hashes are upgraded to Argon2id on a successful sign-in.
     if (passwords.legacy(hash) && !Boolean.TRUE.equals(u.get("auth_migration_required")))
       db.run("update users set password_hash=:h where id=:id", "h", passwords.hash(body.password()), "id", id);
+    if (admin) {
+      // Administrator: no session before the Telegram code (pre-authentication challenge).
+      db.run("update users set failed_logins=0,locked_until=null,updated_at=now() where id=:id", "id", id);
+      return adminLogin.challenge(id, req, res);
+    }
     db.run("update users set failed_logins=0,locked_until=null,last_login=now(),updated_at=now() where id=:id", "id", id);
     db.audit(id, "SIGNED_IN", id);
     tokens.signIn(id, Boolean.TRUE.equals(body.remember()), req, res);
@@ -115,7 +131,7 @@ public class PasswordAuth {
   }
 
   /** "Chrome on macOS" style summary of a User-Agent (no version numbers, no IP). */
-  static String device(String ua) {
+  public static String device(String ua) {
     if (ua == null || ua.isBlank()) return "Unknown device";
     String browser =
         ua.contains("Edg/") ? "Edge" : ua.contains("OPR/") ? "Opera" : ua.contains("Firefox/") ? "Firefox"

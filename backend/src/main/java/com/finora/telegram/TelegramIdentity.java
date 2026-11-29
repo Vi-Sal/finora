@@ -364,12 +364,25 @@ public class TelegramIdentity {
   // ------------------------------------------------------------------ notifications (no secrets)
 
   private Optional<Map<String, Object>> chatOf(UUID user) {
-    return db.rows(
+    var linked = db.rows(
             """
             select a.id,a.telegram_chat_id,coalesce(p.language,'en') language,coalesce(up.timezone,'Asia/Phnom_Penh') tz
             from telegram_accounts a left join telegram_preferences p on p.telegram_account_id=a.id
             left join user_preferences up on up.user_id=a.user_id
             where a.user_id=:u and a.status='CONNECTED'
+            """,
+            "u", user)
+        .stream()
+        .findFirst();
+    if (linked.isPresent()) return linked;
+    // Administrator without its own Telegram link: codes and notices go to the configured chat.
+    return db.rows(
+            """
+            select null::uuid id,u.admin_telegram_chat_id telegram_chat_id,coalesce(up.language,'en') language,
+              coalesce(up.timezone,'Asia/Phnom_Penh') tz
+            from users u join user_roles ur on ur.user_id=u.id and ur.role_id=2
+            left join user_preferences up on up.user_id=u.id
+            where u.id=:u and u.admin_telegram_chat_id is not null
             """,
             "u", user)
         .stream()
@@ -389,6 +402,44 @@ public class TelegramIdentity {
               out.message((UUID) a.get("id"), ((Number) a.get("telegram_chat_id")).longValue(), text.t(lang, key, all), null);
               out.flushInBackground();
             });
+  }
+
+  /**
+   * Sends a notice right away (not via the outbox) and reports whether Telegram accepted it, for
+   * flows that record delivery (administrator-initiated password reset). No secrets in the text.
+   */
+  public boolean notifyNow(UUID user, String key, Map<String, Object> keyboard, Object... args) {
+    var a = chatOf(user);
+    if (a.isEmpty()) return false;
+    String lang = (String) a.get().get("language");
+    String time = ZonedDateTime.now(ZoneId.of((String) a.get().get("tz"))).format(TIME);
+    Object[] all = new Object[args.length + 1];
+    all[0] = time;
+    System.arraycopy(args, 0, all, 1, args.length);
+    var body = new LinkedHashMap<String, Object>();
+    body.put("chat_id", ((Number) a.get().get("telegram_chat_id")).longValue());
+    body.put("text", text.t(lang, key, all));
+    body.put("parse_mode", "HTML");
+    if (keyboard != null) body.put("reply_markup", keyboard);
+    try {
+      api.call("sendMessage", body);
+      return true;
+    } catch (RuntimeException e) {
+      log.warn("Telegram notice delivery failed: {}", e.getClass().getSimpleName());
+      return false;
+    }
+  }
+
+  public String baseUrl() {
+    return props.baseUrl;
+  }
+
+  /** Personal-finance bot features: ACTIVE accounts with the USER role only. */
+  public boolean financeAllowed(UUID user) {
+    return !db.rows(
+            "select 1 from users u join user_roles ur on ur.user_id=u.id where u.id=:u and u.status='ACTIVE' and ur.role_id=1",
+            "u", user)
+        .isEmpty();
   }
 
   /** Telegram chat id of a user's verified link, if any. */

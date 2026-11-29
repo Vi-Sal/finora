@@ -67,5 +67,8 @@ public class RateLimits {
         """);
     db.run("delete from auth_registrations where status in ('EXPIRED','CANCELLED') and updated_at < now() - interval '30 days'");
     db.run("delete from auth_otp_challenges where expires_at < now() - interval '1 day'");
+    db.run(
+        "update admin_password_resets set status='EXPIRED',updated_at=now() where status in ('REQUESTED','NOTIFICATION_SENT') and expires_at<now()");
+    com.finora.common.JobStatus.ok("auth-cleanup");
   }
 }

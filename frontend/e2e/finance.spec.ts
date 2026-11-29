@@ -402,3 +402,86 @@ test("a change in one tab appears live in another without reloading", async ({
   // The first tab was never reloaded or focused: the WebSocket push refreshed it.
   await expect(page.getByRole("button", { name: /Live noodles/ })).toBeVisible({ timeout: 5000 });
 });
+
+test("administrator console: Telegram-code sign-in, users, step-up suspension and audit", async ({
+  page,
+  browser,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  // A normal user never sees the console and can't open admin routes.
+  const userContext = await browser.newContext({ baseURL: "http://127.0.0.1:18080" });
+  const userPage = await userContext.newPage();
+  await userPage.goto("/__fixture/login");
+  for (let i = 0; i < 3; i++)
+    await userPage.getByRole("button", { name: "Continue", exact: true }).click();
+  await userPage.getByLabel("Opening balance").fill("100");
+  await userPage.getByRole("button", { name: "Continue", exact: true }).click();
+  await userPage.getByRole("button", { name: "Open dashboard" }).click();
+  await expect(userPage.getByRole("button", { name: "Quick add", exact: true })).toBeVisible();
+  await expect(userPage.getByRole("link", { name: "User Management" })).toHaveCount(0);
+  await userPage.goto("/admin/users");
+  await expect(userPage).toHaveURL(/\/dashboard$/);
+  expect((await userPage.request.get("/api/v1/admin/users")).status()).toBe(403);
+  await userContext.close();
+
+  // Administrator: password, then the Telegram code; no session before the code.
+  const admin = await (await page.request.get("/__fixture/admin")).json();
+  await page.goto("/");
+  await page.getByLabel("Username").fill(admin.username);
+  await page.getByLabel("Password", { exact: true }).fill(admin.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Administrator verification" })).toBeVisible();
+  expect((await page.request.get("/api/v1/admin/dashboard")).status()).toBe(401);
+  const { code } = await (await page.request.get("/__fixture/telegram/code")).json();
+  await page.getByLabel("Digit 1").focus();
+  await page.evaluate((c) => {
+    const data = new DataTransfer();
+    data.setData("text", c);
+    document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+  }, code);
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
+  await expect(page.getByText("Admin Console").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick add", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Registered users")).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: resolve("../docs/admin-dashboard.png"), fullPage: true });
+  // Personal-finance routes lead back to the console; finance APIs are refused.
+  expect((await page.request.get("/api/v1/wallets")).status()).toBe(403);
+
+  // User Management: suspend a user through the confirmation dialog and the step-up code.
+  await page.getByRole("link", { name: "User Management" }).click();
+  await expect(page.getByRole("heading", { name: "User Management" })).toBeVisible();
+  const row = page.locator(".admin-table tbody tr").filter({ hasText: "Active" }).first();
+  await expect(row).toBeVisible();
+  const username = (await row.locator("td").nth(1).textContent())!.trim();
+  await page.screenshot({ path: resolve("../docs/admin-users.png"), fullPage: true });
+  await row.getByRole("button", { name: /Actions for/ }).click();
+  await page.getByRole("menuitem", { name: "Suspend" }).click();
+  await page.getByLabel("Reason (required)").fill("Suspicious activity review");
+  await page.getByRole("button", { name: "Confirm suspension" }).click();
+  // Signing in with the Telegram code counts as a fresh verification for 5 minutes; after that the
+  // console asks for a new code (covered in AdminIT). Answer it if it appears.
+  const prompt = page.getByRole("heading", { name: "Confirm it's you" });
+  if (await prompt.isVisible({ timeout: 1500 }).catch(() => false)) {
+    const step = await (await page.request.get("/__fixture/telegram/code")).json();
+    await page.getByLabel("Digit 1").focus();
+    await page.evaluate((c) => {
+      const data = new DataTransfer();
+      data.setData("text", c);
+      document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+    }, step.code);
+    await page.getByRole("button", { name: "Verify", exact: true }).click();
+  }
+  await expect(page.locator(".admin-table tbody tr").filter({ hasText: username }).getByText("Suspended")).toBeVisible();
+
+  // Read-only analytics and the audit trail.
+  await page.getByRole("link", { name: "Financial Analytics" }).click();
+  await expect(page.getByRole("heading", { name: /Financial Analytics/ })).toBeVisible();
+  await expect(page.getByText("Read-only").first()).toBeVisible();
+  await page.getByRole("link", { name: "Activity Logs" }).click();
+  await expect(page.getByText("user suspended").first()).toBeVisible();
+  await page.screenshot({ path: resolve("../docs/admin-audit.png"), fullPage: true });
+  expect(errors).toEqual([]);
+});

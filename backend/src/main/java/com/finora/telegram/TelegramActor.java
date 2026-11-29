@@ -16,7 +16,19 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class TelegramActor {
+  private final com.finora.common.Db db;
+
+  public TelegramActor(com.finora.common.Db db) {
+    this.db = db;
+  }
+
   public <T> T as(UUID user, Supplier<T> work) {
+    // Only an ACTIVE personal (USER) account may act through the bot.
+    if (db.rows(
+            "select 1 from users u join user_roles ur on ur.user_id=u.id where u.id=:u and u.status='ACTIVE' and ur.role_id=1",
+            "u", user)
+        .isEmpty())
+      throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
     var previous = SecurityContextHolder.getContext();
     var ctx = SecurityContextHolder.createEmptyContext();
     ctx.setAuthentication(

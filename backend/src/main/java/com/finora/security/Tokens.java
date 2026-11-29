@@ -49,6 +49,7 @@ public class Tokens {
   private final JwtDecoder decoder;
   private final boolean secure;
   private final Duration accessTtl, refreshTtl;
+  private final int adminIdleMinutes, adminMaxHours;
 
   public Tokens(
       Db db,
@@ -56,8 +57,12 @@ public class Tokens {
       @Value("${finora.jwt.secret:}") String secret,
       @Value("${finora.jwt.access-minutes:15}") long accessMinutes,
       @Value("${finora.jwt.refresh-days:30}") long refreshDays,
-      @Value("${server.servlet.session.cookie.secure:true}") boolean secure) {
+      @Value("${server.servlet.session.cookie.secure:true}") boolean secure,
+      @Value("${FINORA_ADMIN_SESSION_IDLE_MINUTES:15}") int adminIdleMinutes,
+      @Value("${FINORA_ADMIN_SESSION_MAX_HOURS:8}") int adminMaxHours) {
     this.db = db;
+    this.adminIdleMinutes = Math.max(5, adminIdleMinutes);
+    this.adminMaxHours = Math.max(1, adminMaxHours);
     this.secure = secure;
     this.accessTtl = Duration.ofMinutes(accessMinutes);
     this.refreshTtl = Duration.ofDays(refreshDays);
@@ -148,15 +153,26 @@ public class Tokens {
     return db
         .rows(
             """
-            select coalesce(u.username,u.email) name,(u.must_change_password or u.auth_migration_required) must_change_password from auth_sessions s
+            select coalesce(u.username,u.email) name,(u.must_change_password or u.auth_migration_required) must_change_password,
+              r.code role,
+              (select string_agg(p.code, ',') from role_permissions rp join permissions p on p.id=rp.permission_id
+                 where rp.role_id=r.id and p.status='ACTIVE') permissions
+            from auth_sessions s
             join users u on u.id=s.user_id
+            left join user_roles ur on ur.user_id=u.id
+            left join roles r on r.id=ur.role_id and r.status='ACTIVE'
             where s.id=:sid and s.user_id=:u and s.revoked_at is null and s.expires_at>now()
               and u.status='ACTIVE'
+              -- Administrator sessions exist only after the Telegram code and end after 8 hours.
+              and (r.code is distinct from 'ADMIN'
+                or (s.admin_verified_at is not null and s.created_at>now()-make_interval(hours=>:adminHours)))
             """,
             "sid",
             sid,
             "u",
-            user)
+            user,
+            "adminHours",
+            adminMaxHours)
         .stream()
         .findFirst()
         .map(
@@ -165,7 +181,11 @@ public class Tokens {
                     user,
                     (String) r.get("name"),
                     Boolean.TRUE.equals(r.get("must_change_password")),
-                    sid));
+                    sid,
+                    (String) r.get("role"),
+                    r.get("permissions") == null
+                        ? java.util.Set.of()
+                        : java.util.Set.of(((String) r.get("permissions")).split(","))));
   }
 
   // ------------------------------------------------------------------ refresh
@@ -203,13 +223,19 @@ public class Tokens {
         db.rows(
             """
             select user_id,refresh_hash,previous_hash,remember,expires_at,revoked_at,revoke_reason,
-              rotated_at is not null and rotated_at>now()-make_interval(secs=>:race) recent
+              rotated_at is not null and rotated_at>now()-make_interval(secs=>:race) recent,
+              admin_verified_at is not null and (last_used_at<now()-make_interval(mins=>:idle)
+                or created_at<now()-make_interval(hours=>:max)) admin_expired
             from auth_sessions where id=:sid for update
             """,
             "sid",
             sid,
             "race",
-            RACE_SECONDS);
+            RACE_SECONDS,
+            "idle",
+            adminIdleMinutes,
+            "max",
+            adminMaxHours);
     if (rows.isEmpty()) throw fail(res, Failure.EXPIRED);
     var row = rows.getFirst();
     UUID user = (UUID) row.get("user_id");
@@ -221,6 +247,11 @@ public class Tokens {
               : Failure.EXPIRED);
     var expires = ((Timestamp) row.get("expires_at")).toInstant();
     if (!expires.isAfter(Instant.now())) throw fail(res, Failure.EXPIRED);
+    if (Boolean.TRUE.equals(row.get("admin_expired"))) {
+      // Administrator sessions: 15-minute idle timeout and 8-hour absolute lifetime.
+      revoke(sid, "ADMIN_SESSION_EXPIRED");
+      throw fail(res, Failure.EXPIRED);
+    }
     String hash = sha256(token.get());
     if (equal(hash, (String) row.get("refresh_hash"))) {
       String next = jwt(user, sid, "refresh", Duration.between(Instant.now(), expires));

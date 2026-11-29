@@ -25,7 +25,7 @@ const NO_REFRESH = [
   "/auth/username/check",
   "/auth/forgot-password",
 ];
-const NO_REFRESH_PREFIX = ["/auth/register/", "/auth/reset-password/"];
+const NO_REFRESH_PREFIX = ["/auth/register/", "/auth/reset-password/", "/auth/admin/"];
 let refreshing: Promise<boolean> | undefined;
 /**
  * Exchanges the HttpOnly "keep me signed in" cookie for a new session. Single-flight: concurrent

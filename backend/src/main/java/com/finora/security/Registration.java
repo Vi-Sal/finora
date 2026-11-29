@@ -244,6 +244,8 @@ public class Registration {
             """,
             "un", username, "n", normalized, "f", r.get("full_name"), "h", hash);
         identity.seedDefaults(user);
+        // Role assigned by the backend only; never taken from the request (USER, Finora 1.8).
+        db.run("insert into user_roles(user_id,role_id) values(:u,1) on conflict (user_id) do nothing", "u", user);
       }
       if (phone)
         db.run(

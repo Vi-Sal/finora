@@ -185,6 +185,11 @@ public class TelegramBot {
       return;
     }
     var a = account.get();
+    if (!identity.financeAllowed(a.userId())) {
+      if (callbackId != null) out.answer(callbackId, null);
+      out.message(null, chat, text.t(lang, "auth.finance.unavailable"), null);
+      return;
+    }
     var ctx =
         new Ctx(a, chat, message.path("message_id").asLong(), a.language(), callbackId);
     if (a.chatId() != chat) return; // links are bound to the private chat they were made in

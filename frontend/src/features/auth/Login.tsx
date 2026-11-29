@@ -2,11 +2,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Lock } from "lucide-react";
 import { api, resetCsrf, SIGNED_OUT_REASON } from "../../services/api";
-import { AUTH_MODE_KEY, AuthShell, rememberAuthMode } from "./parts";
+import { AUTH_MODE_KEY, AuthShell, OtpInput, rememberAuthMode } from "./parts";
 import Register from "./Register";
 import Forgot from "./Forgot";
 
-type Mode = "login" | "register" | "forgot";
+type Mode = "login" | "register" | "forgot" | "admin-code";
 
 /** Finora sign-in: username and password; create an account or recover through Telegram. */
 export default function Login() {
@@ -53,8 +53,13 @@ export default function Login() {
     setBusy(true);
     setError("");
     try {
-      await api("/auth/login", "POST", { username: username.trim(), password, remember });
+      const r = await api<{ admin_otp_required?: boolean }>("/auth/login", "POST", { username: username.trim(), password, remember });
       setPassword("");
+      if (r?.admin_otp_required) {
+        // Administrator: no session yet; the code in Telegram completes the sign-in.
+        setModeState("admin-code");
+        return;
+      }
       rememberAuthMode(null);
       resetCsrf();
       await client.invalidateQueries();
@@ -68,6 +73,7 @@ export default function Login() {
   return (
     <AuthShell>
       {mode === "register" && <Register onExit={() => setMode("login")} />}
+      {mode === "admin-code" && <AdminCode onBack={() => setMode("login")} />}
       {mode === "forgot" && (
         <Forgot
           initialUsername={username}
@@ -150,5 +156,63 @@ export default function Login() {
         </>
       )}
     </AuthShell>
+  );
+}
+
+/** Administrator sign-in, step two: the 6-digit code sent to the administrator's Telegram. */
+function AdminCode({ onBack }: { onBack: () => void }) {
+  const client = useQueryClient();
+  const [code, setCode] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState("");
+  return (
+    <form
+      className="form login-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!/^\d{6}$/.test(code)) return;
+        setBusy(true);
+        setError("");
+        try {
+          await api("/auth/admin/verify", "POST", { code });
+          rememberAuthMode(null);
+          resetCsrf();
+          await client.invalidateQueries();
+        } catch (ex) {
+          setError((ex as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <h2>Administrator verification</h2>
+      <p className="auth-lead">Enter the 6-digit code we sent to your Telegram. The console opens only after this step.</p>
+      <OtpInput value={code} onChange={setCode} disabled={busy} />
+      {error && <div className="error" role="alert">{error}</div>}
+      {notice && <p className="login-notice">{notice}</p>}
+      <button className="primary wide" disabled={busy || !/^\d{6}$/.test(code)}>
+        {busy ? "Verifying…" : "Verify and continue"}
+      </button>
+      <button
+        type="button"
+        className="text-button"
+        disabled={busy}
+        onClick={async () => {
+          setError("");
+          try {
+            await api("/auth/admin/resend", "POST");
+            setNotice("A new code is on its way.");
+          } catch (ex) {
+            setError((ex as Error).message);
+          }
+        }}
+      >
+        Resend code
+      </button>
+      <button type="button" className="text-button" onClick={onBack}>
+        Back to sign in
+      </button>
+    </form>
   );
 }

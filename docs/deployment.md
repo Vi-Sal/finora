@@ -25,6 +25,10 @@
 
 The template contains no usable secrets. Keep actual values in your local ignored environment file or in Render’s secret environment settings. Never pass the storage credential to Vite.
 
+## Administration (Finora 1.8)
+
+Administration needs no extra configuration. To create the single administrator, follow `ADMIN_PROVISIONING.md`: set `FINORA_ADMIN_BOOTSTRAP_ENABLED=true` and `FINORA_ADMIN_BOOTSTRAP_USER_ID=<uuid>`, deploy, then turn the flag off. The optional tuning variables are listed in `.env.example`.
+
 ## Sign-in
 
 Finora 1.7 uses native usernames and passwords, verified through Telegram. Google sign-in and email delivery were removed, so no Google Cloud project or SMTP account is needed. Finora Bot must be configured (`TELEGRAM_*`), because registration, password reset and account upgrades all send their codes through it. See `AUTHENTICATION_ARCHITECTURE.md`.

@@ -105,6 +105,7 @@ The fixture binds to 127.0.0.1:18080, creates a disposable PostgreSQL container 
 ## Setup and operations
 
 - [Environment, Supabase migration, Render deployment and troubleshooting](docs/deployment.md)
+- [RBAC](docs/RBAC_ARCHITECTURE.md), [administrator console](docs/ADMIN_USER_MANAGEMENT.md), [admin API](docs/ADMIN_API.md), [admin sign-in](docs/ADMIN_AUTHENTICATION.md), [provisioning](docs/ADMIN_PROVISIONING.md), [analytics](docs/ADMIN_FINANCIAL_ANALYTICS.md), [metric definitions](docs/FINANCIAL_METRIC_DEFINITIONS.md), [audit logs](docs/ADMIN_AUDIT_LOGS.md), [admin security](docs/ADMIN_SECURITY.md), [privacy](docs/PRIVACY.md)
 - [Authentication architecture](docs/AUTHENTICATION_ARCHITECTURE.md), [API](docs/AUTHENTICATION_API.md), [security](docs/AUTHENTICATION_SECURITY.md), [migration](docs/AUTHENTICATION_MIGRATION.md), [Telegram registration](docs/TELEGRAM_REGISTRATION.md), [database migrations](docs/DATABASE_MIGRATIONS.md)
 - [Financial definitions, concurrency, security and future Flutter integration](docs/architecture.md)
 - [Database model, ER diagram, migration and recovery](docs/database.md)

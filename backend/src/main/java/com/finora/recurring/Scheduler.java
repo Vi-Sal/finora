@@ -20,15 +20,23 @@ public class Scheduler {
 
   @Scheduled(fixedDelayString = "${finora.scheduler-delay:60000}", initialDelay = 1000)
   public void catchUp() {
-    for (var r : db.rows("select distinct user_id from recurring_transactions where not paused")) {
+    // Suspended and deleted accounts keep their rules but nothing is generated or posted for them.
+    for (var r : db.rows(
+        """
+        select distinct t.user_id from recurring_transactions t join users u on u.id=t.user_id
+          join user_roles ur on ur.user_id=u.id
+        where not t.paused and u.status='ACTIVE' and ur.role_id=1
+        """)) {
       UUID u = (UUID) r.get("user_id");
       // Each user is processed independently so that one failure never blocks other accounts.
       try {
         process(u);
       } catch (RuntimeException ex) {
         log.warn("Recurring processing failed for one account: {}", ex.getClass().getSimpleName());
+        com.finora.common.JobStatus.fail("recurring-scheduler", ex);
       }
     }
+    com.finora.common.JobStatus.ok("recurring-scheduler");
   }
 
   private void process(UUID u) {

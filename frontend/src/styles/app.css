@@ -2031,6 +2031,439 @@ a.secondary.button {
 }
 
 /* ---------------------------------------------------------------------------
+   Finora 1.8 administrator console (same Glacier Glass tokens).
+   ------------------------------------------------------------------------- */
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--brand-ocean, #2563eb);
+  background: color-mix(in srgb, var(--brand-glacier, #38bdf8) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-glacier, #38bdf8) 40%, transparent);
+}
+.nav-group {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+.nav-group-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  padding: 6px 12px 2px;
+}
+.collapsed .nav-group-label {
+  display: none;
+}
+.nav-logout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.nav-logout:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 70%, var(--line));
+}
+.admin-menu-button {
+  display: none;
+}
+.admin-page {
+  display: grid;
+  gap: 16px;
+}
+.admin-section {
+  margin: 8px 0 0;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.admin-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.admin-kpi {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+}
+.admin-kpi > span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.admin-kpi strong {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.admin-kpi small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.admin-currency-grid,
+.admin-three {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.admin-dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.admin-dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+.admin-dl > div:last-child {
+  border-bottom: 0;
+}
+.admin-dl dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: none;
+}
+.admin-dl dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.admin-dl code {
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+.admin-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.admin-filters select,
+.admin-filters input,
+.page-head .actions select {
+  min-height: 38px;
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 220px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.search-field input {
+  border: 0;
+  background: transparent;
+  flex: 1;
+  min-height: 36px;
+  outline: none;
+}
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.admin-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.admin-table td {
+  padding: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.admin-table tr.clickable {
+  cursor: pointer;
+}
+.admin-table tbody tr:hover {
+  background: color-mix(in srgb, var(--brand-glacier, #38bdf8) 6%, transparent);
+}
+.th-sort {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.user-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.user-cell .avatar,
+.admin-list .avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 0.75rem;
+}
+.avatar.large {
+  width: 56px;
+  height: 56px;
+  font-size: 1.2rem;
+}
+.user-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.user-head h1 {
+  margin: 0;
+}
+.status-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  border: 1px solid transparent;
+}
+.status-active,
+.status-success,
+.status-sent {
+  color: color-mix(in srgb, #16a34a 85%, var(--ink));
+  background: color-mix(in srgb, #34d399 16%, transparent);
+}
+.status-suspended,
+.status-pending,
+.status-expired {
+  color: color-mix(in srgb, #b45309 85%, var(--ink));
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+}
+.status-deleted,
+.status-failure,
+.status-failed,
+.status-denied,
+.status-revoked {
+  color: color-mix(in srgb, #be123c 85%, var(--ink));
+  background: color-mix(in srgb, #fb7185 16%, transparent);
+}
+.read-only-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--brand-ocean, #2563eb);
+  background: color-mix(in srgb, var(--brand-glacier, #38bdf8) 14%, transparent);
+  vertical-align: middle;
+}
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 80%, var(--line));
+}
+.admin-tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.admin-tabs button.active {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.3);
+}
+.admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.admin-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+.admin-list li > a,
+.admin-list li > span:not(.avatar):not(.status-pill) {
+  display: grid;
+  flex: 1;
+}
+.admin-list small {
+  color: var(--muted);
+}
+.admin-rank {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.admin-rank li span {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+.row-menu {
+  position: relative;
+}
+.row-menu-list {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  display: grid;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.45);
+}
+.row-menu-list button {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.row-menu-list button:hover {
+  background: color-mix(in srgb, var(--brand-glacier, #38bdf8) 12%, transparent);
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.pager > span:first-child {
+  margin-right: auto;
+}
+.confirm-body p {
+  margin: 0 0 6px;
+}
+.row.wrap {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+}
+.admin-chart {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .admin-menu-button {
+    display: inline-flex;
+  }
+  .admin-console .bottom-nav {
+    display: none;
+  }
+  .admin-dl > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .admin-dl dd {
+    text-align: left;
+  }
+}
+
+/* Admin console: neutralise inherited personal-shell rules. */
+.admin-console .sidebar nav .nav-group a:last-child,
+.admin-console nav .nav-group a:last-child {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 10px;
+}
+.admin-console .nav-group + .nav-logout,
+.mobile-menu .nav-logout {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  justify-content: flex-start;
+}
+.admin-filters label.search-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.admin-page .admin-kpis > .card.card,
+.admin-page .admin-currency-grid > .card.card,
+.admin-page .admin-three > .card.card {
+  margin: 0;
+}
+.admin-list li > span.avatar {
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+}
+.admin-list li > .status-pill {
+  flex: 0 0 auto;
+  display: inline-block;
+}
+
+/* ---------------------------------------------------------------------------
    Glacier Financial Glass refinement layer.
    Brand tokens from the approved reference; surfaces become frosted glass over
    a soft glacier backdrop. Text colors keep their contrast-checked values.

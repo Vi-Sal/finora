@@ -13,13 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   House,
   ArrowLeftRight,
-  Wallet,
-  ChartPie,
   Target,
-  Repeat2,
-  CalendarDays,
-  ChartNoAxesColumnIncreasing,
-  Settings,
   Bell,
   Plus,
   PanelLeftClose,
@@ -30,9 +24,10 @@ import {
   Moon,
   ChevronDown,
 } from "lucide-react";
-import { useData, useSave, ApiError } from "../services/api";
+import { api, useData, useSave, ApiError } from "../services/api";
 import { useLiveUpdates } from "../services/live";
 import { Workspace } from "./context";
+import { allowedMenus, NavItems } from "./navigation";
 import { useUI } from "../stores/ui";
 import { Brand, Busy, ErrorBox, Empty } from "../components/glass/System";
 import { GlassModal } from "../components/ui/dialog";
@@ -55,17 +50,19 @@ const Dashboard = lazy(() => import("../features/dashboard/Overview")),
   Calendar = lazy(() => import("../features/calendar/Calendar")),
   Analytics = lazy(() => import("../features/analytics/Analytics")),
   SettingsView = lazy(() => import("../features/settings/Settings"));
-const links = [
-  ["Dashboard", "/dashboard", House],
-  ["Transactions", "/transactions", ArrowLeftRight],
-  ["Wallets", "/wallets", Wallet],
-  ["Budgets", "/budgets", ChartPie],
-  ["Savings", "/savings", Target],
-  ["Recurring", "/recurring", Repeat2],
-  ["Calendar", "/calendar", CalendarDays],
-  ["Analytics", "/analytics", ChartNoAxesColumnIncreasing],
-  ["Settings", "/settings", Settings],
-] as const;
+/** Routes implemented by the personal (USER) shell; menus outside this list are ignored. */
+const USER_ROUTES = [
+  "/dashboard",
+  "/transactions",
+  "/wallets",
+  "/budgets",
+  "/savings",
+  "/recurring",
+  "/calendar",
+  "/analytics",
+  "/settings",
+];
+const AdminShell = lazy(() => import("../features/admin/AdminShell"));
 export default function App() {
   return (
     <Routes>
@@ -120,11 +117,38 @@ function Session() {
         <Link to="/demo">Explore the demo</Link>
       </div>
     );
+  if (me.data && me.data.role !== "USER" && me.data.role !== "ADMIN") return <NoAccess />;
   if (me.data?.must_change_password)
     return <ForcedPasswordChange username={me.data.username || ""} fullName={me.data.full_name} />;
   if (!me.data || !prefs.data) return <Busy />;
+  if (me.data.role === "ADMIN")
+    return (
+      <Suspense fallback={<Busy />}>
+        <AdminShell user={me.data} />
+      </Suspense>
+    );
   if (!prefs.data.onboarded) return <Onboarding user={me.data} />;
   return <Shell user={me.data} prefs={prefs.data} />;
+}
+/** Signed in, but the account has no valid role: nothing is shown (deny by default). */
+function NoAccess() {
+  return (
+    <div className="session-error">
+      <Brand />
+      <Empty title="This account has no access">
+        Contact Finora support. You can sign out and try another account.
+      </Empty>
+      <button
+        className="primary"
+        onClick={async () => {
+          await api("/auth/logout", "POST").catch(() => undefined);
+          location.assign("/");
+        }}
+      >
+        Sign out
+      </button>
+    </div>
+  );
 }
 function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
   const { pathname } = useLocation(),
@@ -140,19 +164,12 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
     notices = useData<Datum[]>("/notifications");
   // Real-time refresh when data changes elsewhere (Telegram, another tab, recurring runs).
   useLiveUpdates();
+  // Navigation comes from /me (database-driven menus), limited to routes this shell implements.
+  const menus = allowedMenus(user.menus, USER_ROUTES),
+    paths = menus.flatMap((m) => [m.path, ...(m.children || []).map((c) => c.path)]),
+    home = paths.includes(user.default_route || "") ? user.default_route! : paths[0] || "/dashboard";
   const add = (initial?: Datum, date?: string) => setEntry({ initial, date }),
-    nav = links.map(([name, path, I]) => (
-      <NavLink
-        aria-label={name}
-        title={name}
-        key={path}
-        to={path}
-        onClick={() => setMore(false)}
-      >
-        <I size={19} />
-        <span>{name}</span>
-      </NavLink>
-    ));
+    nav = <NavItems menus={menus} onNavigate={() => setMore(false)} />;
   const privacyToggle = () => {
     setPrivacy(!privacy);
     save.mutate({
@@ -201,7 +218,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
             </button>
             <span className="crumb">
               Workspace <span>/</span>{" "}
-              {links.find((l) => l[1] === pathname)?.[0] || "Dashboard"}
+              {menus.find((m) => m.path === pathname)?.label || "Dashboard"}
             </span>
             <Link to="/dashboard" className="mobile-brand">
               <Brand />
@@ -238,32 +255,34 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
           <section className="page-content">
             <Suspense fallback={<Busy />}>
               <Routes>
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/transactions" element={<Transactions />} />
-                <Route path="/wallets" element={<Wallets />} />
-                <Route path="/budgets" element={<Budgets />} />
-                <Route path="/savings" element={<Savings />} />
-                <Route path="/recurring" element={<Recurring />} />
-                <Route path="/calendar" element={<Calendar />} />
-                <Route path="/analytics" element={<Analytics />} />
-                <Route path="/settings" element={<SettingsView />} />
-                <Route
-                  path="*"
-                  element={<Navigate to="/dashboard" replace />}
-                />
+                {paths.includes("/dashboard") && <Route path="/dashboard" element={<Dashboard />} />}
+                {paths.includes("/transactions") && <Route path="/transactions" element={<Transactions />} />}
+                {paths.includes("/wallets") && <Route path="/wallets" element={<Wallets />} />}
+                {paths.includes("/budgets") && <Route path="/budgets" element={<Budgets />} />}
+                {paths.includes("/savings") && <Route path="/savings" element={<Savings />} />}
+                {paths.includes("/recurring") && <Route path="/recurring" element={<Recurring />} />}
+                {paths.includes("/calendar") && <Route path="/calendar" element={<Calendar />} />}
+                {paths.includes("/analytics") && <Route path="/analytics" element={<Analytics />} />}
+                {paths.includes("/settings") && <Route path="/settings" element={<SettingsView />} />}
+                {/* Unknown or unauthorised paths (including /admin/*) go to the role's home. */}
+                <Route path="*" element={<Navigate to={home} replace />} />
               </Routes>
             </Suspense>
           </section>
         </main>
         <nav className="bottom-nav">
-          <NavLink to="/dashboard">
-            <House />
-            Home
-          </NavLink>
-          <NavLink to="/transactions">
-            <ArrowLeftRight />
-            Activity
-          </NavLink>
+          {paths.includes("/dashboard") && (
+            <NavLink to="/dashboard">
+              <House />
+              Home
+            </NavLink>
+          )}
+          {paths.includes("/transactions") && (
+            <NavLink to="/transactions">
+              <ArrowLeftRight />
+              Activity
+            </NavLink>
+          )}
           <button
             className="mobile-add"
             aria-label="Quick add transaction"
@@ -271,10 +290,12 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
           >
             <Plus />
           </button>
-          <NavLink to="/savings">
-            <Target />
-            Savings
-          </NavLink>
+          {paths.includes("/savings") && (
+            <NavLink to="/savings">
+              <Target />
+              Savings
+            </NavLink>
+          )}
           <button onClick={() => setMore(!more)}>
             <Menu />
             More
