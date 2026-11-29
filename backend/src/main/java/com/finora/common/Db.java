@@ -57,6 +57,11 @@ public class Db {
 
   private UUID activeUser(org.springframework.security.core.Authentication auth) {
     var principal = auth == null ? null : auth.getPrincipal();
+    // A web request's principal comes from Tokens.authenticate, which has just checked in the same
+    // request that the session is live and the account ACTIVE: no second lookup needed.
+    if (principal instanceof com.finora.security.FinoraPrincipal fp && fp.sessionId() != null
+        && org.springframework.web.context.request.RequestContextHolder.getRequestAttributes() != null)
+      return fp.id();
     java.util.Optional<com.finora.user.Profile> profile =
         principal instanceof com.finora.security.FinoraPrincipal p
             ? profiles.findById(p.id())

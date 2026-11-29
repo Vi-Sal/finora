@@ -310,8 +310,12 @@ public class Reports {
    * available, so a missing exchange rate never produces an unsupported statement.
    */
   public List<Map<String, Object>> insights(Period p) {
+    return insights(p, summary(p));
+  }
+
+  /** Insights from an already computed summary (shared with the summary card through the cache). */
+  public List<Map<String, Object>> insights(Period p, Map<String, Object> m) {
     List<Map<String, Object>> out = new ArrayList<>();
-    var m = summary(p);
     @SuppressWarnings("unchecked")
     var changes = (Map<String, Object>) m.get("changes");
     @SuppressWarnings("unchecked")
