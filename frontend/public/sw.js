@@ -29,7 +29,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
   if (
     req.mode === "navigate" &&
-    /^\/(|dashboard|transactions|wallets|budgets|savings|recurring|calendar|analytics|settings|demo|onboarding)$/.test(
+    /^\/(|dashboard|transactions|wallets|budgets|savings|recurring|calendar|analytics|financial-health|admin\/financial-health|settings|demo|onboarding)$/.test(
       url.pathname,
     )
   ) {

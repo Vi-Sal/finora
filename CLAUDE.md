@@ -72,3 +72,9 @@ docker build -t finora:local .
 ## Known limitations
 
 Receipts need Supabase Storage variables. Goal covers are limited to the built-in glacier image. Telegram re-linking (switching to another Telegram account) is not built yet. See `docs/PROJECT_STATUS.md`.
+
+## Financial Health (Finora 1.9)
+
+- V11 adds Financial Health permissions, menus, settings, calculation state and observed snapshots. Use V12 or later for subsequent schema changes.
+- Keep one scoring policy in `financialhealth/HealthPolicy.java`. Simulations are read-only. Preserve historical observations and their policy/FX assumptions. Administrator endpoints are cohort-only.
+- See `docs/FINANCIAL_HEALTH_ARCHITECTURE.md` and `docs/FINANCIAL_HEALTH_SCORING_MODEL.md`.

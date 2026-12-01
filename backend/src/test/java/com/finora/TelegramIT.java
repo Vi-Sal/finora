@@ -31,6 +31,7 @@ import org.testcontainers.junit.jupiter.*;
 /** Finora Bot end to end through the webhook, with the Telegram HTTP API mocked. */
 @Testcontainers
 @SpringBootTest(
+    classes = Finora.class,
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
       "finora.scheduler-delay=600000",
@@ -42,6 +43,7 @@ import org.testcontainers.junit.jupiter.*;
       "TELEGRAM_MODE=webhook",
       "TELEGRAM_SCHEDULER_SECRET=test-scheduler-secret-1",
       "TELEGRAM_ADMIN_CHAT_ID=-1009990001",
+      "TELEGRAM_ADMIN_SERVICE_ALERTS=true",
       "AUTH_BREACHED_PASSWORD_CHECK=false",
       "AUTH_OTP_HMAC_SECRET=test-only-otp-secret-with-at-least-32-bytes"
     })
@@ -386,10 +388,12 @@ class TelegramIT {
 
   @Test
   void serviceStartAndStopAreAlertedToTheAdminChat() throws Exception {
-    // The start alert was queued when the application became ready.
-    var started = db.rows("select message_data::text m from telegram_outbox where chat_id=-1009990001 and message_data::text like '%Finora started%'");
-    assertFalse(started.isEmpty(), "start alert queued");
-    assertTrue(started.getFirst().get("m").toString().contains("Startup:"));
+    // Delivered outbox payloads are redacted. Assert the mocked delivery after the test stubs
+    // are installed, so startup ordering and background flush timing cannot erase the assertion.
+    serviceAlerts.ready(org.mockito.Mockito.mock(org.springframework.boot.context.event.ApplicationReadyEvent.class));
+    for (int i = 0; i < 200 && adminAlerts().stream().noneMatch(t -> t.contains("Finora started")); i++) Thread.sleep(25);
+    String started = adminAlerts().stream().filter(t -> t.contains("Finora started")).findFirst().orElseThrow();
+    assertTrue(started.contains("Startup:"));
     // The stop alert is sent directly during shutdown (called here without closing the context).
     serviceAlerts.stop();
     String stop = adminAlerts().stream().filter(t -> t.contains("Finora stopping")).findFirst().orElseThrow();
@@ -722,5 +726,34 @@ class TelegramIT {
     assertEquals("+85598765432", u.get("phone_number"));
     assertEquals("TELEGRAM_CONTACT", u.get("phone_number_source"));
     http.perform(get("/api/v1/auth/me").with(as(principal))).andExpect(jsonPath("$.has_phone").value(true));
+  }
+
+  @Test
+  void financialHealthMenuAndPurchaseSimulationUsePrivateLinkedAccount() throws Exception {
+    link();
+    text("/health");
+    assertTrue(lastText().contains("Financial Health"),lastText());
+    text("/healthscore");
+    assertTrue(lastText().contains("Score breakdown"),lastText());
+    var count=db.rows("select id from transactions where user_id=:u","u",user).size();
+    text("/healthsimulate");
+    assertTrue(lastText().contains("purchase amount"),lastText());
+    text("0");
+    assertTrue(lastText().contains("Illustrative score"),lastText());
+    text("/healthsimulate");
+    var state=db.row("""
+        select c.state_data->>'nonce' nonce from telegram_conversations c
+        join telegram_accounts a on a.id=c.telegram_account_id where a.user_id=:u
+        ""","u",user);
+    String button="hs:"+state.get("nonce")+":income";
+    press(button);
+    assertTrue(lastText().contains("Increase monthly income"),lastText());
+    text("20");
+    assertTrue(lastText().contains("Illustrative score"),lastText());
+    press(button);
+    assertTrue(lastText().contains("has expired"),lastText());
+    assertEquals(count,db.rows("select id from transactions where user_id=:u","u",user).size());
+    text("/health","group");
+    assertTrue(lastText().contains("private chat"),lastText());
   }
 }

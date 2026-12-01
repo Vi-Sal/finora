@@ -184,7 +184,7 @@ class AdminIT {
     assertEquals("/dashboard", me.get("default_route").asText());
     var codes = new ArrayList<String>();
     me.get("menus").forEach(m -> codes.add(m.get("code").asText()));
-    assertEquals(List.of("DASHBOARD", "TRANSACTIONS", "WALLETS", "BUDGETS", "SAVINGS", "RECURRING", "CALENDAR", "ANALYTICS", "SETTINGS"), codes);
+    assertEquals(List.of("DASHBOARD", "TRANSACTIONS", "WALLETS", "BUDGETS", "SAVINGS", "RECURRING", "CALENDAR", "ANALYTICS", "SETTINGS", "FINANCIAL_HEALTH"), codes);
     assertFalse(me.toString().contains("ADMIN_DASHBOARD"));
     assertFalse(me.toString().contains("password_hash"));
 

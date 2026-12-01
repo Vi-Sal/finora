@@ -114,3 +114,7 @@ The fixture binds to 127.0.0.1:18080, creates a disposable PostgreSQL container 
 - [Financial rules](docs/financial-rules.md) · [Project status](docs/PROJECT_STATUS.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Development handover](docs/HANDOVER.md)
 - Agent guidance for Claude Code and Codex: [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md)
 
+
+## Financial Health Intelligence
+
+Find Financial Health in the personal menu after V11. The dashboard shows assessment status and coverage, with detailed indicators, simulation, emergency fund settings and recorded history in the feature page. See the [scoring model](docs/FINANCIAL_HEALTH_SCORING_MODEL.md), [deployment guide](docs/FINANCIAL_HEALTH_DEPLOYMENT.md) and [Telegram commands](docs/FINANCIAL_HEALTH_TELEGRAM.md).
