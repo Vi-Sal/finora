@@ -1,0 +1,21 @@
+.health-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1rem; margin-block:1rem; }
+.health-heading { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap; }
+.health-heading > :last-child { margin-inline-start:auto; }
+.health-gauge-row { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; padding-block:1rem; }
+.health-gauge-row h2 { text-transform:capitalize; }
+.health-gauge { position:relative; display:grid; place-items:center; width:7.5rem; aspect-ratio:1; flex:none; text-align:center; }
+.health-gauge svg { width:100%; position:absolute; inset:0; transform:rotate(-90deg); }
+.health-gauge circle { stroke:var(--line); stroke-width:8; fill:none; }
+.health-gauge circle.health-gauge-fill { stroke:var(--blue); stroke-linecap:round; transition:stroke-dasharray .6s ease-out; }
+.health-gauge strong { font-size:2rem; }
+.health-chart { height:18rem; width:100%; min-width:0; }
+.health-widget { margin-block:1rem; }
+.health-comparison { margin-block:1rem; }
+@media(prefers-reduced-motion:reduce){.health-gauge circle.health-gauge-fill {transition:none;}}
+.health-gauge-row[data-health-level=EXCELLENT] { --health-accent:#14804a; }
+.health-gauge-row[data-health-level=HEALTHY] { --health-accent:#269e69; }
+.health-gauge-row[data-health-level=STABLE] { --health-accent:#bb7b13; }
+.health-gauge-row[data-health-level=NEEDS_ATTENTION] { --health-accent:#ca631d; }
+.health-gauge-row[data-health-level=AT_RISK] { --health-accent:#cb4a59; }
+.health-gauge circle.health-gauge-fill { stroke:var(--health-accent,var(--blue)); }
+.health-grid dd,.health-grid dt { overflow-wrap:anywhere; }

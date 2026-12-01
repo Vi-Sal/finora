@@ -1,3 +1,4 @@
+import {HealthWidget} from "../financial-health/Health";
 import { Trends } from "./Trends";
 import {
   GlassDropdown,
@@ -461,6 +462,7 @@ export default function Overview() {
           </label>
         </div>
       )}
+      <HealthWidget/>
       {s.error ? (
         <ErrorBox error={s.error} retry={() => s.refetch()} />
       ) : (

@@ -31,7 +31,8 @@ public class WebChanges implements WebMvcConfigurer, HandlerInterceptor {
     registry
         .addInterceptor(this)
         .addPathPatterns("/api/v1/**")
-        .excludePathPatterns("/api/v1/auth/**", "/api/v1/integrations/telegram/webhook", "/api/v1/internal/**");
+        .excludePathPatterns("/api/v1/auth/**", "/api/v1/integrations/telegram/webhook", "/api/v1/internal/**",
+            "/api/v1/financial-health/simulate", "/api/v1/financial-health/recalculate");
   }
 
   @Override

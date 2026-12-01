@@ -15,6 +15,7 @@ const Dashboard = lazy(() => import("./AdminDashboard")),
   Users = lazy(() => import("./AdminUsers")),
   UserDetail = lazy(() => import("./AdminUserDetail")),
   Analytics = lazy(() => import("./AdminAnalytics")),
+  Health = lazy(() => import("../financial-health/AdminHealth")),
   Audit = lazy(() => import("./AdminMonitoring").then((m) => ({ default: m.AuditLogs }))),
   Telegram = lazy(() => import("./AdminMonitoring").then((m) => ({ default: m.TelegramPage }))),
   System = lazy(() => import("./AdminMonitoring").then((m) => ({ default: m.SystemPage }))),
@@ -26,6 +27,7 @@ const ADMIN_ROUTES = [
   "/admin/dashboard",
   "/admin/users",
   "/admin/analytics",
+  "/admin/financial-health",
   "/admin/audit-logs",
   "/admin/telegram",
   "/admin/system",
@@ -109,6 +111,7 @@ export default function AdminShell({ user }: { user: Profile }) {
                 {has("/admin/dashboard") && <Route path="/admin/dashboard" element={<Dashboard />} />}
                 {has("/admin/users") && <Route path="/admin/users" element={<Users />} />}
                 {has("/admin/users") && <Route path="/admin/users/:userId" element={<UserDetail />} />}
+                {has("/admin/financial-health") && <Route path="/admin/financial-health" element={<Health />} />}
                 {has("/admin/analytics") && <Route path="/admin/analytics" element={<Analytics />} />}
                 {has("/admin/audit-logs") && <Route path="/admin/audit-logs" element={<Audit />} />}
                 {has("/admin/telegram") && <Route path="/admin/telegram" element={<Telegram />} />}

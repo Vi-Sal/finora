@@ -147,7 +147,7 @@ class FinanceIT {
   @Test
   void migrationAndAllowlist() {
     assertEquals(
-        43,
+        52,
         db.jdbc
             .sql(
                 "select count(*) from information_schema.tables where table_schema='finora' and"
@@ -961,5 +961,54 @@ class FinanceIT {
             .getResponse()
             .getCookies();
     assertEquals(-1, cookie(shortLived, Tokens.REFRESH).getMaxAge());
+  }
+
+  @Test
+  void financialHealthUsesRealRecordsAndKeepsSimulationReadOnly() throws Exception {
+    UUID user=u;
+    var access=new FinoraPrincipal(u,principal.username(),false,null,"USER",Set.of(
+        "FINANCIAL_HEALTH_VIEW_OWN","FINANCIAL_HEALTH_HISTORY_VIEW_OWN","FINANCIAL_HEALTH_SIMULATE_OWN",
+        "FINANCIAL_HEALTH_SETTINGS_MANAGE_OWN","FINANCIAL_HEALTH_REPORT_EXPORT_OWN"));
+    String path="/api/v1/financial-health";
+    http.perform(get(path+"/overview").with(as(access))).andExpect(status().isOk())
+        .andExpect(jsonPath("$.result.status").value("INSUFFICIENT_DATA"));
+    var body="{\"debtStatus\":\"NONE\",\"obligationsConfirmed\":true,\"emergencyConfirmed\":true}";
+    http.perform(patch(path+"/settings").with(as(access)).with(csrf()).contentType("application/json").content(body))
+        .andExpect(status().isOk());
+    http.perform(patch(path+"/settings").with(as(access)).with(csrf()).contentType("application/json")
+        .content("{\"walletIds\":[\""+UUID.randomUUID()+"\"]}")).andExpect(status().isUnprocessableEntity());
+    var health=get(path+"/overview").with(as(access));
+    http.perform(health).andExpect(status().isOk()).andExpect(jsonPath("$.result.coverage").value(25));
+    http.perform(get(path+"/history").with(as(access))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+    var start=today.minusDays(40);
+    ledger.post(user,new Ledger.Entry("INCOME","Health test income",new BigDecimal("100"),w,null,
+        income,start,null,null,null,null,null),UUID.randomUUID());
+    ledger.post(user,new Ledger.Entry("EXPENSE","Health test expense",new BigDecimal("25"),w,null,
+        category,today,null,null,null,null,null),UUID.randomUUID());
+    http.perform(patch(path+"/settings").with(as(access)).with(csrf()).contentType("application/json").content(body))
+        .andExpect(status().isOk());
+    http.perform(get(path+"/overview").with(as(access))).andExpect(status().isOk())
+        .andExpect(jsonPath("$.result.components[0].score").value("100"));
+    int before=db.rows("select id from transactions where user_id=:u","u",user).size();
+    http.perform(post(path+"/simulate").with(as(access)).with(csrf()).contentType("application/json")
+        .content("{\"purchase\":\"0\"}")).andExpect(status().isOk())
+        .andExpect(jsonPath("$.projected.result.status").value("INSUFFICIENT_DATA"));
+    assertEquals(before,db.rows("select id from transactions where user_id=:u","u",user).size());
+    http.perform(get("/api/v1/admin/financial-health/overview").with(as(access))).andExpect(status().isForbidden());
+    http.perform(get(path+"/reports/"+java.time.YearMonth.from(today).minusMonths(2)+"/pdf").with(as(access)))
+        .andExpect(status().isNotFound());
+    var month=java.time.YearMonth.from(today).minusMonths(1);
+    db.run("""
+        insert into financial_health_scores(user_id,day,kind,period_end,currency,version,score,coverage,status,result)
+        select user_id,:d,'MONTHLY',:d,currency,version,score,coverage,status,result
+        from financial_health_scores where user_id=:u and kind='DAILY' and day=:today
+        ""","d",month.atEndOfMonth(),"u",user,"today",today);
+    http.perform(get(path+"/reports/"+month+"/pdf").with(as(access))).andExpect(status().isOk())
+        .andExpect(content().contentType("application/pdf"))
+        .andExpect(content().string(org.hamcrest.Matchers.startsWith("%PDF-1.4")));
+    var outsider=principal("test@example.invalid",true);
+    var reportOnly=new FinoraPrincipal(outsider.id(),outsider.username(),false,null,"USER",
+        Set.of("FINANCIAL_HEALTH_REPORT_EXPORT_OWN"));
+    http.perform(get(path+"/reports/"+month+"/pdf").with(as(reportOnly))).andExpect(status().isNotFound());
   }
 }

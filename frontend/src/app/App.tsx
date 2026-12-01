@@ -49,6 +49,7 @@ const Dashboard = lazy(() => import("../features/dashboard/Overview")),
   Recurring = lazy(() => import("../features/recurring/Recurring")),
   Calendar = lazy(() => import("../features/calendar/Calendar")),
   Analytics = lazy(() => import("../features/analytics/Analytics")),
+  Health = lazy(() => import("../features/financial-health/Health")),
   SettingsView = lazy(() => import("../features/settings/Settings"));
 /** Routes implemented by the personal (USER) shell; menus outside this list are ignored. */
 const USER_ROUTES = [
@@ -60,6 +61,7 @@ const USER_ROUTES = [
   "/recurring",
   "/calendar",
   "/analytics",
+  "/financial-health",
   "/settings",
 ];
 const AdminShell = lazy(() => import("../features/admin/AdminShell"));
@@ -262,6 +264,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
                 {paths.includes("/savings") && <Route path="/savings" element={<Savings />} />}
                 {paths.includes("/recurring") && <Route path="/recurring" element={<Recurring />} />}
                 {paths.includes("/calendar") && <Route path="/calendar" element={<Calendar />} />}
+                {paths.includes("/financial-health") && <Route path="/financial-health" element={<Health />} />}
                 {paths.includes("/analytics") && <Route path="/analytics" element={<Analytics />} />}
                 {paths.includes("/settings") && <Route path="/settings" element={<SettingsView />} />}
                 {/* Unknown or unauthorised paths (including /admin/*) go to the role's home. */}

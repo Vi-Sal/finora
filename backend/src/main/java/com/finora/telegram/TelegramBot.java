@@ -67,6 +67,15 @@ public class TelegramBot {
           new Command("yearly", "Yearly report", "របាយការណ៍ប្រចាំឆ្នាំ", VIEW_SUMMARIES, true),
           new Command("spending", "Spending by category", "ចំណាយតាមប្រភេទ", VIEW_SUMMARIES, true),
           new Command("cashflow", "Income versus expenses", "ចំណូល និងចំណាយ", VIEW_SUMMARIES, true),
+          new Command("health", "Financial Health", "សុខភាពហិរញ្ញវត្ថុ", VIEW_SUMMARIES, true),
+          new Command("healthscore", "Score breakdown", "ព័ត៌មានលម្អិតពិន្ទុ", VIEW_SUMMARIES, true),
+          new Command("healthhistory", "Score history", "ប្រវត្តិពិន្ទុ", VIEW_SUMMARIES, true),
+          new Command("healthtips", "Improvement tips", "គន្លឹះកែលម្អ", VIEW_SUMMARIES, true),
+          new Command("healthreport", "Monthly health report", "របាយការណ៍ប្រចាំខែ", VIEW_SUMMARIES, true),
+          new Command("healthsimulate", "Financial simulator", "ការក្លែងស្ថានការណ៍ហិរញ្ញវត្ថុ", VIEW_SUMMARIES, true),
+          new Command("emergencyfund", "Emergency fund", "មូលនិធិបន្ទាន់", VIEW_SUMMARIES, true),
+          new Command("healthachievements", "Financial achievements", "សមិទ្ធផលហិរញ្ញវត្ថុ", VIEW_SUMMARIES, true),
+          new Command("healthnotifications", "Health notifications", "ការជូនដំណឹងសុខភាពហិរញ្ញវត្ថុ", VIEW_SUMMARIES, true),
           new Command("insights", "Financial insights", "ការយល់ដឹងហិរញ្ញវត្ថុ", VIEW_SUMMARIES, true),
           new Command("report", "Monthly report with navigation", "របាយការណ៍ខែ", VIEW_SUMMARIES, true),
           new Command("calendar", "Upcoming financial activities", "ប្រតិទិនហិរញ្ញវត្ថុ", VIEW_SUMMARIES, true),
@@ -100,6 +109,7 @@ public class TelegramBot {
   private final TransactionTemplate tx;
   private final AdminAlerts alerts;
   private final TelegramIdentity identity;
+  private final com.finora.financialhealth.HealthService health;
   private final Map<Long, long[]> rate = new ConcurrentHashMap<>();
 
   public TelegramBot(
@@ -117,7 +127,9 @@ public class TelegramBot {
       Recurring recurring,
       TransactionTemplate tx,
       AdminAlerts alerts,
-      TelegramIdentity identity) {
+      TelegramIdentity identity,
+      com.finora.financialhealth.HealthService health) {
+    this.health=health;
     this.db = db;
     this.alerts = alerts;
     this.identity = identity;
@@ -292,6 +304,7 @@ public class TelegramBot {
       case "yearly" -> period(c, "yearly");
       case "spending" -> spending(c);
       case "cashflow" -> period(c, "cashflow");
+      case "health", "healthscore", "healthhistory", "healthtips", "healthreport", "healthsimulate", "emergencyfund", "healthachievements", "healthnotifications" -> financialHealth(c,name);
       case "insights" -> insights(c);
       case "calendar" -> calendar(c);
       case "bills", "subscriptions", "recurring" -> bills(c, name);
@@ -315,6 +328,7 @@ public class TelegramBot {
     var conv = store.conversation(c.a().id());
     if (conv.isPresent()) {
       String type = (String) conv.get().get("conversation_type");
+      var conversationState=store.state(conv.get());
       store.endConversation(c.a().id());
       switch (type) {
         case "EXPENSE" -> {
@@ -327,6 +341,10 @@ public class TelegramBot {
         }
         case "TRANSFER" -> {
           draft(c, input.toLowerCase(Locale.ROOT).startsWith("transfer") ? input : "transfer " + input, "TRANSFER");
+          return;
+        }
+        case "HEALTH_SIMULATION" -> {
+          simulateHealth(c,input,conversationState.path("scenario").asText("purchase"));
           return;
         }
         case "SEARCH" -> {
@@ -379,6 +397,7 @@ public class TelegramBot {
             List.of(button(text.t(l, "btn.dashboard"), "m:report"), button(text.t(l, "btn.budgets"), "m:budgets")),
             List.of(button(text.t(l, "btn.bills"), "m:bills"), button(text.t(l, "btn.calendar"), "m:calendar")),
             List.of(button(text.t(l, "btn.analytics"), "m:spending"), button(text.t(l, "btn.notifications"), "m:notifications")),
+            List.of(button(healthLabel(c,"health"), "m:health")),
             List.of(button(text.t(l, "btn.settings"), "m:settings"), button(text.t(l, "btn.help"), "m:help")),
             List.of(link(text.t(l, "btn.web"), props.baseUrl + "/dashboard")));
     show(c, body, keyboard(rows));
@@ -627,7 +646,28 @@ public class TelegramBot {
   private void callback(Ctx c, String data) {
     String[] part = data.split(":");
     switch (part[0]) {
-      case "m" -> menuItem(c, part[1]);
+      case "m" -> { if (part.length == 2) menuItem(c, part[1]); }
+      case "hs" -> {
+        if (part.length!=3 || c.a().privacy() || !store.allowed(c.a().id(),VIEW_SUMMARIES)) return;
+        var active=store.conversation(c.a().id());
+        if (active.isEmpty() || !"HEALTH_SIMULATION".equals(active.get().get("conversation_type"))
+            || !store.state(active.get()).path("nonce").asText().equals(part[1])
+            || !List.of("income","expenses","emergency","debt","purchase").contains(part[2])) {
+          reply(c,text.t(c.lang(),"health.expired"),home(c));
+          return;
+        }
+        var state=store.node().put("scenario",part[2]).put("nonce",part[1]);
+        store.startConversation(c.a().id(),"HEALTH_SIMULATION","AMOUNT",state);
+        show(c,text.t(c.lang(),"health.amount",text.t(c.lang(),"health.scenario."+part[2])),
+            keyboard(List.of(button(text.t(c.lang(),"btn.home"),"m:health"))));
+      }
+      case "hn" -> {
+        if (part.length!=3 || !Set.of("weekly","monthly").contains(part[1])
+            || !Set.of("on","off").contains(part[2]) || !store.allowed(c.a().id(),VIEW_SUMMARIES)
+            || !store.allowed(c.a().id(),RECEIVE_REPORTS)) return;
+        actor.run(c.a().userId(),()->health.notification(c.a().userId(),part[1].equals("weekly"),part[2].equals("on")));
+        financialHealth(c,"healthnotifications");
+      }
       case "lang" -> {
         db.run("update telegram_preferences set language=:l,updated_at=now() where telegram_account_id=:a", "l", part[1].equals("km") ? "km" : "en", "a", c.a().id());
         var a = store.byTelegramUser(c.a().telegramUserId()).orElseThrow();
@@ -1223,6 +1263,113 @@ public class TelegramBot {
 
   private void spending(Ctx c) {
     report(c, YearMonth.now(zone(c)), false);
+  }
+
+  private String healthLabel(Ctx c,String name) {
+    var command=COMMANDS.stream().filter(x->x.name().equals(name)).findFirst().orElseThrow();
+    return c.lang().equals("km")?command.km():command.en();
+  }
+
+  private void financialHealth(Ctx c,String command) {
+    var user=c.a().userId();
+    var rows=new ArrayList<List<Map<String,Object>>>();
+    var body=new StringBuilder("<b>").append(html(healthLabel(c,command))).append("</b>");
+    boolean hidden=c.a().privacy();
+    if (command.equals("health")) {
+      for (String item : List.of("healthscore","healthhistory","healthtips","healthsimulate","emergencyfund","healthachievements","healthreport","healthnotifications"))
+        rows.add(List.of(button(healthLabel(c,item),"m:"+item)));
+    }
+    if(command.equals("healthnotifications")) {
+      var preferences=db.rows("select weekly,monthly from financial_health_settings where user_id=:u","u",user);
+      if(store.allowed(c.a().id(),RECEIVE_REPORTS)) {
+        for(String type:List.of("weekly","monthly")) {
+          boolean enabled=!preferences.isEmpty() && Boolean.TRUE.equals(preferences.getFirst().get(type));
+          rows.add(List.of(button(text.t(c.lang(),"health.setting."+type+"."+(enabled?"off":"on")),"hn:"+type+":"+(enabled?"off":"on"))));
+        }
+      }
+      body.append("\n").append(text.t(c.lang(),"health.configure"));
+    } else if (hidden) {
+      body.append("\n").append(text.t(c.lang(),"health.hidden"));
+    } else {
+      switch (command) {
+        case "health","healthscore" -> {
+          var score=actor.as(user,()->health.current(user)).path("result");
+          body.append("\n").append(score.path("score").asText("—")).append(" / 100 · ")
+              .append(html(score.path("status").asText())).append("\n")
+              .append(text.t(c.lang(),"health.coverage",score.path("coverage").asText(),score.path("confidence").asText()));
+          if(command.equals("healthscore"))
+            for(var item:score.path("components"))
+              body.append("\n").append(html(item.path("code").asText())).append(" · ")
+                  .append(item.path("score").asText("—")).append(" / 100");
+        }
+        case "healthhistory" -> {
+          var history=health.history(user,"DAILY",10);
+          if (history.isEmpty()) body.append("\n").append(text.t(c.lang(),"health.empty"));
+          for (var item:history)
+            body.append("\n").append(item.path("observation").path("end").asText()).append(" · ")
+                .append(item.path("result").path("score").asText("—")).append(" / 100");
+        }
+        case "healthtips" -> {
+          var tips=actor.as(user,()->health.recommendations(user));
+          if (tips.isEmpty()) body.append("\n").append(text.t(c.lang(),"health.empty"));
+          for(var tip:tips) body.append("\n• ").append(html(tip.get("description")));
+        }
+        case "emergencyfund" -> {
+          var result=actor.as(user,()->health.current(user));
+          var months=result.path("emergency").path("months");
+          body.append("\n").append(text.t(c.lang(),"health.months",
+            months.isNumber() || months.isTextual()?months.asText().replaceFirst("(\\.\\d{2})\\d+$","$1"):"—"));
+        }
+        case "healthachievements" -> {
+          var awards=db.rows("select code from financial_health_milestones where user_id=:u order by achieved_at desc","u",user);
+          if (awards.isEmpty()) body.append("\n").append(text.t(c.lang(),"health.empty"));
+          for(var award:awards) body.append("\n• ").append(html(award.get("code")));
+        }
+        case "healthreport" -> {
+          var reports=health.history(user,"MONTHLY",3);
+          if(reports.isEmpty()) body.append("\n").append(text.t(c.lang(),"health.empty"));
+          for(var report:reports) {
+            var month=report.path("observation").path("end").asText().substring(0,7);
+            rows.add(List.of(link(month,props.baseUrl+"/api/v1/financial-health/reports/"+month+"/pdf")));
+          }
+        }
+        case "healthsimulate" -> {
+          String nonce=UUID.randomUUID().toString().substring(0,12);
+          var state=store.node().put("nonce",nonce).put("scenario","purchase");
+          store.startConversation(c.a().id(),"HEALTH_SIMULATION","AMOUNT",state);
+          for (String scenario:List.of("income","expenses","emergency","debt","purchase"))
+            rows.add(List.of(button(text.t(c.lang(),"health.scenario."+scenario),"hs:"+nonce+":"+scenario)));
+          body.append("\n").append(text.t(c.lang(),"health.simulate"));
+        }
+        default -> throw new IllegalArgumentException("Unknown financial health action");
+      }
+    }
+    rows.add(List.of(link(text.t(c.lang(),"btn.web"),props.baseUrl+"/financial-health")));
+    rows.add(List.of(button(text.t(c.lang(),"btn.home"),command.equals("health")?"m:home":"m:health")));
+    show(c,body.toString(),keyboard(rows));
+  }
+
+  private void simulateHealth(Ctx c,String input,String scenario) {
+    if(c.a().privacy() || !store.allowed(c.a().id(),VIEW_SUMMARIES)) {
+      reply(c,text.t(c.lang(),"health.hidden"),home(c));
+      return;
+    }
+    try {
+      var amount=new java.math.BigDecimal(input);
+      Db.require((scenario.equals("debt") || amount.signum()>=0),"Enter a nonnegative amount");
+      var hypothetical=new com.finora.financialhealth.HealthService.Scenario(
+          scenario.equals("income")?amount:null,scenario.equals("expenses")?amount.negate():null,
+          scenario.equals("emergency")?amount:null,scenario.equals("debt")?amount:null,
+          scenario.equals("purchase")?amount:null,null,null);
+      var result=actor.as(c.a().userId(),()->health.simulate(c.a().userId(),hypothetical));
+      var before=(com.finora.financialhealth.HealthService.Assessment) result.get("current");
+      var after=(com.finora.financialhealth.HealthService.Assessment) result.get("projected");
+      reply(c,text.t(c.lang(),"health.projected",Objects.toString(before.result().score(),"—"),
+          Objects.toString(after.result().score(),"—"),before.observation().currency()),home(c));
+    } catch (NumberFormatException | ResponseStatusException ex) {
+      store.startConversation(c.a().id(),"HEALTH_SIMULATION","AMOUNT",store.node().put("scenario",scenario));
+      reply(c,text.t(c.lang(),"health.invalid")+"\n"+text.t(c.lang(),"health.amount",text.t(c.lang(),"health.scenario."+scenario)),home(c));
+    }
   }
 
   private void insights(Ctx c) {

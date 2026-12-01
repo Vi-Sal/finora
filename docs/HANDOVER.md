@@ -89,3 +89,7 @@ In this session Java and Node were not on `PATH`. Portable Temurin 21 and Node 2
 - Rotate the bot token in BotFather (it was pasted in a document and chat; now only in `.env`).
 - Production webhook needs the Render URL (`TELEGRAM_WEBHOOK_URL`) and a one-time `TELEGRAM_ADMIN_TASK=register-webhook`.
 - Set the bot profile picture manually in BotFather (`frontend/public/brand/icon-512.png`).
+
+## Finora 1.9 Financial Health
+
+V11 adds private Financial Health assessments, observed history, an in-app simulator, optional debt and emergency settings, monthly PDFs, Telegram commands and cohort analytics. Read [the implementation plan](FINANCIAL_HEALTH_IMPLEMENTATION_PLAN.md), [the architecture](FINANCIAL_HEALTH_ARCHITECTURE.md), and [verification](FINANCIAL_HEALTH_TESTING.md) before changing the model. The 1.8 checkout uses native Telegram-backed authentication and V10 RBAC.

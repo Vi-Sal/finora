@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import {
   Activity,
+  HeartPulse,
   ArrowLeftRight,
   CalendarDays,
   ChartColumn,
@@ -43,6 +44,7 @@ const ICONS: Record<string, LucideIcon> = {
   "scroll-text": ScrollText,
   send: Send,
   activity: Activity,
+  "heart-pulse": HeartPulse,
   "shield-check": ShieldCheck,
 };
 export const icon = (name: string): LucideIcon => ICONS[name] || Circle;

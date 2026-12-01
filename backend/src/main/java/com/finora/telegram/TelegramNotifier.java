@@ -112,6 +112,21 @@ public class TelegramNotifier {
     if (!store.allowed(account, Permission.RECEIVE_REPORTS)) return queued;
     String cur = (String) db.row("select currency from user_preferences where user_id=:u", "u", user).get("currency");
     LocalDate today = now.toLocalDate();
+    var healthPreferences=db.rows("select weekly,monthly from financial_health_settings where user_id=:u and (weekly or monthly)","u",user);
+    if (!healthPreferences.isEmpty() && store.allowed(account,Permission.VIEW_SUMMARIES)) {
+      var preference=healthPreferences.getFirst();
+      var week=today.with(java.time.DayOfWeek.MONDAY);
+      var month=YearMonth.from(today).minusMonths(1);
+      var keyboard=TelegramApi.keyboard(List.of(TelegramApi.link(text.t(lang,"btn.web"),props.baseUrl+"/financial-health")));
+      if (Boolean.TRUE.equals(preference.get("weekly")) && !db.rows(
+          "select 1 from financial_health_scores where user_id=:u and kind='DAILY' and day>=:d and score is not null limit 1","u",user,"d",week.minusDays(7)).isEmpty()) {
+        out.enqueue(account,chat,"HEALTH_WEEKLY","sendMessage",message(chat,text.t(lang,"health.weekly"),keyboard),"health-weekly:"+account+":"+week,at);
+      }
+      if (Boolean.TRUE.equals(preference.get("monthly")) && !db.rows(
+          "select 1 from financial_health_scores where user_id=:u and kind='MONTHLY' and day=:d","u",user,"d",month.atEndOfMonth()).isEmpty()) {
+        out.enqueue(account,chat,"HEALTH_MONTHLY","sendMessage",message(chat,text.t(lang,"health.monthly"),keyboard),"health-monthly:"+account+":"+month,at);
+      }
+    }
     if (Boolean.TRUE.equals(r.get("daily_summary_enabled"))
         && !now.toLocalTime().isBefore(((java.sql.Time) r.get("daily_summary_time")).toLocalTime())) {
       var p = new Reports.Period(user, today, today, cur, null);

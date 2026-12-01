@@ -16,3 +16,7 @@ Finora has one platform administrator who supports accounts. The administrator c
 - set your password
 
 **Audit:** every look at your individual financial summary, and every action on your account, is recorded in an audit log that can't be edited or deleted. Platform-wide rankings use your recorded totals and are visible only to the administrator.
+
+## Financial Health
+
+Finora stores private assessments based on your recorded financial information and optional settings. Your reports and scores are available through your authenticated personal account. Administrators can see aggregate results for sufficiently large cohorts grouped by policy, date and reporting currency. Opt-in Telegram reminders contain a link to Finora.
