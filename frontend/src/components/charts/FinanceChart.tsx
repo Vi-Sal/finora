@@ -158,7 +158,7 @@ export function FinanceChart({
                 <Bar
                   name="Income"
                   dataKey="income"
-                  fill="#3989f6"
+                  fill="var(--chart-income)"
                   radius={[5, 5, 0, 0]}
                   maxBarSize={26}
                 />
@@ -167,7 +167,7 @@ export function FinanceChart({
                 <Bar
                   name="Expenses"
                   dataKey="expenses"
-                  fill="#fb8ba1"
+                  fill="var(--chart-expense)"
                   radius={[5, 5, 0, 0]}
                   maxBarSize={26}
                 />
@@ -186,8 +186,8 @@ export function FinanceChart({
               <Area
                 type="monotone"
                 dataKey="balance"
-                stroke="#3989f6"
-                fill="#71b7ff"
+                stroke="var(--chart-income)"
+                fill="var(--chart-income-soft)"
                 fillOpacity={0.22}
               />
             </AreaChart>

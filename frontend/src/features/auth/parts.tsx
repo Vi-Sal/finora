@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import qrcode from "qrcode-generator";
 import { Check, Eye, EyeOff, Layers3, ShieldCheck } from "lucide-react";
 import { Brand, ThemeSwitch } from "../../components/glass/System";
+import { Cloud, Mascot } from "../../components/theme/Illustrations";
 
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
@@ -25,6 +26,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </header>
       <div className="login-stage">
         <section className="glacier-scene">
+          <div className="scene-retro" aria-hidden="true">
+            <Cloud className="scene-cloud" width={150} />
+            <Mascot name="wallet" size={190} className="scene-mascot-main" />
+            <Mascot name="penny" size={120} className="scene-mascot-side" decor />
+          </div>
           <div className="scene-title">
             <h1>
               Your money.

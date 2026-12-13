@@ -95,7 +95,8 @@ describe("financial presentation", () => {
   it("changes theme and persists appearance", () => {
     render(<ThemeSwitch />);
     fireEvent.click(screen.getByLabelText("dark theme"));
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.appearance).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("glacier");
     expect(localStorage.getItem("finora-theme")).toBe("dark");
   });
   it("hides goals and recent transaction values in privacy mode", () => {

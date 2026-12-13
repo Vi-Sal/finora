@@ -25,6 +25,8 @@ export interface Profile {
   /** Finora 1.10: set when a Telegram profile photo is stored; changes when it changes. */
   avatar_version?: number | null;
   use_telegram_photo?: boolean;
+  /** Finora 2.0 appearance (see themes/theme.types.ts). */
+  appearance?: import("../themes/theme.types").AppearanceSettings;
 }
 export interface MenuItem {
   code: string;

@@ -19,6 +19,7 @@ import { Card, Busy, Empty, ErrorBox } from "../../components/glass/System";
 import { Editor, opts, type Field } from "../../components/forms/Fields";
 import { money, label, subtractDecimal } from "../../utils/format";
 import type { Datum } from "../../types";
+import { Mascot } from "../../components/theme/Illustrations";
 export default function Wallets() {
   const data = useData<Datum[]>("/wallets"),
     save = useSave(),
@@ -96,6 +97,7 @@ export default function Wallets() {
           <h1>Wallets</h1>
           <p>Balances and movements across your accounts.</p>
         </div>
+        <Mascot name="wallet" size={104} className="page-mascot" decor />
         <button className="primary" onClick={() => setEdit({})}>
           <Plus size={16} />
           New wallet
@@ -117,7 +119,7 @@ export default function Wallets() {
       ) : data.error ? (
         <ErrorBox error={data.error} />
       ) : !rows.length ? (
-        <Empty title="No wallets here" />
+        <Empty title="No wallets here" mascot="wallet" />
       ) : (
         <div className="resource-grid wallet-grid">
           {rows.map((w) => (

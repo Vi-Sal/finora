@@ -209,7 +209,7 @@ export default function Transactions() {
         ) : tx.error ? (
           <ErrorBox error={tx.error} />
         ) : !tx.data?.items.length ? (
-          <Empty title="No matching transactions">
+          <Empty title="No matching transactions" mascot="budget">
             Add a movement or change your filters.
           </Empty>
         ) : (

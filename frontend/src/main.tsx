@@ -5,7 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { Busy, Feedback } from "./components/glass/System";
 import App from "./app/App";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./styles/app.css";
+import "./styles/themes.css";
 const client = new QueryClient({
   defaultOptions: {
     queries: {

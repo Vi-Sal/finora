@@ -90,6 +90,10 @@ In this session Java and Node were not on `PATH`. Portable Temurin 21 and Node 2
 - Production webhook needs the Render URL (`TELEGRAM_WEBHOOK_URL`) and a one-time `TELEGRAM_ADMIN_TASK=register-webhook`.
 - Set the bot profile picture manually in BotFather (`frontend/public/brand/icon-512.png`).
 
+## Finora 2.0 Liquid Glass, RetroPop and personalization
+
+Branch `finora/2.0-design` (uncommitted at the time of writing). Two themes (Glacier Liquid Glass default, RetroPop), ambient wallpapers, glass intensity, original mascots, Appearance Studio (`/settings/appearance`) and account-level persistence through V13 `user_appearance` and `/api/v1/account/appearance`. V13 is **not** applied to Supabase; it runs through Flyway on the next approved deploy. Read `FINORA_2_UI_UX_REVIEW.md` and `FINORA_THEME_ARCHITECTURE.md` first. Next migration number: `V14__`. Follow-ups: axe/Lighthouse and screen reader audit, real-device blur performance, page heroes for Calendar/Recurring/Analytics.
+
 ## Finora 1.9 Financial Health
 
 Finora 1.10 (V12): Telegram profile photos become avatars in the personal app and admin console (`telegram/TelegramAvatars.java`, `user/Avatars.java`, `components/ui/avatar.tsx`); users can opt out in Settings. See `docs/PRIVACY.md`.

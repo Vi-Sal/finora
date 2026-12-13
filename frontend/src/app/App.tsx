@@ -23,6 +23,8 @@ import {
   Sun,
   Moon,
   ChevronDown,
+  HeartPulse,
+  Palette,
 } from "lucide-react";
 import { api, useData, useSave, ApiError } from "../services/api";
 import { useLiveUpdates } from "../services/live";
@@ -35,6 +37,8 @@ import type { Datum, Profile, Preferences } from "../types";
 import Login from "../features/auth/Login";
 import ForcedPasswordChange from "../features/auth/ChangePassword";
 import { Avatar, ownAvatarUrl } from "../components/ui/avatar";
+import { FinoraAmbientBackground } from "../components/theme/FinoraAmbientBackground";
+import { useAppearance } from "../themes/appearance";
 const QuickAdd = lazy(() =>
   import("../components/forms/QuickAdd").then((m) => ({ default: m.QuickAdd })),
 );
@@ -51,7 +55,8 @@ const Dashboard = lazy(() => import("../features/dashboard/Overview")),
   Calendar = lazy(() => import("../features/calendar/Calendar")),
   Analytics = lazy(() => import("../features/analytics/Analytics")),
   Health = lazy(() => import("../features/financial-health/Health")),
-  SettingsView = lazy(() => import("../features/settings/Settings"));
+  SettingsView = lazy(() => import("../features/settings/Settings")),
+  AppearanceStudio = lazy(() => import("../features/appearance/AppearanceStudio"));
 /** Routes implemented by the personal (USER) shell; menus outside this list are ignored. */
 const USER_ROUTES = [
   "/dashboard",
@@ -68,10 +73,13 @@ const USER_ROUTES = [
 const AdminShell = lazy(() => import("../features/admin/AdminShell"));
 export default function App() {
   return (
-    <Routes>
-      <Route path="/demo" element={<Demo />} />
-      <Route path="*" element={<Session />} />
-    </Routes>
+    <>
+      <FinoraAmbientBackground />
+      <Routes>
+        <Route path="/demo" element={<Demo />} />
+        <Route path="*" element={<Session />} />
+      </Routes>
+    </>
   );
 }
 function Session() {
@@ -95,15 +103,14 @@ function Session() {
       window.removeEventListener("finora-password-change", recheck);
     };
   }, [client, go]);
+  // Finora 2.0: the account's appearance arrives with /me; signed-out screens keep the cached one.
   useEffect(() => {
-    if (prefs.data) {
-      useUI.getState().setTheme(prefs.data.theme);
-      useUI.getState().setPrivacy(prefs.data.privacy);
-      document.documentElement.dataset.reduce = String(
-        prefs.data.reduced_motion,
-      );
-    }
-  }, [prefs.data?.theme, prefs.data?.privacy, prefs.data?.reduced_motion]);
+    useAppearance.getState().setRemote(!!me.data);
+    if (me.data?.appearance) useAppearance.getState().hydrate(me.data.appearance);
+  }, [me.data]);
+  useEffect(() => {
+    if (prefs.data) useUI.getState().setPrivacy(prefs.data.privacy);
+  }, [prefs.data?.privacy]);
   if (me.isLoading) return <Busy />;
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
   if (me.error || prefs.error)
@@ -157,8 +164,13 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
   const { pathname } = useLocation(),
     go = useNavigate(),
     save = useSave(),
-    { privacy, setPrivacy, theme, setTheme } = useUI();
-  const [collapse, setCollapse] = useState(false),
+    { privacy, setPrivacy } = useUI(),
+    appearance = useAppearance((s) => s.settings),
+    updateAppearance = useAppearance((s) => s.update);
+  const [collapse, setCollapseState] = useState(
+      appearance.sidebar_mode === "COLLAPSED" ||
+        (appearance.sidebar_mode === "REMEMBER" && appearance.sidebar_collapsed),
+    ),
     [more, setMore] = useState(false),
     [panel, setPanel] = useState(""),
     [entry, setEntry] = useState<{ initial?: Datum; date?: string } | null>(
@@ -173,19 +185,23 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
     home = paths.includes(user.default_route || "") ? user.default_route! : paths[0] || "/dashboard";
   const add = (initial?: Datum, date?: string) => setEntry({ initial, date }),
     nav = <NavItems menus={menus} onNavigate={() => setMore(false)} />;
+  // As before 2.0, the eye button is remembered for the account (user_preferences.privacy,
+  // shown in Appearance Studio as "Hide balances by default").
   const privacyToggle = () => {
     setPrivacy(!privacy);
-    save.mutate({
-      path: "/preferences",
-      method: "PATCH",
-      body: { privacy: !privacy },
-    });
+    void updateAppearance({ hide_balances_by_default: !privacy });
   };
-  const changeTheme = () => {
-    const t =
-      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    setTheme(t);
-    save.mutate({ path: "/preferences", method: "PATCH", body: { theme: t } });
+  const dark = document.documentElement.dataset.appearance === "dark";
+  const changeTheme = () => updateAppearance({ appearance_mode: dark ? "LIGHT" : "DARK" });
+  useEffect(() => {
+    setCollapseState(
+      appearance.sidebar_mode === "COLLAPSED" ||
+        (appearance.sidebar_mode === "REMEMBER" && appearance.sidebar_collapsed),
+    );
+  }, [appearance.sidebar_mode, appearance.sidebar_collapsed]);
+  const setCollapse = (v: boolean) => {
+    setCollapseState(v);
+    if (appearance.sidebar_mode === "REMEMBER") updateAppearance({ sidebar_collapsed: v });
   };
   return (
     <Workspace.Provider value={{ user, prefs, add }}>
@@ -193,7 +209,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
         className={
           "workspace " +
           (collapse ? "collapsed " : "") +
-          (prefs.dashboard_layout === "compact" ? "compact" : "")
+          (appearance.interface_density === "COMPACT" ? "compact" : "")
         }
       >
         <GlassSidebar>
@@ -230,6 +246,8 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
               <button
                 className="icon"
                 aria-label="Toggle privacy"
+                aria-pressed={privacy}
+                title={privacy ? "Show amounts" : "Hide amounts"}
                 onClick={privacyToggle}
               >
                 {privacy ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -237,10 +255,14 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
               <button
                 className="icon"
                 aria-label="Toggle theme"
+                title={dark ? "Switch to light" : "Switch to dark"}
                 onClick={changeTheme}
               >
-                {theme === "dark" ? <Moon size={17} /> : <Sun size={17} />}
+                {dark ? <Moon size={17} /> : <Sun size={17} />}
               </button>
+              <Link className="icon secondary appearance-shortcut" to="/settings/appearance" aria-label="Appearance Studio" title="Appearance Studio">
+                <Palette size={17} />
+              </Link>
               <button
                 className="icon notification-button"
                 aria-label="Notifications"
@@ -268,6 +290,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
                 {paths.includes("/financial-health") && <Route path="/financial-health" element={<Health />} />}
                 {paths.includes("/analytics") && <Route path="/analytics" element={<Analytics />} />}
                 {paths.includes("/settings") && <Route path="/settings" element={<SettingsView />} />}
+                <Route path="/settings/appearance" element={<AppearanceStudio />} />
                 {/* Unknown or unauthorised paths (including /admin/*) go to the role's home. */}
                 <Route path="*" element={<Navigate to={home} replace />} />
               </Routes>
@@ -294,13 +317,20 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
           >
             <Plus />
           </button>
-          {paths.includes("/savings") && (
-            <NavLink to="/savings">
-              <Target />
-              Savings
+          {paths.includes("/financial-health") ? (
+            <NavLink to="/financial-health">
+              <HeartPulse />
+              Health
             </NavLink>
+          ) : (
+            paths.includes("/savings") && (
+              <NavLink to="/savings">
+                <Target />
+                Savings
+              </NavLink>
+            )
           )}
-          <button onClick={() => setMore(!more)}>
+          <button className="nav-more" aria-expanded={more} onClick={() => setMore(!more)}>
             <Menu />
             More
           </button>

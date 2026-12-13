@@ -10,7 +10,8 @@ import {
   Check,
 } from "lucide-react";
 import { useUI } from "../../stores/ui";
-import type { Theme } from "../../types";
+import { useAppearance, watchSystem } from "../../themes/appearance";
+import { Mascot, type MascotName } from "../theme/Illustrations";
 export function Card({
   children,
   className = "",
@@ -23,13 +24,17 @@ export function Card({
 export function Empty({
   title = "No records yet",
   children,
+  mascot,
 }: {
   title?: string;
   children?: ReactNode;
+  /** RetroPop mascot for this empty state (decorative; Glacier keeps the icon). */
+  mascot?: MascotName;
 }) {
   return (
-    <div className="empty">
-      <Inbox size={25} />
+    <div className={"empty" + (mascot ? " has-mascot" : "")}>
+      {mascot && <Mascot name={mascot} size={96} className="empty-mascot" />}
+      <Inbox size={25} className="empty-icon" aria-hidden="true" />
       <strong>{title}</strong>
       {children && <small>{children}</small>}
     </div>
@@ -59,26 +64,25 @@ export function ErrorBox({
     </div>
   );
 }
-export function ThemeSwitch({ save }: { save?: (t: Theme) => void }) {
-  const { theme, setTheme } = useUI();
+/** Light / dark / system switch (saved to the account when signed in). */
+export function ThemeSwitch() {
+  const mode = useAppearance((s) => s.settings.appearance_mode),
+    update = useAppearance((s) => s.update);
   return (
-    <div className="theme-switch" aria-label="Appearance">
+    <div className="theme-switch" role="group" aria-label="Appearance">
       {(
         [
-          ["light", Sun],
-          ["dark", Moon],
-          ["system", Monitor],
+          ["LIGHT", "light", Sun],
+          ["DARK", "dark", Moon],
+          ["SYSTEM", "system", Monitor],
         ] as const
-      ).map(([v, I]) => (
+      ).map(([v, name, I]) => (
         <button
           key={v}
-          title={v + " theme"}
-          aria-label={v + " theme"}
-          aria-pressed={theme === v}
-          onClick={() => {
-            setTheme(v);
-            save?.(v);
-          }}
+          title={name + " theme"}
+          aria-label={name + " theme"}
+          aria-pressed={mode === v}
+          onClick={() => update({ appearance_mode: v })}
         >
           <I size={16} />
         </button>
@@ -97,22 +101,22 @@ export function GlassToast({ message }: { message: string }) {
 }
 export function Feedback() {
   const [online, setOnline] = useState(navigator.onLine);
-  const { theme, setTheme, toast } = useUI();
+  const toast = useUI((s) => s.toast),
+    saveError = useAppearance((s) => s.error);
   useEffect(() => {
-    const update = () => setOnline(navigator.onLine),
-      m = matchMedia("(prefers-color-scheme: dark)"),
-      refresh = () => {
-        if (theme === "system") setTheme(theme);
-      };
+    const update = () => setOnline(navigator.onLine);
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
-    m.addEventListener("change", refresh);
+    const stop = watchSystem();
     return () => {
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
-      m.removeEventListener("change", refresh);
+      stop();
     };
-  }, [theme, setTheme]);
+  }, []);
+  useEffect(() => {
+    if (saveError) useUI.getState().notify(saveError);
+  }, [saveError]);
   return (
     <>
       {!online && (

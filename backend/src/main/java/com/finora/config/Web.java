@@ -53,6 +53,7 @@ public class Web {
       "/analytics",
       "/financial-health",
       "/settings",
+      "/settings/appearance",
       "/onboarding",
       "/demo",
       // Administrator console (the page itself is public; every admin API is ADMIN-only).
@@ -66,6 +67,7 @@ public class Web {
       "/admin/telegram",
       "/admin/system",
       "/admin/settings",
+      "/admin/settings/appearance",
       "/admin/security"
     })
     public String index() {

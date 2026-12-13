@@ -493,4 +493,54 @@ class AdminIT {
     var plain = access(login(username(user("plain", false))));
     http.perform(get("/api/v1/account/avatar").cookie(plain)).andExpect(status().isNotFound());
   }
+
+  @Test
+  @Order(11)
+  void appearanceIsPerAccountValidatedAndNeverFinancial() throws Exception {
+    UUID u = user("styled", true), other = user("plainstyle", true);
+    var own = access(login(username(u)));
+    var theirs = access(login(username(other)));
+    long txBefore = ((Number) db.row("select count(*) c from transactions").get("c")).longValue();
+    var d = body(http.perform(get("/api/v1/account/appearance").cookie(own)).andExpect(status().isOk()));
+    assertEquals("GLACIER", d.get("theme").asText());
+    assertEquals("GLACIER_FLOW", d.at("/backgrounds/GLACIER").asText());
+    assertEquals("BALANCED", d.get("glass_intensity").asText());
+    // Wallpapers are remembered per theme; light/dark lives in the legacy preference too.
+    var changed = body(call("PATCH", "/api/v1/account/appearance", Map.of(
+        "theme", "RETRO_ARCADE", "appearance_mode", "DARK", "backgrounds", Map.of("RETRO_ARCADE", "BLUE_SKY", "GLACIER", "OCEAN_MIST"),
+        "illustration_mode", "MINIMAL", "motion_preference", "REDUCED", "interface_density", "COMPACT", "hide_balances_by_default", true), own)
+        .andExpect(status().isOk()));
+    assertEquals("RETRO_ARCADE", changed.get("theme").asText());
+    assertEquals("BLUE_SKY", changed.at("/backgrounds/RETRO_ARCADE").asText());
+    assertEquals("OCEAN_MIST", changed.at("/backgrounds/GLACIER").asText());
+    assertTrue(changed.get("version").asLong() >= 1);
+    var prefs = db.row("select theme,dashboard_layout,privacy,reduced_motion from user_preferences where user_id=:u", "u", u);
+    assertEquals("dark", prefs.get("theme"));
+    assertEquals("compact", prefs.get("dashboard_layout"));
+    assertEquals(true, prefs.get("privacy"));
+    assertEquals(true, prefs.get("reduced_motion"));
+    var me = body(http.perform(get("/api/v1/auth/me").cookie(own)).andExpect(status().isOk()));
+    assertEquals("RETRO_ARCADE", me.at("/appearance/theme").asText());
+    assertEquals("DARK", me.at("/appearance/appearance_mode").asText());
+    // Another account is unaffected.
+    var them = body(http.perform(get("/api/v1/account/appearance").cookie(theirs)).andExpect(status().isOk()));
+    assertEquals("GLACIER", them.get("theme").asText());
+    // Only known keys and values are accepted.
+    call("PATCH", "/api/v1/account/appearance", Map.of("theme", "NEON"), own).andExpect(status().isUnprocessableEntity());
+    call("PATCH", "/api/v1/account/appearance", Map.of("theme=1,user_id", "GLACIER"), own).andExpect(status().isUnprocessableEntity());
+    call("PATCH", "/api/v1/account/appearance", Map.of("backgrounds", Map.of("GLACIER", "BLUE_SKY")), own).andExpect(status().isUnprocessableEntity());
+    call("PATCH", "/api/v1/account/appearance", Map.of("sidebar_collapsed", "yes"), own).andExpect(status().isUnprocessableEntity());
+    // Reset restores appearance defaults only.
+    var reset = body(post("/api/v1/account/appearance/reset", Map.of(), own).andExpect(status().isOk()));
+    assertEquals("GLACIER", reset.get("theme").asText());
+    assertEquals("SYSTEM", reset.get("appearance_mode").asText());
+    assertFalse(reset.get("hide_balances_by_default").asBoolean());
+    // The administrator can personalise the console too (no financial lock involved).
+    var admin = adminSession();
+    call("PATCH", "/api/v1/account/appearance", Map.of("theme", "RETRO_ARCADE", "appearance_mode", "LIGHT"), admin).andExpect(status().isOk());
+    assertEquals("RETRO_ARCADE", body(http.perform(get("/api/v1/auth/me").cookie(admin))).at("/appearance/theme").asText());
+    // Signed-out requests are refused.
+    http.perform(get("/api/v1/account/appearance")).andExpect(status().isUnauthorized());
+    assertEquals(txBefore, ((Number) db.row("select count(*) c from transactions").get("c")).longValue());
+  }
 }

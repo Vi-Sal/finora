@@ -28,9 +28,14 @@ import {
 import { localToday, shortDate, label } from "../../utils/format";
 import type { Datum } from "../../types";
 import { TelegramCard } from "./Telegram";
+import { Link } from "react-router-dom";
+import { Palette } from "lucide-react";
+import { useAppearance } from "../../themes/appearance";
+import { themeInfo } from "../../themes/theme.registry";
 import { Avatar, ownAvatarUrl } from "../../components/ui/avatar";
 export default function Settings() {
   const client = useQueryClient();
+  const appearance = useAppearance((st) => st.settings);
   const { user, prefs } = useWorkspace(),
     save = useSave(),
     cats = useData<Datum[]>("/categories"),
@@ -209,29 +214,21 @@ export default function Settings() {
             </button>
           </div>
         </Card>
-        <Card>
-          <h2>Appearance</h2>
+        <Card className="appearance-card">
+          <h2>
+            <Palette size={18} />
+            Appearance
+          </h2>
           <div className="item-link">
-            Theme <ThemeSwitch save={(theme) => patch({ theme })} />
+            <span>
+              <strong>{themeInfo(appearance.theme).name}</strong>
+              <small>Theme, wallpaper, glass, illustrations, motion and density.</small>
+            </span>
+            <ThemeSwitch />
           </div>
-          <label className="setting-line">
-            Reduce motion
-            <input
-              type="checkbox"
-              checked={prefs.reduced_motion}
-              onChange={(e) => patch({ reduced_motion: e.target.checked })}
-            />
-          </label>
-          <label className="setting-line">
-            Dashboard spacing
-            <select
-              value={prefs.dashboard_layout}
-              onChange={(e) => patch({ dashboard_layout: e.target.value })}
-            >
-              <option>comfortable</option>
-              <option>compact</option>
-            </select>
-          </label>
+          <Link className="primary appearance-open" to="/settings/appearance">
+            <Palette size={16} /> Open Appearance Studio
+          </Link>
         </Card>
         <Card>
           <h2>Financial preferences</h2>
@@ -364,8 +361,11 @@ export default function Settings() {
             Hide financial balances
             <input
               type="checkbox"
-              checked={prefs.privacy}
-              onChange={(e) => patch({ privacy: e.target.checked })}
+              checked={appearance.hide_balances_by_default}
+              onChange={(e) => {
+                void useAppearance.getState().update({ hide_balances_by_default: e.target.checked });
+                useUI.getState().setPrivacy(e.target.checked);
+              }}
             />
           </label>
           <label className="setting-line">

@@ -21,6 +21,9 @@ public class Accounts {
   private final com.finora.security.Tokens tokens;
   private final com.finora.security.Menus menus;
 
+  @org.springframework.beans.factory.annotation.Autowired
+  private Appearance appearance;
+
   public Accounts(
       Db db, com.finora.security.PasswordAuth passwords, com.finora.security.Tokens tokens,
       com.finora.security.Menus menus) {
@@ -51,6 +54,8 @@ public class Accounts {
     me.put("menus", menus.forRole(role));
     me.put("default_route", com.finora.security.Menus.defaultRoute(role));
     me.put("telegram_connected", me.get("telegram_verified_at") != null || me.get("telegram_linked_at") != null);
+    // Finora 2.0: the account's appearance, so the shell can apply it without another request.
+    me.put("appearance", appearance.read(db.user()));
     return me;
   }
 

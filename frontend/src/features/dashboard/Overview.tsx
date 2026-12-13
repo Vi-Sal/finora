@@ -21,6 +21,7 @@ import {
   EyeOff,
   Target,
   ReceiptText,
+  ArrowLeftRight,
 } from "lucide-react";
 import { motion } from "motion/react";
 import type { Datum, Summary, Page, Currency } from "../../types";
@@ -30,6 +31,7 @@ import { iso, range, money, shortDate, label } from "../../utils/format";
 import { Card, Empty, ErrorBox, GlassSkeleton } from "../../components/glass/System";
 import { FinanceChart } from "../../components/charts/FinanceChart";
 import { useWorkspace } from "../../app/context";
+import { Mascot } from "../../components/theme/Illustrations";
 import { subMonths, startOfMonth } from "date-fns";
 export function PeriodFilter({
   period,
@@ -139,7 +141,7 @@ export function TransactionsList({
       })}
     </div>
   ) : (
-    <Empty title="No transactions yet">
+    <Empty title="No transactions yet" mascot="budget">
       Record income or an expense to start your history.
     </Empty>
   );
@@ -176,6 +178,7 @@ export function DashboardCards({
   recent,
   demo = false,
   onDrill,
+  afterMetrics,
 }: {
   /** undefined while loading: each block shows its own placeholder and fills in as data arrives. */
   summary?: Summary;
@@ -186,6 +189,8 @@ export function DashboardCards({
   recent?: Datum[];
   demo?: boolean;
   onDrill: (path: string) => void;
+  /** Rendered between the headline metrics and the charts (Financial Health on the dashboard). */
+  afterMetrics?: import("react").ReactNode;
 }) {
   const { privacy, setPrivacy } = useUI();
   const fmt = (v: unknown) => money(v, currency, privacy);
@@ -297,6 +302,7 @@ export function DashboardCards({
         })}
       </div>
       )}
+      {afterMetrics}
       <div className="dashboard-pair">
         <Card>
           <div className="card-head">
@@ -337,7 +343,7 @@ export function DashboardCards({
           ) : goals.length ? (
             goals.slice(0, 3).map((g, i) => <GoalProgress goal={g} key={i} />)
           ) : (
-            <Empty title="A goal starts here">
+            <Empty title="A goal starts here" mascot="penny">
               Set a target and earmark money from a wallet.
             </Empty>
           )}
@@ -367,7 +373,7 @@ export function DashboardCards({
   );
 }
 export default function Overview() {
-  const { user, prefs } = useWorkspace(),
+  const { user, prefs, add } = useWorkspace(),
     go = useNavigate(),
     hide = useUI((s) => s.privacy);
   const [period, setPeriod] = useState("This month"),
@@ -406,13 +412,27 @@ export default function Overview() {
     error = all.find((x) => x.error);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-      <div className="page-head">
-        <div>
+      <section className="welcome-hero">
+        <div className="welcome-copy">
           <p className="eyebrow">FINANCIAL OVERVIEW</p>
           <h1>Dashboard</h1>
-          <p>Welcome back, {user.full_name.split(" ")[0]}.</p>
+          <p className="greeting">
+            Hey, {user.full_name.split(" ")[0]}! <span>Make every dollar count.</span>
+          </p>
+          <div className="quick-actions" aria-label="Quick actions">
+            <button type="button" onClick={() => add({ type: "EXPENSE" })}>
+              <ArrowUpRight size={16} /> Add expense
+            </button>
+            <button type="button" onClick={() => add({ type: "INCOME" })}>
+              <ArrowDownLeft size={16} /> Add income
+            </button>
+            <button type="button" onClick={() => add({ type: "TRANSFER" })}>
+              <ArrowLeftRight size={16} /> Transfer
+            </button>
+          </div>
         </div>
-        <div className="actions">
+        <Mascot name="wallet" size={150} className="hero-mascot" decor />
+        <div className="actions hero-filters">
           <PeriodFilter
             period={period}
             setPeriod={(v) => {
@@ -433,7 +453,7 @@ export default function Overview() {
             <SlidersHorizontal size={17} />
           </button>
         </div>
-      </div>
+      </section>
       {filters && (
         <div className="filters">
           <label>
@@ -462,7 +482,6 @@ export default function Overview() {
           </label>
         </div>
       )}
-      <HealthWidget/>
       {s.error ? (
         <ErrorBox error={s.error} retry={() => s.refetch()} />
       ) : (
@@ -486,6 +505,7 @@ export default function Overview() {
             </Link>
           )}
           <DashboardCards
+            afterMetrics={<HealthWidget />}
             summary={s.data}
             currency={s.data?.currency || currency}
             cash={cash.data}

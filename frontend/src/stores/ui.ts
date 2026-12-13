@@ -1,29 +1,21 @@
 import { create } from "zustand";
-import type { Theme } from "../types";
+import { readCache } from "../themes/appearance";
 type State = {
-  theme: Theme;
+  /** Display-only privacy mode (not encryption, not an authorization boundary). */
   privacy: boolean;
   toast: string;
-  setTheme: (v: Theme) => void;
   setPrivacy: (v: boolean) => void;
   notify: (v: string) => void;
 };
 let timer: ReturnType<typeof setTimeout>;
 export const useUI = create<State>((set) => ({
-  theme: (localStorage.getItem("finora-theme") || "system") as Theme,
-  privacy: false,
+  // Start hidden when the account hides balances by default, so amounts never flash at startup.
+  privacy: readCache().hide_balances_by_default,
   toast: "",
-  setTheme: (theme) => {
-    localStorage.setItem("finora-theme", theme);
-    document.documentElement.dataset.theme =
-      theme === "system"
-        ? matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light"
-        : theme;
-    set({ theme });
+  setPrivacy: (privacy) => {
+    document.documentElement.dataset.privacy = String(privacy);
+    set({ privacy });
   },
-  setPrivacy: (privacy) => set({ privacy }),
   notify: (toast) => {
     clearTimeout(timer);
     set({ toast });

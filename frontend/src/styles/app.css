@@ -25,7 +25,7 @@
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
 }
-:root[data-theme="dark"] {
+:root[data-appearance="dark"] {
   color-scheme: dark;
   --bg: #101c2c;
   --paper: #17283b;
@@ -201,6 +201,8 @@ select {
 input[type="checkbox"] {
   width: 17px;
   min-height: 17px;
+  padding: 0;
+  flex: none;
   accent-color: var(--ocean);
 }
 textarea {
@@ -403,10 +405,19 @@ dd {
   color: var(--blue);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.sidebar nav a:last-child {
-  margin-top: 18px;
+.sidebar nav a[href="/settings"] {
+  margin-top: 26px;
+  position: relative;
+  overflow: visible;
+}
+.sidebar nav a[href="/settings"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
   border-top: 1px solid var(--line);
-  padding-top: 16px;
+  pointer-events: none;
 }
 .profile-button {
   display: flex;
@@ -2455,10 +2466,20 @@ a.secondary.button {
 }
 .admin-console .nav-group + .nav-logout,
 .mobile-menu .nav-logout {
-  margin-top: 6px;
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
+  position: relative;
+  margin-top: 14px;
   justify-content: flex-start;
+}
+/* Divider drawn outside the rounded button so it stays straight. */
+.admin-console .nav-group + .nav-logout::before,
+.mobile-menu .nav-logout::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -8px;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
 }
 .admin-filters label.search-field {
   flex-direction: row;
@@ -2502,7 +2523,7 @@ a.secondary.button {
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --shadow: 0 10px 34px rgba(37, 99, 235, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
 }
-:root[data-theme="dark"] {
+:root[data-appearance="dark"] {
   --panel: rgba(23, 40, 61, 0.66);
   --side: rgba(17, 31, 49, 0.7);
   --glass-edge: rgba(148, 184, 228, 0.16);
@@ -2517,7 +2538,7 @@ body {
     linear-gradient(180deg, #eef6fe 0%, #e4effa 100%);
   min-height: 100dvh;
 }
-:root[data-theme="dark"] body {
+:root[data-appearance="dark"] body {
   background:
     radial-gradient(60rem 40rem at 85% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
     radial-gradient(50rem 36rem at -10% 20%, rgba(37, 99, 235, 0.16), transparent 60%),
@@ -2596,7 +2617,7 @@ body {
     --panel: #f8fbff;
     --side: #f1f7fe;
   }
-  :root[data-theme="dark"] {
+  :root[data-appearance="dark"] {
     --panel: #17283b;
     --side: #14243a;
   }
@@ -2670,7 +2691,7 @@ body {
   text-align: left;
   margin: 6px 0 4px;
 }
-.login-form input {
+.login-form input:not([type="checkbox"], [type="radio"]) {
   width: 100%;
 }
 .primary.wide {

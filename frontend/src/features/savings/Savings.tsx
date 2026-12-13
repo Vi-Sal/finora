@@ -21,6 +21,7 @@ import {
 import { GoalProgress } from "../dashboard/Overview";
 import { FinanceChart } from "../../components/charts/FinanceChart";
 import type { Datum } from "../../types";
+import { Mascot } from "../../components/theme/Illustrations";
 function Simulator({ onClose }: { onClose: () => void }) {
   const { prefs } = useWorkspace(),
     hidden = useUI((s) => s.privacy),
@@ -251,6 +252,7 @@ export default function Savings() {
           <h1>Saving goals</h1>
           <p>Set money aside for what matters to you.</p>
         </div>
+        <Mascot name="penny" size={104} className="page-mascot" decor />
         <div className="actions">
           <button className="secondary" onClick={() => setSim(true)}>
             <Calculator size={16} />
@@ -267,7 +269,7 @@ export default function Savings() {
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : !q.data?.length ? (
-        <Empty title="Create your first saving goal">
+        <Empty title="Create your first saving goal" mascot="penny">
           Choose a target, then allocate available wallet funds.
         </Empty>
       ) : (

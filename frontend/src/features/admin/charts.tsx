@@ -13,7 +13,8 @@ import {
 import { Empty } from "../../components/glass/System";
 
 type Row = Record<string, unknown>;
-const COLORS = ["#38bdf8", "#fb7185", "#a78bfa", "#34d399", "#f59e0b"];
+/** Theme-aware series colors (see --chart-1…5 in styles/themes.css). */
+const COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 const num = (v: unknown) => (v == null ? 0 : Number(v));
 
 /** Accessible line/bar chart for admin series (values arrive as decimal strings). */

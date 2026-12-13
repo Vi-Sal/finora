@@ -13,6 +13,7 @@ import {
 } from "../../components/forms/Fields";
 import { money, range, shortDate } from "../../utils/format";
 import type { Datum } from "../../types";
+import { Mascot } from "../../components/theme/Illustrations";
 export default function Budgets() {
   const q = useData<Datum[]>("/budgets"),
     cats = useData<Datum[]>("/categories"),
@@ -91,6 +92,7 @@ export default function Budgets() {
           <h1>Budgets</h1>
           <p>Track spending against your limits.</p>
         </div>
+        <Mascot name="budget" size={104} className="page-mascot" decor />
         <button className="primary" onClick={() => setEdit({})}>
           <Plus size={16} />
           New budget
@@ -112,7 +114,7 @@ export default function Budgets() {
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : !rows.length ? (
-        <Empty title="No budgets here">
+        <Empty title="No budgets here" mascot="budget">
           Create a spending limit for a week, month, or custom period.
         </Empty>
       ) : (

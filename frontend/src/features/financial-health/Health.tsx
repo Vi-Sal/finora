@@ -10,6 +10,7 @@ import {money,localToday} from "../../utils/format";
 import {useWorkspace} from "../../app/context";
 import type {Datum} from "../../types";
 import "./health.css";
+import { Mascot } from "../../components/theme/Illustrations";
 
 type Decimal = string | number | null;
 type Assessment = {
@@ -63,7 +64,7 @@ export function HealthWidget(){
   const health=useData<Assessment>(base+"/score",enabled);
   const hidden=useUI(s=>s.privacy);
   if(!enabled)return null;
-  return <Card className="health-widget"><div className="health-heading"><HeartPulse size={20}/><h2>Financial Health</h2><Link to={base}>View details</Link></div>
+  return <Card className="health-widget health-hero"><div className="health-heading"><HeartPulse size={20}/><h2>Financial Health</h2><Link to={base}>View details</Link></div>
     {hidden?<p>Score hidden in privacy mode.</p>:health.isLoading?<Busy/>:health.error?<ErrorBox error={health.error}/>:health.data&&<Gauge value={health.data}/>}
   </Card>;
 }
@@ -169,7 +170,7 @@ export default function Health(){
   const milestones=useData<Datum[]>(base+"/milestones",tab==="Achievements"&&!hidden);
   const save=useSave();
   const value=query.data;
-  return <><div className="page-head"><div><h1>Financial Health</h1><p>A personal wellness indicator for reflection and planning.</p></div></div>
+  return <><div className="page-head"><div><h1>Financial Health</h1><p>A personal wellness indicator for reflection and planning.</p></div><Mascot name="heart" size={110} className="page-mascot" decor /></div>
     <div className="segments slim" aria-label="Financial health sections">{["Overview","History","Simulator","Reports","Achievements","Settings"].map(t=><button key={t} aria-pressed={t===tab} className={t===tab?"selected":""} onClick={()=>setTab(t)}>{t}</button>)}</div>
     {tab==="Settings"&&!hidden?<div className="health-grid">{settings.error?<ErrorBox error={settings.error}/>:settings.data?<Configuration initial={settings.data}/>:<Busy/>}<Review/></div>:
       hidden?<Card><p>Financial health values are hidden in privacy mode.</p></Card>:
@@ -178,7 +179,7 @@ export default function Health(){
           const period=m.observation.end.slice(0,7);return <a className="item-link" key={period} href={`/api/v1${base}/reports/${period}/pdf`}>{period}<b>Download PDF</b></a>;
         })}</Card>:tab==="Achievements"?<Card><h2>Achievements</h2>{milestones.error?<ErrorBox error={milestones.error}/>:milestones.isLoading?<Busy/>:!milestones.data?.length?<Empty title="No achievements yet"/>:milestones.data.map(m=><div className="item-link" key={String(m.code)}>{words(String(m.code))}<small>{String(m.achieved_at).slice(0,10)}</small></div>)}</Card>:
       query.error?<ErrorBox error={query.error} retry={()=>query.refetch()}/>:!value?<Busy/>:tab==="Simulator"?<Simulator assessment={value}/>:<>
-        <Card><div className="health-heading"><h2>Your assessment</h2><button disabled={save.isPending} onClick={()=>save.mutate({path:base+"/recalculate"})}>Refresh score</button></div><Gauge value={value}/>
+        <Card className="health-hero"><div className="health-heading"><h2>Your assessment</h2><button disabled={save.isPending} onClick={()=>save.mutate({path:base+"/recalculate"})}>Refresh score</button></div><Gauge value={value}/>
           <small>{value.observation.start} to {value.observation.end} · {value.observation.currency} · Updated {new Date(value.calculatedAt).toLocaleString()}</small>
           {value.result.score==null&&<p>Start by recording <Link to="/transactions">income and expenses</Link>, reviewing your records, and setting a <Link to="/budgets">budget</Link>. You can configure emergency savings and debt in Settings.</p>}
         </Card>

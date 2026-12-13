@@ -115,6 +115,12 @@ The fixture binds to 127.0.0.1:18080, creates a disposable PostgreSQL container 
 - Agent guidance for Claude Code and Codex: [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md)
 
 
+## Themes and personalization (Finora 2.0)
+
+Choose **Glacier Liquid Glass** (default) or **RetroPop** in light, dark or system mode, pick a wallpaper per theme, tune glass intensity, illustrations, motion, density and sidebar behaviour, and hide balances by default — all in **Settings → Appearance Studio** (`/settings/appearance`). Choices follow your account across devices. See [appearance settings](docs/FINORA_APPEARANCE_SETTINGS.md), [design system](docs/FINORA_DESIGN_SYSTEM.md) and [theme architecture](docs/FINORA_THEME_ARCHITECTURE.md).
+
+![Glacier Liquid Glass dashboard](docs/screenshots/finora-2/glacier-light-dashboard.png) ![RetroPop dashboard](docs/screenshots/finora-2/retropop-light-dashboard.png)
+
 ## Financial Health Intelligence
 
 Find Financial Health in the personal menu after V11. The dashboard shows assessment status and coverage, with detailed indicators, simulation, emergency fund settings and recorded history in the feature page. See the [scoring model](docs/FINANCIAL_HEALTH_SCORING_MODEL.md), [deployment guide](docs/FINANCIAL_HEALTH_DEPLOYMENT.md) and [Telegram commands](docs/FINANCIAL_HEALTH_TELEGRAM.md).

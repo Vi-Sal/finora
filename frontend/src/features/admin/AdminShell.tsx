@@ -1,17 +1,18 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, Menu, Moon, PanelLeftClose, Sun } from "lucide-react";
+import { LogOut, Menu, Moon, Palette, PanelLeftClose, Sun } from "lucide-react";
 import { GlassNavbar, GlassSidebar } from "../../components/glass/Controls";
 import { Brand, Busy } from "../../components/glass/System";
 import { GlassModal } from "../../components/ui/dialog";
 import { allowedMenus, NavItems } from "../../app/navigation";
-import { api, useSave } from "../../services/api";
-import { useUI } from "../../stores/ui";
+import { api } from "../../services/api";
+import { useAppearance } from "../../themes/appearance";
 import type { Profile } from "../../types";
 import { StepUpProvider } from "./common";
 import { Avatar, ownAvatarUrl } from "../../components/ui/avatar";
 
+const AppearanceStudio = lazy(() => import("../appearance/AppearanceStudio"));
 const Dashboard = lazy(() => import("./AdminDashboard")),
   Users = lazy(() => import("./AdminUsers")),
   UserDetail = lazy(() => import("./AdminUserDetail")),
@@ -46,19 +47,17 @@ export async function signOut(client: ReturnType<typeof useQueryClient>) {
 export default function AdminShell({ user }: { user: Profile }) {
   const { pathname } = useLocation(),
     client = useQueryClient(),
-    save = useSave(),
-    { theme, setTheme } = useUI();
+    updateAppearance = useAppearance((s) => s.update),
+    appearance = useAppearance((s) => s.settings);
   const [collapse, setCollapse] = useState(false),
     [more, setMore] = useState(false);
   const menus = allowedMenus(user.menus, ADMIN_ROUTES),
     paths = menus.map((m) => m.path),
     home = paths.includes(user.default_route || "") ? user.default_route! : paths[0] || "/admin/dashboard",
     has = (p: string) => paths.includes(p);
-  const changeTheme = () => {
-    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    setTheme(t);
-    save.mutate({ path: "/preferences", method: "PATCH", body: { theme: t } });
-  };
+  // Appearance is saved through /account/appearance, which the administrator may use (display only).
+  const dark = document.documentElement.dataset.appearance === "dark";
+  const changeTheme = () => void updateAppearance({ appearance_mode: dark ? "LIGHT" : "DARK" });
   const nav = (
     <>
       <NavItems menus={menus} grouped onNavigate={() => setMore(false)} />
@@ -71,7 +70,7 @@ export default function AdminShell({ user }: { user: Profile }) {
   const crumb = menus.find((m) => pathname.startsWith(m.path))?.label || "Dashboard";
   return (
     <StepUpProvider>
-      <div className={"workspace admin-console " + (collapse ? "collapsed" : "")}>
+      <div className={"workspace admin-console " + (collapse ? "collapsed " : "") + (appearance.interface_density === "COMPACT" ? "compact" : "")}>
         <GlassSidebar>
           <Link to={home} className="admin-brand">
             <Brand />
@@ -99,8 +98,11 @@ export default function AdminShell({ user }: { user: Profile }) {
             </Link>
             <div className="top-actions">
               <button className="icon" aria-label="Toggle theme" onClick={changeTheme}>
-                {theme === "dark" ? <Moon size={17} /> : <Sun size={17} />}
+                {dark ? <Moon size={17} /> : <Sun size={17} />}
               </button>
+              <Link className="icon secondary appearance-shortcut" to="/admin/settings/appearance" aria-label="Appearance Studio" title="Appearance Studio">
+                <Palette size={17} />
+              </Link>
               <button className="icon admin-menu-button" aria-label="Open navigation" onClick={() => setMore(true)}>
                 <Menu size={17} />
               </button>
@@ -118,6 +120,7 @@ export default function AdminShell({ user }: { user: Profile }) {
                 {has("/admin/telegram") && <Route path="/admin/telegram" element={<Telegram />} />}
                 {has("/admin/system") && <Route path="/admin/system" element={<System />} />}
                 {has("/admin/settings") && <Route path="/admin/settings" element={<Settings user={user} />} />}
+                <Route path="/admin/settings/appearance" element={<AppearanceStudio />} />
                 {has("/admin/security") && <Route path="/admin/security" element={<Security user={user} />} />}
                 {/* Personal-finance routes and anything unknown lead back to the console. */}
                 <Route path="*" element={<Navigate to={home} replace />} />

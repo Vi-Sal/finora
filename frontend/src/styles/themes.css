@@ -1,0 +1,1484 @@
+/* ===========================================================================
+   Finora 2.0 — Design & Personalization
+   Theme layer on top of app.css. Driven only by attributes on <html>:
+     data-theme        glacier | retropop
+     data-appearance   light | dark
+     data-glass        off | subtle | balanced | immersive   (Glacier)
+     data-background   wallpaper preset (kebab-case)
+     data-illustrations full | minimal | none
+     data-bg-motion    on | off      data-reduce true | false
+     data-density      comfortable | compact
+   Feature components use semantic tokens (--panel, --ink, --muted, --line, --blue,
+   --green, --coral, --chart-*); themes only redefine tokens and component variants.
+   ======================================================================== */
+
+/* ---------------------------------------------------------------- shared tokens */
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "Noto Sans Khmer", "Khmer OS", sans-serif;
+  --surface: #ffffff;
+  --surface-alpha: 68%;
+  --surface-dense-alpha: 92%;
+  --glass-blur: 20px;
+  --glass-saturation: 170%;
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  --glass-sheen: linear-gradient(140deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(255, 255, 255, 0) 60%);
+  --app-bg: #eaf4ff;
+  --t-fast: 140ms;
+  --t-standard: 220ms;
+  --t-dialog: 260ms;
+  --chart-income: #2563eb;
+  --chart-income-soft: #7cc3ff;
+  --chart-expense: #f2708c;
+  --chart-saving: #8b7cf6;
+  --chart-transfer: #94a3b8;
+  --chart-grid: var(--line);
+  --chart-1: #38bdf8;
+  --chart-2: #fb7185;
+  --chart-3: #a78bfa;
+  --chart-4: #34d399;
+  --chart-5: #f59e0b;
+  --mascot-ink: #15191d;
+  font-family: var(--font-ui);
+}
+html,
+body {
+  background: transparent;
+}
+html {
+  background: var(--app-bg);
+}
+body {
+  background: none !important;
+}
+
+/* ---------------------------------------------------------------- Glacier tokens */
+:root[data-theme="glacier"] {
+  --app-bg: #eaf4ff;
+  --surface: #ffffff;
+  --paper: #f7fbff;
+  --ink: #0f172a;
+  --muted: #51627a;
+  --line: rgba(148, 178, 214, 0.42);
+  --wash: rgba(224, 238, 255, 0.75);
+  --blue: #1d5fd0;
+  --green: #047857;
+  --coral: #be123c;
+  --violet: #6d4fd8;
+  --panel: color-mix(in srgb, var(--surface) var(--surface-alpha), transparent);
+  --side: color-mix(in srgb, var(--surface) calc(var(--surface-alpha) - 8%), transparent);
+  --shadow: 0 18px 44px rgba(30, 64, 175, 0.1), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --radius: 22px;
+  --rib-a: #7dd3fc;
+  --rib-b: #a5b4fc;
+  --rib-c: #e0e7ff;
+  --orb-a: rgba(56, 189, 248, 0.38);
+  --orb-b: rgba(129, 140, 248, 0.32);
+  --orb-c: rgba(186, 230, 253, 0.7);
+  --ribbon-opacity: 0.6;
+}
+:root[data-theme="glacier"][data-appearance="dark"] {
+  --app-bg: #080f1f;
+  --surface: #14243a;
+  --paper: #18293f;
+  --ink: #f1f5f9;
+  --muted: #a5b9d3;
+  --line: rgba(148, 184, 228, 0.2);
+  --wash: rgba(56, 120, 200, 0.16);
+  --blue: #7cc0ff;
+  --green: #6ee7b7;
+  --coral: #fda4af;
+  --violet: #c4b5fd;
+  --glass-border: rgba(165, 200, 255, 0.16);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --glass-sheen: linear-gradient(140deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0) 60%);
+  --shadow: 0 22px 48px rgba(0, 4, 16, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --rib-a: #1e40af;
+  --rib-b: #4f46e5;
+  --rib-c: #38bdf8;
+  --orb-a: rgba(37, 99, 235, 0.32);
+  --orb-b: rgba(129, 140, 248, 0.24);
+  --orb-c: rgba(14, 165, 233, 0.14);
+  --ribbon-opacity: 0.42;
+  --chart-income: #60a5fa;
+  --chart-income-soft: #3b82f6;
+  --chart-expense: #fb7185;
+}
+
+/* Glass intensity (Glacier only). Dense surfaces never drop below --surface-dense-alpha. */
+:root[data-glass="off"] {
+  --surface-alpha: 97%;
+  --glass-blur: 0px;
+  --glass-saturation: 100%;
+  --glass-sheen: none;
+}
+:root[data-glass="subtle"] {
+  --surface-alpha: 86%;
+  --glass-blur: 10px;
+  --glass-saturation: 140%;
+}
+:root[data-glass="balanced"] {
+  --surface-alpha: 64%;
+  --glass-blur: 20px;
+}
+:root[data-glass="immersive"] {
+  --surface-alpha: 46%;
+  --glass-blur: 28px;
+  --glass-saturation: 190%;
+}
+:root[data-theme="glacier"][data-appearance="dark"][data-glass="balanced"] {
+  --surface-alpha: 70%;
+}
+:root[data-theme="glacier"][data-appearance="dark"][data-glass="immersive"] {
+  --surface-alpha: 56%;
+}
+
+/* Glacier wallpaper presets (light first, then dark overrides). */
+:root[data-theme="glacier"][data-background="ocean-mist"] {
+  --app-bg: #eefaff;
+  --rib-a: #67e8f9;
+  --rib-b: #7dd3fc;
+  --rib-c: #f0f9ff;
+  --orb-a: rgba(103, 232, 249, 0.4);
+  --orb-b: rgba(56, 189, 248, 0.26);
+  --orb-c: rgba(255, 255, 255, 0.9);
+}
+:root[data-theme="glacier"][data-background="midnight-waves"] {
+  --app-bg: #dfe6ff;
+  --rib-a: #6366f1;
+  --rib-b: #3b82f6;
+  --rib-c: #c7d2fe;
+  --orb-a: rgba(99, 102, 241, 0.3);
+  --orb-b: rgba(59, 130, 246, 0.3);
+  --orb-c: rgba(199, 210, 254, 0.7);
+  --ribbon-opacity: 0.5;
+}
+:root[data-theme="glacier"][data-background="crystal-bloom"] {
+  --app-bg: #f6f2ff;
+  --rib-a: #f9a8d4;
+  --rib-b: #c4b5fd;
+  --rib-c: #bfdbfe;
+  --orb-a: rgba(251, 207, 232, 0.6);
+  --orb-b: rgba(196, 181, 253, 0.45);
+  --orb-c: rgba(191, 219, 254, 0.6);
+}
+:root[data-theme="glacier"][data-background="minimal-frost"] {
+  --app-bg: #eff5fc;
+  --orb-a: rgba(56, 189, 248, 0.14);
+  --orb-b: rgba(129, 140, 248, 0.1);
+  --orb-c: rgba(255, 255, 255, 0.6);
+  --ribbon-opacity: 0;
+}
+:root[data-theme="glacier"][data-background="solid"] {
+  --app-bg: #eef3f9;
+}
+:root[data-theme="glacier"][data-appearance="dark"][data-background="ocean-mist"] {
+  --app-bg: #06131f;
+  --rib-a: #0e7490;
+  --rib-b: #0369a1;
+  --rib-c: #22d3ee;
+  --orb-a: rgba(14, 116, 144, 0.4);
+  --orb-b: rgba(3, 105, 161, 0.3);
+  --orb-c: rgba(34, 211, 238, 0.1);
+}
+:root[data-theme="glacier"][data-appearance="dark"][data-background="midnight-waves"] {
+  --app-bg: #050a18;
+  --rib-a: #312e81;
+  --rib-b: #2563eb;
+  --rib-c: #a5b4fc;
+  --orb-a: rgba(79, 70, 229, 0.3);
+  --orb-b: rgba(14, 165, 233, 0.18);
+  --ribbon-opacity: 0.55;
+}
+:root[data-theme="glacier"][data-appearance="dark"][data-background="crystal-bloom"] {
+  --app-bg: #0d0a1f;
+  --rib-a: #9d174d;
+  --rib-b: #6d28d9;
+  --rib-c: #1d4ed8;
+  --orb-a: rgba(157, 23, 77, 0.3);
+  --orb-b: rgba(91, 33, 182, 0.3);
+  --orb-c: rgba(29, 78, 216, 0.16);
+  --ribbon-opacity: 0.4;
+}
+:root[data-theme="glacier"][data-appearance="dark"][data-background="minimal-frost"] {
+  --app-bg: #0b1424;
+  --orb-a: rgba(37, 99, 235, 0.12);
+  --orb-b: rgba(129, 140, 248, 0.08);
+  --orb-c: transparent;
+}
+:root[data-theme="glacier"][data-appearance="dark"][data-background="solid"] {
+  --app-bg: #0b1322;
+}
+
+/* ---------------------------------------------------------------- ambient layer */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.glacier-layer,
+.retro-layer {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+[data-theme="glacier"] .glacier-layer,
+[data-theme="retropop"] .retro-layer {
+  display: block;
+}
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+.orb-a {
+  width: 72vmax;
+  height: 72vmax;
+  left: -22vmax;
+  top: -30vmax;
+  background: radial-gradient(circle, var(--orb-a) 0, transparent 66%);
+}
+.orb-b {
+  width: 64vmax;
+  height: 64vmax;
+  right: -24vmax;
+  top: -18vmax;
+  background: radial-gradient(circle, var(--orb-b) 0, transparent 64%);
+}
+.orb-c {
+  width: 80vmax;
+  height: 60vmax;
+  left: 10vmax;
+  bottom: -34vmax;
+  background: radial-gradient(ellipse, var(--orb-c) 0, transparent 66%);
+}
+.ribbons {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: var(--ribbon-opacity);
+}
+.ribbon.r2 {
+  opacity: 0.75;
+}
+.frost-noise {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-background="solid"] .glacier-layer,
+[data-background="solid"] .retro-layer {
+  display: none;
+}
+[data-background="minimal-frost"] .frost-noise {
+  display: none;
+}
+@keyframes drift-a {
+  to {
+    transform: translate3d(6vmax, 4vmax, 0) scale(1.06);
+  }
+}
+@keyframes drift-b {
+  to {
+    transform: translate3d(-5vmax, 5vmax, 0) scale(0.95);
+  }
+}
+@keyframes ribbon-float {
+  to {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+[data-bg-motion="on"] .orb-a {
+  animation: drift-a 38s ease-in-out infinite alternate;
+}
+[data-bg-motion="on"] .orb-b {
+  animation: drift-b 46s ease-in-out infinite alternate;
+}
+[data-bg-motion="on"] .ribbon.r1 {
+  animation: ribbon-float 18s ease-in-out infinite alternate;
+}
+[data-page-hidden="true"] .ambient * {
+  animation-play-state: paused !important;
+}
+
+/* ---------------------------------------------------------------- Glacier surfaces */
+[data-theme="glacier"] .card,
+[data-theme="glacier"] .sidebar,
+[data-theme="glacier"] .modal,
+[data-theme="glacier"] .topbar,
+[data-theme="glacier"] .bottom-nav,
+[data-theme="glacier"] .login-stage {
+  border: 1px solid var(--glass-border);
+  background-image: var(--glass-sheen);
+  background-color: var(--panel);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  box-shadow: var(--glass-inner), var(--shadow);
+}
+/* Nested glass never blurs twice; dense and form surfaces stay readable at any intensity. */
+[data-theme="glacier"] .card .card,
+[data-theme="glacier"] .modal .card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme="glacier"] .modal,
+[data-theme="glacier"] table,
+[data-theme="glacier"] .dense {
+  background-color: color-mix(in srgb, var(--surface) var(--surface-dense-alpha), transparent);
+}
+[data-theme="glacier"] .sidebar {
+  background-color: var(--side);
+  border-radius: 26px;
+}
+[data-theme="glacier"] .topbar {
+  border-radius: 20px;
+  margin: 0 0 18px;
+  padding: 0 14px;
+  height: 60px;
+  position: sticky;
+  top: 12px;
+  z-index: 20;
+}
+[data-theme="glacier"] .card {
+  transition:
+    transform var(--t-standard) ease,
+    box-shadow var(--t-standard) ease;
+}
+[data-theme="glacier"] .card.metric:hover,
+[data-theme="glacier"] .wallet-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--glass-inner), 0 24px 50px rgba(37, 99, 235, 0.16);
+}
+[data-theme="glacier"] .sidebar nav a {
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+[data-theme="glacier"] .sidebar nav a.active {
+  background: linear-gradient(120deg, rgba(56, 189, 248, 0.24), rgba(129, 140, 248, 0.16));
+  color: var(--blue);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 6px 16px rgba(37, 99, 235, 0.14);
+}
+[data-theme="glacier"][data-appearance="dark"] .sidebar nav a.active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 16px rgba(0, 0, 0, 0.3);
+}
+[data-theme="glacier"] input,
+[data-theme="glacier"] select,
+[data-theme="glacier"] textarea {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-color: var(--line);
+}
+[data-theme="glacier"] .balance-card {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(165, 180, 252, 0.7), transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, rgba(56, 189, 248, 0.75), transparent 60%),
+    linear-gradient(135deg, #1e40af, #2563eb 55%, #4f46e5);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 24px 50px rgba(37, 99, 235, 0.32);
+  position: relative;
+  overflow: hidden;
+}
+[data-theme="glacier"] .balance-card::after {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto 30%;
+  height: 120%;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 45%);
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-theme="glacier"] {
+    --surface-alpha: 96%;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme="glacier"] {
+    --surface-alpha: 97%;
+    --glass-blur: 0px;
+  }
+}
+@media (max-width: 650px) {
+  /* Mobile GPUs: one level of blur, lighter radius. */
+  [data-theme="glacier"] .card {
+    -webkit-backdrop-filter: blur(min(var(--glass-blur), 14px)) saturate(150%);
+    backdrop-filter: blur(min(var(--glass-blur), 14px)) saturate(150%);
+  }
+  [data-theme="glacier"] .topbar {
+    top: 0;
+    border-radius: 0 0 18px 18px;
+    /* Full-bleed on phones; negative side margins made the page scroll sideways. */
+    margin: 0 0 16px;
+  }
+}
+
+/* ---------------------------------------------------------------- RetroPop tokens */
+:root[data-theme="retropop"] {
+  --font-ui: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Noto Sans Khmer", "Khmer OS", system-ui, sans-serif;
+  --app-bg: #f0f2f4;
+  --surface: #ffffff;
+  --paper: #ffffff;
+  --panel: #ffffff;
+  --side: #1e6a93;
+  --wash: #e9edf1;
+  --ink: #15191d;
+  --muted: #565f69;
+  --line: #d4dae1;
+  --blue: #1b6a96;
+  --green: #11795a;
+  --coral: #d11d3a;
+  --violet: #6741c9;
+  --radius: 8px;
+  --retro-blue: #2986b8;
+  /* Brand blue darkened for surfaces carrying white text (≥4.5:1). */
+  --retro-blue-ink: #1e6a93;
+  --retro-red: #ff304f;
+  --retro-yellow: #ffd43b;
+  --retro-mint: #78cbb4;
+  --retro-outline: #15191d;
+  --retro-border-width: 2px;
+  --retro-shadow: 4px 4px 0 var(--retro-outline);
+  --retro-shadow-small: 2px 2px 0 var(--retro-outline);
+  --retro-transition: 150ms ease;
+  --shadow: var(--retro-shadow);
+  --chart-income: #2986b8;
+  --chart-income-soft: #2986b8;
+  --chart-expense: #ff304f;
+  --chart-saving: #ffc61a;
+  --chart-1: #2986b8;
+  --chart-2: #ff304f;
+  --chart-3: #ffc61a;
+  --chart-4: #4fae93;
+  --chart-5: #7a5af8;
+  --cloud: #ffffff;
+}
+:root[data-theme="retropop"][data-appearance="dark"] {
+  --app-bg: #181c25;
+  --surface: #252b36;
+  --paper: #252b36;
+  --panel: #252b36;
+  --side: #1f2a3a;
+  --wash: #303744;
+  --ink: #f7f8fa;
+  --muted: #b6bfcb;
+  --line: #3a4352;
+  --blue: #7cc4ec;
+  --green: #7ddcc0;
+  --coral: #ff8c9b;
+  --violet: #c4b1ff;
+  --retro-blue: #49a5d8;
+  --retro-blue-ink: #1e6a93;
+  --retro-red: #ff6478;
+  --retro-outline: #07090c;
+  --retro-shadow: 4px 4px 0 #49a5d8;
+  --retro-shadow-small: 2px 2px 0 #49a5d8;
+  --chart-income: #49a5d8;
+  --chart-income-soft: #49a5d8;
+  --chart-expense: #ff6478;
+  --cloud: #dfe7ef;
+}
+:root[data-theme="retropop"][data-background="comic-paper"] {
+  --app-bg: #fff6e3;
+}
+:root[data-theme="retropop"][data-appearance="dark"][data-background="comic-paper"] {
+  --app-bg: #201c18;
+}
+:root[data-theme="retropop"][data-background="retro-midnight"] {
+  --app-bg: #e4e8f6;
+}
+:root[data-theme="retropop"][data-appearance="dark"][data-background="retro-midnight"] {
+  --app-bg: #14172a;
+}
+[data-theme="retropop"] body {
+  font-family: var(--font-ui);
+}
+[data-theme="retropop"] h1 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+[data-theme="retropop"] h2,
+[data-theme="retropop"] h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* RetroPop backgrounds */
+.retro-layer > * {
+  position: absolute;
+  display: none;
+}
+.retro-band {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30vh;
+  background: var(--retro-blue);
+  border-top: 3px solid var(--retro-outline);
+}
+.retro-halftone {
+  inset: 0;
+  background: radial-gradient(color-mix(in srgb, var(--ink) 22%, transparent) 1.3px, transparent 1.8px) 0 0 / 9px 9px;
+  -webkit-mask-image: radial-gradient(circle at 0% 100%, #000 0, transparent 45%), radial-gradient(circle at 100% 0%, #000 0, transparent 40%);
+  mask-image: radial-gradient(circle at 0% 100%, #000 0, transparent 45%), radial-gradient(circle at 100% 0%, #000 0, transparent 40%);
+}
+.retro-bricks {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14px;
+  background:
+    linear-gradient(90deg, transparent 0 46px, var(--retro-outline) 46px 48px) 0 0 / 48px 14px,
+    var(--retro-red);
+  border-bottom: 2px solid var(--retro-outline);
+}
+.retro-dot {
+  border-radius: 50%;
+  border: 3px solid var(--retro-outline);
+}
+.dot-a {
+  width: 220px;
+  height: 220px;
+  right: -90px;
+  top: 52%;
+  background: var(--retro-yellow);
+}
+.dot-b {
+  width: 150px;
+  height: 150px;
+  left: -50px;
+  bottom: -50px;
+  background: var(--retro-mint);
+}
+.retro-cloud,
+.retro-stars {
+  overflow: visible;
+}
+.cloud-a {
+  left: 6%;
+  bottom: calc(30vh - 34px);
+}
+.cloud-b {
+  right: 10%;
+  bottom: calc(30vh - 22px);
+}
+.stars-a {
+  right: 3%;
+  top: 38%;
+}
+.stars-b {
+  left: 3%;
+  top: 46%;
+}
+[data-background="retro-classic"] .retro-layer :is(.retro-bricks, .retro-halftone, .dot-a, .dot-b, .stars-a),
+[data-background="blue-sky"] .retro-layer :is(.retro-band, .cloud-a, .cloud-b, .stars-a, .stars-b, .dot-a),
+[data-background="comic-paper"] .retro-layer :is(.retro-halftone, .stars-a),
+[data-background="retro-midnight"] .retro-layer :is(.dot-a, .dot-b, .stars-a, .stars-b),
+[data-background="minimal-pop"] .retro-layer .dot-a {
+  display: block;
+}
+[data-background="comic-paper"] .retro-halftone {
+  -webkit-mask-image: none;
+  mask-image: none;
+  opacity: 0.55;
+}
+[data-background="retro-classic"] .retro-halftone {
+  opacity: 0.6;
+}
+[data-background="retro-midnight"] .dot-a {
+  width: 120px;
+  height: 120px;
+  right: 3%;
+  top: auto;
+  bottom: 8%;
+}
+[data-background="retro-midnight"] .dot-b {
+  background: var(--retro-blue);
+}
+[data-appearance="dark"][data-background="blue-sky"] .retro-band {
+  background: #1d4f73;
+}
+@keyframes cloud-drift {
+  to {
+    transform: translateX(26px);
+  }
+}
+@keyframes twinkle {
+  50% {
+    transform: scale(0.86) rotate(8deg);
+  }
+}
+[data-bg-motion="on"] .cloud-a,
+[data-bg-motion="on"] .cloud-b {
+  animation: cloud-drift 14s ease-in-out infinite alternate;
+}
+[data-bg-motion="on"] .retro-stars {
+  animation: twinkle 4s ease-in-out infinite;
+}
+
+/* RetroPop components */
+[data-theme="retropop"] .card,
+[data-theme="retropop"] .modal,
+[data-theme="retropop"] .login-stage {
+  background: var(--panel);
+  border: var(--retro-border-width) solid var(--retro-outline);
+  border-radius: var(--radius);
+  box-shadow: var(--retro-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Nested cards and data rows stay calm: no double outlines. */
+[data-theme="retropop"] .card .card,
+[data-theme="retropop"] .modal .card {
+  box-shadow: none;
+  border-width: 1.5px;
+}
+[data-theme="retropop"] .modal {
+  box-shadow: 6px 6px 0 var(--retro-outline);
+}
+[data-theme="retropop"][data-appearance="dark"] .modal {
+  box-shadow: 6px 6px 0 #49a5d8;
+}
+/* Tactile treatment only for real controls; rows, legends and list items stay flat. */
+[data-theme="retropop"] :is(button:not([class]), button.icon, .secondary, .primary, button.danger:not(.text-button), .quick-actions button, .actions > button, .pagination button, .theme-switch) {
+  border-radius: 6px;
+  border: 2px solid var(--retro-outline);
+  box-shadow: 3px 3px 0 var(--retro-outline);
+  font-weight: 700;
+  transition:
+    transform var(--retro-transition),
+    box-shadow var(--retro-transition),
+    background var(--retro-transition);
+}
+[data-theme="retropop"][data-appearance="dark"] :is(button:not([class]), button.icon, .secondary, .primary, .quick-actions button, .actions > button, .pagination button, .theme-switch) {
+  box-shadow: 3px 3px 0 #000;
+}
+[data-theme="retropop"] :is(button:not([class]), button.icon, .secondary, .primary, .quick-actions button, .actions > button, .pagination button):active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--retro-outline);
+}
+[data-theme="retropop"] .theme-switch button {
+  border: 0;
+  box-shadow: none;
+}
+[data-theme="retropop"] .text-button {
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-theme="retropop"] .primary {
+  background: var(--retro-blue-ink);
+  color: #fff;
+}
+[data-theme="retropop"] .primary:hover {
+  background: #185a7e;
+}
+[data-theme="retropop"] .danger:not(.text-button) {
+  background: #ffe1e6;
+}
+[data-theme="retropop"] input,
+[data-theme="retropop"] select,
+[data-theme="retropop"] textarea {
+  background: var(--surface);
+  border: 2px solid color-mix(in srgb, var(--retro-outline) 75%, var(--line));
+  border-radius: 6px;
+}
+[data-theme="retropop"][data-appearance="dark"] :is(input, select, textarea) {
+  border-color: #5a6577;
+  background: #1d222c;
+}
+[data-theme="retropop"] :is(input, select, textarea, button, a):focus-visible {
+  outline: 3px solid var(--retro-yellow);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--retro-outline);
+}
+[data-theme="retropop"] progress {
+  height: 12px;
+  border: 2px solid var(--retro-outline);
+  border-radius: 3px;
+}
+[data-theme="retropop"] progress::-webkit-progress-value {
+  border-radius: 0;
+}
+[data-theme="retropop"] .pill,
+[data-theme="retropop"] .status-pill {
+  border: 1.5px solid var(--retro-outline);
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+/* Sidebar: bold blue with a yellow selection. */
+[data-theme="retropop"] .sidebar {
+  background: var(--side);
+  color: #fff;
+  border: var(--retro-border-width) solid var(--retro-outline);
+  border-radius: 10px;
+  box-shadow: var(--retro-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme="retropop"] .sidebar .brand,
+[data-theme="retropop"] .sidebar .profile-button,
+[data-theme="retropop"] .sidebar .profile-button small {
+  color: #fff;
+}
+[data-theme="retropop"] .sidebar nav a,
+[data-theme="retropop"] .sidebar .nav-group-label {
+  color: #eaf6ff;
+  font-weight: 650;
+}
+[data-theme="retropop"] .sidebar nav a:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+[data-theme="retropop"] .sidebar nav a.active {
+  background: var(--retro-yellow);
+  color: #15191d;
+  border: 2px solid var(--retro-outline);
+  box-shadow: 3px 3px 0 var(--retro-outline);
+}
+[data-theme="retropop"] .sidebar .profile-button {
+  border-top-color: rgba(255, 255, 255, 0.3);
+}
+[data-theme="retropop"] .topbar {
+  border-bottom: 2px solid color-mix(in srgb, var(--retro-outline) 18%, transparent);
+}
+
+/* Dashboard highlights */
+[data-theme="retropop"] .balance-card {
+  background:
+    linear-gradient(90deg, transparent 0 46px, var(--retro-outline) 46px 48px) 0 0 / 48px 12px no-repeat,
+    linear-gradient(var(--retro-red), var(--retro-red)) 0 0 / 100% 12px no-repeat,
+    var(--retro-blue-ink);
+  background-repeat: repeat-x, no-repeat, no-repeat;
+  color: #fff;
+  border: 2px solid var(--retro-outline);
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 var(--retro-outline);
+  padding-top: 26px;
+}
+[data-theme="retropop"][data-appearance="dark"] .balance-card {
+  box-shadow: 5px 5px 0 #000;
+}
+[data-theme="retropop"] .card.metric {
+  border: 2px solid var(--retro-outline);
+  box-shadow: var(--retro-shadow);
+  border-bottom-width: 7px;
+}
+[data-theme="retropop"] .card.metric:has(.glyph.green) {
+  border-bottom-color: var(--retro-mint);
+}
+[data-theme="retropop"] .card.metric:has(.glyph.coral) {
+  border-bottom-color: var(--retro-red);
+}
+[data-theme="retropop"] .card.metric:has(.glyph.violet) {
+  border-bottom-color: var(--retro-yellow);
+}
+[data-theme="retropop"] .card.metric:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 var(--retro-outline);
+}
+[data-theme="retropop"] .glyph {
+  border: 2px solid var(--retro-outline);
+  border-radius: 6px;
+}
+
+/* Mobile navigation */
+[data-theme="retropop"] .bottom-nav {
+  background: var(--surface);
+  border: 2px solid var(--retro-outline);
+  border-radius: 10px;
+  box-shadow: var(--retro-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme="retropop"] .bottom-nav a.active {
+  color: var(--ink);
+  background: var(--retro-yellow);
+  border-radius: 6px;
+  outline: 2px solid var(--retro-outline);
+}
+[data-theme="retropop"] .bottom-nav .mobile-add {
+  background: var(--retro-red);
+  color: #fff;
+  border: 2px solid var(--retro-outline);
+  box-shadow: 3px 3px 0 var(--retro-outline);
+  border-radius: 10px;
+}
+
+/* ---------------------------------------------------------------- mascots and decorations */
+.mascot {
+  display: none;
+  flex: none;
+  overflow: visible;
+}
+[data-theme="retropop"]:not([data-illustrations="none"]) .mascot {
+  display: block;
+}
+[data-theme="retropop"][data-illustrations="minimal"] .mascot.decor {
+  display: none;
+}
+[data-illustrations="none"] .retro-layer :is(.retro-cloud, .retro-stars) {
+  display: none !important;
+}
+@keyframes mascot-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes mascot-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+[data-reduce="false"][data-theme="retropop"] .mascot {
+  animation: mascot-in 320ms ease-out both;
+  transform-origin: 50% 100%;
+}
+[data-reduce="false"][data-theme="retropop"] .mascot:hover {
+  animation: mascot-wave 600ms ease-in-out 2;
+}
+.page-mascot {
+  margin: -10px 0 -14px auto;
+}
+.page-head:has(.page-mascot) {
+  align-items: flex-end;
+}
+
+/* ---------------------------------------------------------------- density and motion */
+[data-density="compact"] .card {
+  padding: 16px;
+}
+[data-density="compact"] .resource-grid,
+[data-density="compact"] .settings-grid,
+[data-density="compact"] .dashboard-pair {
+  gap: 11px;
+  margin: 11px 0;
+}
+[data-density="compact"] .page-head {
+  margin-bottom: 16px;
+}
+[data-reduce="true"] .ambient * {
+  animation: none !important;
+}
+
+/* ---------------------------------------------------------------- shared 2.0 components */
+.login {
+  background: none !important;
+}
+[data-theme] .balance-card:before {
+  display: none;
+}
+.welcome-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 18px;
+  margin: 4px 0 22px;
+  position: relative;
+}
+.welcome-copy h1 {
+  margin-bottom: 2px;
+}
+.greeting {
+  font-size: 1.05rem;
+  color: var(--ink);
+  font-weight: 650;
+  margin: 6px 0 14px;
+}
+.greeting span {
+  color: var(--muted);
+  font-weight: 500;
+}
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.quick-actions button {
+  min-height: 40px;
+  padding: 8px 14px;
+}
+.hero-filters {
+  align-self: end;
+}
+.hero-mascot {
+  margin-bottom: -24px;
+}
+[data-theme="glacier"] .quick-actions button {
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background-image: var(--glass-sheen);
+  background-color: var(--panel);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: var(--glass-inner), 0 6px 18px rgba(37, 99, 235, 0.1);
+}
+[data-theme="glacier"] .quick-actions button:hover {
+  transform: translateY(-1px);
+}
+[data-theme="retropop"] .welcome-hero {
+  background:
+    linear-gradient(90deg, transparent 0 46px, var(--retro-outline) 46px 48px) 0 0 / 48px 14px repeat-x,
+    linear-gradient(var(--retro-red), var(--retro-red)) 0 0 / 100% 14px no-repeat,
+    var(--surface);
+  border: 2px solid var(--retro-outline);
+  border-radius: 10px;
+  box-shadow: var(--retro-shadow);
+  padding: 34px 22px 20px;
+}
+[data-theme="retropop"] .quick-actions button:nth-child(1) {
+  background: var(--retro-red);
+  color: #fff;
+}
+[data-theme="retropop"] .quick-actions button:nth-child(2) {
+  background: var(--retro-mint);
+  color: #15191d;
+}
+[data-theme="retropop"] .quick-actions button:nth-child(3) {
+  background: var(--retro-yellow);
+  color: #15191d;
+}
+.page-mascot {
+  max-height: 110px;
+  width: auto;
+}
+.empty .empty-mascot {
+  margin: 0 auto 4px;
+}
+[data-theme="retropop"]:not([data-illustrations="none"]) .empty.has-mascot .empty-icon {
+  display: none;
+}
+.appearance-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.appearance-open {
+  margin-top: 14px;
+  width: fit-content;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  margin-bottom: 10px;
+}
+
+/* Auth: Glacier keeps the glacier scene; RetroPop gets a blue brick stage with mascots. */
+.scene-retro {
+  display: none;
+}
+[data-theme="retropop"] .glacier-scene {
+  background:
+    linear-gradient(90deg, transparent 0 46px, var(--retro-outline) 46px 48px) 0 0 / 48px 18px repeat-x,
+    linear-gradient(var(--retro-red), var(--retro-red)) 0 0 / 100% 18px no-repeat,
+    var(--retro-blue-ink);
+  border: 2px solid var(--retro-outline);
+  border-radius: 8px;
+  overflow: hidden;
+}
+[data-theme="retropop"] .glacier-scene:before {
+  display: none;
+}
+[data-theme="retropop"] .scene-retro {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+[data-theme="retropop"] .scene-title {
+  position: relative;
+  z-index: 1;
+}
+[data-theme="retropop"] .scene-title h1 {
+  font-weight: 800;
+  text-shadow: 3px 3px 0 #15191d;
+}
+[data-theme="retropop"] .scene-title em {
+  color: var(--retro-yellow);
+}
+.scene-retro .scene-cloud {
+  position: absolute;
+  top: 44px;
+  right: 8%;
+}
+.scene-retro .scene-mascot-main {
+  position: absolute;
+  right: 10%;
+  top: 22%;
+}
+.scene-retro .scene-mascot-side {
+  position: absolute;
+  right: 44%;
+  top: 30%;
+}
+[data-theme="retropop"] .login-stage {
+  border-radius: 10px;
+  padding: 10px;
+}
+[data-theme="glacier"] .login-stage {
+  border-radius: 30px;
+}
+
+/* ---------------------------------------------------------------- Appearance Studio */
+.appearance-studio .studio-section {
+  margin-bottom: 16px;
+}
+.studio-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  margin: 0;
+}
+.studio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.studio-label {
+  font-weight: 650;
+  font-size: 0.92rem;
+}
+.studio-row .segments {
+  flex-wrap: wrap;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.studio-row .segments button {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 7px 12px;
+  min-height: 36px;
+}
+.studio-row .segments button.active {
+  background: var(--blue);
+  color: #fff;
+}
+[data-theme="retropop"] .studio-row .segments {
+  border: 2px solid var(--retro-outline);
+  border-radius: 6px;
+}
+[data-theme="retropop"] .studio-row .segments button.active {
+  background: var(--retro-yellow);
+  color: #15191d;
+  outline: 2px solid var(--retro-outline);
+}
+[data-appearance="dark"][data-theme="glacier"] .studio-row .segments button.active {
+  color: #071224;
+}
+.studio-note {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.82rem;
+  margin: 0 0 8px;
+}
+.studio-reset {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+  margin-bottom: 6px;
+}
+.theme-option {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 12px;
+  text-align: left;
+  border-radius: 18px;
+  background: var(--paper);
+  font-weight: 500;
+}
+.theme-option.selected {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+[data-theme="retropop"] .theme-option.selected {
+  outline: 3px solid var(--retro-yellow);
+  box-shadow: 0 0 0 5px var(--retro-outline);
+}
+.theme-previews {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.theme-meta {
+  display: grid;
+  gap: 5px;
+}
+.theme-meta strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 1.02rem;
+}
+.selected-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.74rem;
+  color: var(--blue);
+}
+.swatches {
+  display: flex;
+  gap: 6px;
+}
+.swatches i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+}
+.wallpapers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
+  gap: 12px;
+}
+.wallpaper {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 4px;
+  padding: 8px 8px 10px;
+  border-radius: 14px;
+  background: var(--paper);
+  font-weight: 500;
+}
+.wallpaper strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+.wallpaper small {
+  font-size: 0.74rem;
+}
+.wallpaper-art {
+  display: block;
+  height: 86px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  margin-bottom: 4px;
+}
+.wallpaper.selected {
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+[data-theme="retropop"] .wallpaper.selected {
+  outline-color: var(--retro-yellow);
+  box-shadow: 0 0 0 5px var(--retro-outline);
+}
+[data-theme="retropop"] .wallpaper-art {
+  border: 2px solid var(--retro-outline);
+  border-radius: 4px;
+}
+
+/* Theme previews use their own palettes so both themes can be compared side by side. */
+.theme-preview {
+  --tp-bw: 1px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 22% 1fr;
+  gap: 6px;
+  aspect-ratio: 4 / 3;
+  padding: 7px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--tp-bg);
+  color: var(--tp-ink);
+  font-size: 0.6rem;
+  line-height: 1.2;
+}
+.tp-glacier.tp-light {
+  --tp-bg: radial-gradient(circle at 15% 15%, #7dd3fc, transparent 55%), radial-gradient(circle at 90% 20%, #a5b4fc, transparent 50%), #eaf4ff;
+  --tp-card: rgba(255, 255, 255, 0.66);
+  --tp-side: rgba(255, 255, 255, 0.55);
+  --tp-ink: #0f172a;
+  --tp-border: rgba(255, 255, 255, 0.9);
+  --tp-accent: #2563eb;
+  --tp-hero: linear-gradient(135deg, #1e40af, #2563eb 55%, #6366f1);
+  --tp-radius: 8px;
+  --tp-shadow: 0 4px 12px rgba(37, 99, 235, 0.16);
+  --tp-inc: #047857;
+  --tp-exp: #be123c;
+}
+.tp-glacier.tp-dark {
+  --tp-bg: radial-gradient(circle at 15% 15%, #1d4ed8, transparent 55%), radial-gradient(circle at 90% 20%, #4f46e5, transparent 50%), #080f1f;
+  --tp-card: rgba(20, 36, 58, 0.72);
+  --tp-side: rgba(20, 36, 58, 0.6);
+  --tp-ink: #f1f5f9;
+  --tp-border: rgba(165, 200, 255, 0.2);
+  --tp-accent: #38bdf8;
+  --tp-hero: linear-gradient(135deg, #1e3a8a, #2563eb 55%, #4f46e5);
+  --tp-radius: 8px;
+  --tp-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --tp-inc: #6ee7b7;
+  --tp-exp: #fda4af;
+}
+.tp-retropop.tp-light {
+  --tp-bg: #f0f2f4;
+  --tp-card: #fff;
+  --tp-side: #2986b8;
+  --tp-ink: #15191d;
+  --tp-border: #15191d;
+  --tp-accent: #ffd43b;
+  --tp-hero: #2986b8;
+  --tp-radius: 3px;
+  --tp-shadow: 2px 2px 0 #15191d;
+  --tp-inc: #11795a;
+  --tp-exp: #d11d3a;
+  --tp-bw: 1.5px;
+}
+.tp-retropop.tp-dark {
+  --tp-bg: #181c25;
+  --tp-card: #252b36;
+  --tp-side: #1f2a3a;
+  --tp-ink: #f7f8fa;
+  --tp-border: #07090c;
+  --tp-accent: #ffd43b;
+  --tp-hero: #49a5d8;
+  --tp-radius: 3px;
+  --tp-shadow: 2px 2px 0 #49a5d8;
+  --tp-inc: #7ddcc0;
+  --tp-exp: #ff8c9b;
+  --tp-bw: 1.5px;
+}
+.tp-side,
+.tp-card,
+.tp-hero,
+.tp-bars {
+  border: var(--tp-bw) solid var(--tp-border);
+  border-radius: var(--tp-radius);
+  box-shadow: var(--tp-shadow);
+}
+.tp-side {
+  background: var(--tp-side);
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 8px 5px;
+}
+.tp-side i {
+  height: 6px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.25;
+}
+.tp-retropop .tp-side i {
+  background: #fff;
+  opacity: 0.5;
+}
+.tp-side i.on {
+  background: var(--tp-accent);
+  opacity: 1;
+}
+.tp-main {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 6px;
+  min-width: 0;
+}
+.tp-hero {
+  background: var(--tp-hero);
+  color: #fff;
+  padding: 7px 8px;
+  display: grid;
+}
+.tp-hero b {
+  font-size: 0.95rem;
+}
+.tp-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.tp-card {
+  background: var(--tp-card);
+  padding: 5px 6px;
+  display: grid;
+}
+.tp-card.income b {
+  color: var(--tp-inc);
+}
+.tp-card.expense b {
+  color: var(--tp-exp);
+}
+.tp-retropop .tp-card.income {
+  border-bottom: 4px solid #78cbb4;
+}
+.tp-retropop .tp-card.expense {
+  border-bottom: 4px solid #ff304f;
+}
+.tp-bars {
+  background: var(--tp-card);
+  display: flex;
+  align-items: flex-end;
+  gap: 5%;
+  padding: 6px 8px;
+}
+.tp-bars i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: var(--tp-accent);
+}
+.tp-retropop .tp-bars i {
+  background: #2986b8;
+  border: 1px solid var(--tp-border);
+  border-radius: 0;
+}
+.theme-preview .tp-mascot {
+  display: block !important;
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  animation: none !important;
+}
+@media (max-width: 900px) {
+  .welcome-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .hero-filters {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 650px) {
+  .welcome-hero {
+    grid-template-columns: 1fr;
+  }
+  .hero-mascot,
+  .page-mascot {
+    display: none !important;
+  }
+  .quick-actions button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Small fixes found in the 2.0 review */
+.login-row .check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+[data-theme="retropop"] .search input {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+/* Admin console in RetroPop */
+[data-theme="retropop"] .sidebar .admin-badge {
+  color: #141821;
+  background: var(--retro-yellow);
+  border: 2px solid var(--retro-outline);
+}
+[data-theme="retropop"] .sidebar .nav-logout {
+  color: rgba(255, 255, 255, 0.86);
+}
+[data-theme="retropop"] .sidebar .nav-logout:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+[data-theme="retropop"] .search-field input {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+[data-theme="retropop"] .search-field {
+  border: 2px solid color-mix(in srgb, var(--retro-outline) 75%, var(--line));
+  border-radius: 6px;
+  background: var(--surface);
+}
+/* Native menulists clip Plus Jakarta Sans descenders in Chrome; draw our own chevron. */
+[data-theme="retropop"] select {
+  appearance: none;
+  -webkit-appearance: none;
+  line-height: 1.3;
+  padding: 8px 34px 8px 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23141821' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+}
+[data-theme="retropop"][data-appearance="dark"] select {
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23e5e7eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+[data-theme="retropop"] .search {
+  border: 2px solid color-mix(in srgb, var(--retro-outline) 75%, var(--line));
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+/* Financial Health score hero (visual only; scores and formulas are unchanged). */
+[data-theme="glacier"] .health-hero {
+  background-image:
+    radial-gradient(70% 120% at 0% 0%, rgba(52, 211, 153, 0.16), transparent 60%),
+    radial-gradient(60% 120% at 100% 0%, rgba(56, 189, 248, 0.14), transparent 60%),
+    var(--glass-sheen);
+}
+[data-theme="glacier"] .health-hero .health-gauge circle.health-gauge-fill {
+  stroke: var(--health-accent, var(--blue));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--health-accent, #38bdf8) 55%, transparent));
+}
+[data-theme="glacier"] .health-hero .health-gauge circle {
+  stroke-width: 9;
+}
+[data-theme="retropop"] .health-hero {
+  --ink: #15191d;
+  --muted: #26403a;
+  --blue: #0f4f72;
+  --line: rgba(21, 25, 29, 0.25);
+  background: var(--retro-mint);
+  color: var(--ink);
+}
+[data-theme="retropop"] .health-hero .health-gauge circle {
+  stroke: #fff;
+  stroke-width: 10;
+}
+[data-theme="retropop"] .health-hero .health-gauge circle.health-gauge-fill {
+  stroke: var(--retro-outline);
+  stroke-linecap: butt;
+}
+[data-theme="retropop"] .health-hero .health-gauge strong {
+  font-weight: 800;
+  font-size: 2.3rem;
+}
+[data-theme="retropop"] .health-hero :is(a, a:visited) {
+  color: #0f4f72;
+  text-decoration: underline;
+}

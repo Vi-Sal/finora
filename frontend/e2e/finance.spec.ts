@@ -8,7 +8,7 @@ test("login, theme, public demo and responsive shell", async ({ page }) => {
   await expect(page.getByText(/Google/)).toHaveCount(0);
   await expect(page.getByLabel(/email/i)).toHaveCount(0);
   await page.getByRole("button", { name: "dark theme" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await page.getByRole("button", { name: "light theme" }).click();
   await page.screenshot({ path: resolve("../docs/login.png") });
   await page.getByRole("link", { name: "Explore demo" }).click();
@@ -214,7 +214,7 @@ test("onboard, record, plan, refresh and navigate on mobile", async ({
     page.getByRole("button", { name: "$964.60", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Toggle theme", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Dashboard", exact: true }),
