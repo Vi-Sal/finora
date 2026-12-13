@@ -2782,3 +2782,55 @@ body {
   color: #1e96c8;
   font-weight: 600;
 }
+
+/* Finora 2.1: global categories (admin) */
+.category-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.15);
+}
+.row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.row-actions .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.swatches legend {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 560;
+  margin-bottom: 6px;
+}
+.swatch-button {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.swatch-button.selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--paper) inset;
+}

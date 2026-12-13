@@ -63,6 +63,7 @@ public class Web {
       "/admin/users/{userId}",
       "/admin/analytics",
       "/admin/financial-health",
+      "/admin/categories",
       "/admin/audit-logs",
       "/admin/telegram",
       "/admin/system",

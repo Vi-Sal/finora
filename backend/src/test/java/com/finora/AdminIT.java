@@ -543,4 +543,72 @@ class AdminIT {
     http.perform(get("/api/v1/account/appearance")).andExpect(status().isUnauthorized());
     assertEquals(txBefore, ((Number) db.row("select count(*) c from transactions").get("c")).longValue());
   }
+
+  @Test
+  @Order(12)
+  void globalCategoriesReachEveryAccountWithoutTouchingFinance() throws Exception {
+    UUID a = user("globala", true), b = user("globalb", true);
+    var own = access(login(username(a)));
+    var other = access(login(username(b)));
+    var admin = adminSession();
+    long txBefore = ((Number) db.row("select count(*) c from transactions").get("c")).longValue();
+    String name = "Tuk-tuk " + seq.incrementAndGet();
+
+    // Only the administrator can manage global categories.
+    call("POST", "/api/v1/admin/categories", Map.of("name", name, "type", "EXPENSE"), own).andExpect(status().isForbidden());
+    http.perform(get("/api/v1/admin/categories")).andExpect(status().isUnauthorized());
+    call("POST", "/api/v1/admin/categories", Map.of("name", " ", "type", "EXPENSE"), admin).andExpect(status().isUnprocessableEntity());
+    call("POST", "/api/v1/admin/categories", Map.of("name", name, "type", "LOAN"), admin).andExpect(status().isUnprocessableEntity());
+    call("POST", "/api/v1/admin/categories", Map.of("name", name, "type", "EXPENSE", "color", "red"), admin).andExpect(status().isUnprocessableEntity());
+
+    var created = body(call("POST", "/api/v1/admin/categories", Map.of("name", name, "type", "EXPENSE", "color", "#34BCA2", "icon", "Car"), admin)
+        .andExpect(status().isCreated()));
+    String gid = created.get("id").asText();
+    assertTrue(created.get("accounts").asLong() >= 2);
+    call("POST", "/api/v1/admin/categories", Map.of("name", name.toUpperCase(), "type", "EXPENSE"), admin).andExpect(status().isConflict());
+
+    // Every account sees it in its own category list, owned by that account.
+    for (var c : List.of(own, other)) {
+      var list = body(http.perform(get("/api/v1/categories").cookie(c)).andExpect(status().isOk()));
+      var found = new ArrayList<JsonNode>();
+      list.forEach(n -> { if (name.equals(n.get("name").asText())) found.add(n); });
+      assertEquals(1, found.size());
+      assertTrue(found.get(0).get("is_global").asBoolean());
+      assertEquals(gid, found.get(0).get("global_category_id").asText());
+    }
+    UUID copy = (UUID) db.row("select id from categories where user_id=:u and global_category_id=cast(:g as uuid)", "u", a, "g", gid).get("id");
+
+    // Users can favourite it but not rename or archive it.
+    call("PUT", "/api/v1/categories/" + copy, Map.of("name", "Mine now", "type", "EXPENSE", "favorite", true), own).andExpect(status().isOk());
+    var mine = db.row("select name,favorite from categories where id=:id", "id", copy);
+    assertEquals(name, mine.get("name"));
+    assertEquals(true, mine.get("favorite"));
+    call("DELETE", "/api/v1/categories/" + copy, null, own).andExpect(status().isForbidden());
+
+    // A user's existing category with the same name is linked, not duplicated.
+    String shared = "Pet care " + seq.incrementAndGet();
+    db.run("insert into categories(user_id,name,type) values(:u,:n,'EXPENSE')", "u", b, "n", shared);
+    body(call("POST", "/api/v1/admin/categories", Map.of("name", shared, "type", "EXPENSE"), admin).andExpect(status().isCreated()));
+    assertEquals(1L, ((Number) db.row("select count(*) c from categories where user_id=:u and name=:n", "u", b, "n", shared).get("c")).longValue());
+
+    // Renames reach every copy; stale versions are refused.
+    long v = created.get("version").asLong();
+    String renamed = name + " ride";
+    call("PUT", "/api/v1/admin/categories/" + gid, Map.of("name", renamed, "color", "#34BCA2", "icon", "Car", "version", v), admin).andExpect(status().isOk());
+    call("PUT", "/api/v1/admin/categories/" + gid, Map.of("name", "Old", "version", v), admin).andExpect(status().isConflict());
+    assertEquals(renamed, db.row("select name from categories where id=:id", "id", copy).get("name"));
+
+    // Archive hides every copy (history kept); restore brings them back.
+    call("POST", "/api/v1/admin/categories/" + gid + "/archive", null, admin).andExpect(status().isOk());
+    assertEquals(true, db.row("select archived from categories where id=:id", "id", copy).get("archived"));
+    call("POST", "/api/v1/admin/categories/" + gid + "/restore", null, admin).andExpect(status().isOk());
+    assertEquals(false, db.row("select archived from categories where id=:id", "id", copy).get("archived"));
+
+    // A new account gets it at sign-up; the change is audited; no financial row was written.
+    UUID fresh = user("globalc", false);
+    identity.seedDefaults(fresh);
+    assertEquals(1L, ((Number) db.row("select count(*) c from categories where user_id=:u and global_category_id=cast(:g as uuid)", "u", fresh, "g", gid).get("c")).longValue());
+    assertTrue(((Number) db.row("select count(*) c from admin_audit_logs where action like 'GLOBAL_CATEGORY_%'").get("c")).longValue() >= 4);
+    assertEquals(txBefore, ((Number) db.row("select count(*) c from transactions").get("c")).longValue());
+  }
 }

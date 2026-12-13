@@ -16,6 +16,7 @@ import {
   Send,
   Settings,
   ShieldCheck,
+  Tags,
   Target,
   Users,
   Wallet,
@@ -46,6 +47,7 @@ const ICONS: Record<string, LucideIcon> = {
   activity: Activity,
   "heart-pulse": HeartPulse,
   "shield-check": ShieldCheck,
+  tags: Tags,
 };
 export const icon = (name: string): LucideIcon => ICONS[name] || Circle;
 

@@ -1,5 +1,6 @@
 package com.finora.security;
 
+import com.finora.category.GlobalCategories;
 import com.finora.common.Db;
 import org.springframework.stereotype.Service;
 
@@ -7,9 +8,11 @@ import org.springframework.stereotype.Service;
 @Service
 public class Identity {
   private final Db db;
+  private final GlobalCategories globals;
 
-  public Identity(Db db) {
+  public Identity(Db db, GlobalCategories globals) {
     this.db = db;
+    this.globals = globals;
   }
 
   /** Creates preferences and default categories once for a newly provisioned account. */
@@ -28,6 +31,8 @@ public class Identity {
               + " support|Housing|Electricity|Water|Internet|Mobile"
               + " top-up|Entertainment|Education|Healthcare|Subscriptions|Travel|Gifts|Other"
               + " expenses");
+      // Finora 2.1: plus the administrator's global categories (same-named defaults are linked).
+      globals.provision(id);
     }
   }
 

@@ -28,7 +28,7 @@ Read `docs/HANDOVER.md` first for current status and next tasks.
 - Every query is scoped to `db.user()` from the session (`FinoraPrincipal` from the JWT; `OidcUser` only in tests). Never accept a user ID from the client.
 - Transactions are edited in place and deleted permanently (owner decision); always keep the before-snapshot in `audit_logs.details` and run `validateBalances` before commit.
 - Financial writes call `db.lock(user)`, run in one `@Transactional` boundary, and use `Idempotency-Key` for postings.
-- Migrations: never edit an applied file (V1–V13). Add `V14__...` and later, non-destructive only. No drops, truncates or resets. Hibernate runs `ddl-auto: validate`.
+- Migrations: never edit an applied file (V1–V14). Add `V15__...` and later, non-destructive only. No drops, truncates or resets. Hibernate runs `ddl-auto: validate`.
 - Never connect destructive tests to Supabase. Tests use Testcontainers.
 - No secrets in the repo. Configuration comes from environment variables (`.env.example`).
 - Keep Glacier Liquid Glass as the default theme (evolved from `docs/design-reference.png`), the logo in `frontend/public/brand/`, and the brand tokens at the end of `styles/app.css`. RetroPop is the second theme (see the Finora 2.0 section).
@@ -38,6 +38,7 @@ Read `docs/HANDOVER.md` first for current status and next tasks.
 
 - Roles USER and ADMIN are mutually exclusive (`user_roles`, one row per user; single ADMIN enforced by a unique index; new users get USER from the backend and a trigger). Permissions and menus live in the database; `/auth/me` returns `role`, `permissions`, `menus` and `default_route`, and the React shells render navigation from it (`app/navigation.tsx`). Don't hardcode menu lists.
 - `/api/v1/admin/**` is ADMIN only with `@PreAuthorize` permissions; every other `/api/**` is USER only. The administrator must never change financial data: don't add admin financial mutation endpoints, don't inject financial services into `admin/`, keep `Db.lock`'s guard, and use read-only transactions for admin analytics. Admin sign-in is password + Telegram code (`AdminLogin`); sensitive actions call `requireStepUp()` and `AdminAudit`. Account deletion by the admin is logical (status DELETED), never a row delete.
+- Global categories (Finora 2.1, `admin/AdminCategories.java`, `category/GlobalCategories.java`, permission `CATEGORY_GLOBAL_MANAGE`): the admin maintains `global_categories`; each USER account gets its own linked copy in `categories` (`global_category_id`) so owner-qualified foreign keys are unchanged. This is reference data only: never read or write amounts, transactions or balances there, never delete (archive only), and audit every change. Users can favourite a global copy but not rename or archive it. See `docs/GLOBAL_CATEGORIES.md`.
 - Docs: `docs/RBAC_ARCHITECTURE.md`, `ADMIN_*.md`, `FINANCIAL_METRIC_DEFINITIONS.md`, `PRIVACY.md`.
 
 ## Live updates
@@ -75,7 +76,7 @@ Receipts need Supabase Storage variables. Goal covers are limited to the built-i
 
 ## Financial Health (Finora 1.9)
 
-- V11 adds Financial Health permissions, menus, settings, calculation state and observed snapshots. V12 (Finora 1.10) adds `user_avatars`; V13 (Finora 2.0) adds `user_appearance`. Use V14 or later for subsequent schema changes.
+- V11 adds Financial Health permissions, menus, settings, calculation state and observed snapshots. V12 (Finora 1.10) adds `user_avatars`; V13 (Finora 2.0) adds `user_appearance`; V14 (Finora 2.1) adds `global_categories`. Use V15 or later for subsequent schema changes.
 - Keep one scoring policy in `financialhealth/HealthPolicy.java`. Simulations are read-only. Preserve historical observations and their policy/FX assumptions. Administrator endpoints are cohort-only.
 - See `docs/FINANCIAL_HEALTH_ARCHITECTURE.md` and `docs/FINANCIAL_HEALTH_SCORING_MODEL.md`.
 

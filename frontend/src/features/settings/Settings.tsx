@@ -324,8 +324,15 @@ export default function Settings() {
                       <small>
                         {label(c.type)}
                         {c.favorite ? " · Favorite" : ""}
+                        {c.is_global ? " · Finora" : ""}
                       </small>
                     </span>
+                    {c.is_global ? (
+                      <span className="status-pill status-active" title="Added by Finora for everyone. Only the administrator can change it.">
+                        Global
+                      </span>
+                    ) : (
+                      <>
                     <button
                       aria-label={"Edit " + c.name}
                       onClick={() => {
@@ -347,6 +354,8 @@ export default function Settings() {
                     >
                       Archive
                     </button>
+                      </>
+                    )}
                   </div>
                 ))
             )}

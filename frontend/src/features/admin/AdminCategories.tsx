@@ -1,0 +1,202 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Archive, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Card, Empty, ErrorBox, GlassSkeleton } from "../../components/glass/System";
+import { GlassModal } from "../../components/ui/dialog";
+import { api, useData } from "../../services/api";
+import { useUI } from "../../stores/ui";
+import { count } from "./common";
+
+type GlobalCategory = {
+  id: string;
+  name: string;
+  type: "INCOME" | "EXPENSE";
+  icon: string;
+  color: string;
+  archived: boolean;
+  version: number;
+  accounts: number;
+};
+type Draft = { id?: string; name: string; type: "INCOME" | "EXPENSE"; color: string; icon: string; version?: number };
+
+const PATH = "/admin/categories";
+export const CATEGORY_ICONS = [
+  "Tag", "Wallet", "Briefcase", "Gift", "Utensils", "Car", "Home", "ShoppingBag", "Heart",
+  "GraduationCap", "Plane", "Zap", "Smartphone", "Film", "PiggyBank", "TrendingUp", "Coins",
+];
+const COLORS = ["#2563EB", "#38BDF8", "#A78BFA", "#F59E0B", "#34BCA2", "#FB7185", "#64748B"];
+
+/**
+ * Global income and expense categories (Finora 2.1). Each one is copied into every personal
+ * account for selection. This page never sees or changes amounts, transactions or balances.
+ */
+export default function AdminCategories() {
+  const client = useQueryClient(),
+    notify = useUI((s) => s.notify),
+    list = useData<GlobalCategory[]>(PATH),
+    [draft, setDraft] = useState<Draft | null>(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [filter, setFilter] = useState<"ALL" | "INCOME" | "EXPENSE" | "ARCHIVED">("ALL");
+
+  const run = async (work: () => Promise<unknown>, done: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      await work();
+      await client.invalidateQueries({ queryKey: [PATH] });
+      notify(done);
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = async () => {
+    if (!draft) return;
+    const body = { name: draft.name, type: draft.type, color: draft.color, icon: draft.icon, version: draft.version };
+    const ok = await run(
+      () => (draft.id ? api(PATH + "/" + draft.id, "PUT", body) : api(PATH, "POST", body)),
+      draft.id ? "Category updated for every account" : "Category added for every account",
+    );
+    if (ok) setDraft(null);
+  };
+  const toggle = (c: GlobalCategory) =>
+    run(
+      () => api(`${PATH}/${c.id}/${c.archived ? "restore" : "archive"}`, "POST", {}),
+      c.archived ? `${c.name} is available again` : `${c.name} is hidden from selection`,
+    );
+
+  const rows = (list.data || []).filter((c) =>
+    filter === "ARCHIVED" ? c.archived : !c.archived && (filter === "ALL" || c.type === filter),
+  );
+  const active = (list.data || []).filter((c) => !c.archived);
+  return (
+    <div className="admin-page">
+      <div className="page-head">
+        <div>
+          <p className="eyebrow">MANAGEMENT</p>
+          <h1>Global Categories</h1>
+          <p>Income and expense categories every user can pick. Amounts and records are never visible or editable here.</p>
+        </div>
+        <div className="actions">
+          <button className="primary" onClick={() => { setError(""); setDraft({ name: "", type: "EXPENSE", color: COLORS[0], icon: "Tag" }); }}>
+            <Plus size={16} /> New category
+          </button>
+        </div>
+      </div>
+      <Card>
+        <div className="admin-filters">
+          <div className="segments" role="tablist" aria-label="Filter categories">
+            {(["ALL", "EXPENSE", "INCOME", "ARCHIVED"] as const).map((f) => (
+              <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? "selected" : ""} onClick={() => setFilter(f)}>
+                {f === "ALL" ? `All (${active.length})` : f === "ARCHIVED" ? "Archived" : f === "INCOME" ? "Income" : "Expense"}
+              </button>
+            ))}
+          </div>
+        </div>
+        {list.error ? (
+          <ErrorBox error={list.error} retry={() => list.refetch()} />
+        ) : list.isLoading ? (
+          <GlassSkeleton />
+        ) : !rows.length ? (
+          <Empty title={filter === "ARCHIVED" ? "Nothing archived" : "No global categories yet"}>
+            {filter === "ARCHIVED" ? "Archived categories appear here." : "Add one and every user can select it right away."}
+          </Empty>
+        ) : (
+          <div className="table-scroll">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Type</th>
+                  <th>Accounts</th>
+                  <th>Status</th>
+                  <th aria-label="Actions" />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      <span className="category-name">
+                        <i className="swatch" style={{ background: c.color }} aria-hidden="true" />
+                        {c.name}
+                      </span>
+                    </td>
+                    <td>{c.type === "INCOME" ? "Income" : "Expense"}</td>
+                    <td>{count(c.accounts)}</td>
+                    <td>
+                      <span className={"status-pill " + (c.archived ? "status-suspended" : "status-active")}>
+                        {c.archived ? "Archived" : "Active"}
+                      </span>
+                    </td>
+                    <td className="row-actions">
+                      {!c.archived && (
+                        <button className="text-button" aria-label={"Edit " + c.name} disabled={busy}
+                          onClick={() => { setError(""); setDraft({ ...c }); }}>
+                          <Pencil size={14} /> Edit
+                        </button>
+                      )}
+                      <button className="text-button" aria-label={(c.archived ? "Restore " : "Archive ") + c.name} disabled={busy}
+                        onClick={() => {
+                          if (c.archived || window.confirm(`Hide "${c.name}" from selection for every user? Past records keep it.`)) void toggle(c);
+                        }}>
+                        {c.archived ? <><RotateCcw size={14} /> Restore</> : <><Archive size={14} /> Archive</>}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {error && !draft && <div className="error" role="alert">{error}</div>}
+      </Card>
+      {draft && (
+        <GlassModal title={draft.id ? "Edit global category" : "New global category"} onClose={() => setDraft(null)}>
+          <form className="form" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+            <label>
+              Name
+              <input required maxLength={100} value={draft.name} autoFocus onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            </label>
+            <label>
+              Type
+              <select value={draft.type} disabled={!!draft.id} onChange={(e) => setDraft({ ...draft, type: e.target.value as Draft["type"] })}>
+                <option value="EXPENSE">Expense</option>
+                <option value="INCOME">Income</option>
+              </select>
+              {draft.id && <small>The type can't change after creation because records already use it.</small>}
+            </label>
+            <label>
+              Icon
+              <select value={draft.icon} onChange={(e) => setDraft({ ...draft, icon: e.target.value })}>
+                {CATEGORY_ICONS.map((i) => <option key={i} value={i}>{i}</option>)}
+              </select>
+            </label>
+            <fieldset className="swatches">
+              <legend>Colour</legend>
+              {COLORS.map((c) => (
+                <button type="button" key={c} className={"swatch-button" + (draft.color.toUpperCase() === c ? " selected" : "")}
+                  style={{ background: c }} aria-label={"Colour " + c} aria-pressed={draft.color.toUpperCase() === c}
+                  onClick={() => setDraft({ ...draft, color: c })} />
+              ))}
+            </fieldset>
+            <p className="hint">
+              {draft.id
+                ? "Changes reach every account's copy. A user who already has another category with the new name keeps the old name."
+                : "Every user gets this category to select. If someone already has one with the same name, theirs is linked instead of duplicated."}
+            </p>
+            {error && <div className="error" role="alert">{error}</div>}
+            <div className="actions">
+              <button type="button" onClick={() => setDraft(null)}>Cancel</button>
+              <button className="primary" disabled={busy || !draft.name.trim()}>{busy ? "Saving…" : draft.id ? "Save for everyone" : "Add for everyone"}</button>
+            </div>
+          </form>
+        </GlassModal>
+      )}
+    </div>
+  );
+}
