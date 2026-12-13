@@ -34,6 +34,7 @@ import { GlassModal } from "../components/ui/dialog";
 import type { Datum, Profile, Preferences } from "../types";
 import Login from "../features/auth/Login";
 import ForcedPasswordChange from "../features/auth/ChangePassword";
+import { Avatar, ownAvatarUrl } from "../components/ui/avatar";
 const QuickAdd = lazy(() =>
   import("../components/forms/QuickAdd").then((m) => ({ default: m.QuickAdd })),
 );
@@ -201,7 +202,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
           </Link>
           <nav>{nav}</nav>
           <Link className="profile-button" to="/settings">
-            <span className="avatar">{user.full_name[0]}</span>
+            <Avatar name={user.full_name} text={user.full_name[0]} src={ownAvatarUrl(user.avatar_version)} />
             <span>
               <strong>{user.full_name}</strong>
               <small>Personal account</small>

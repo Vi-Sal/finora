@@ -43,6 +43,7 @@ erDiagram
 | notifications | Timestamped read/unread messages with unique per-owner deduplication keys. |
 | audit_logs | Important ledger changes and resource identifiers. |
 | idempotency_records | Unique per-owner request keys with fingerprints and successful resource IDs. |
+| user_avatars | One copied Telegram profile photo per user (≤512 KB JPEG/PNG bytes, Telegram `file_unique_id`, fetch time); deleted on opt-out (`users.use_telegram_photo`) or when the Telegram photo is gone. V12. |
 | receipt_deletions | Retryable private object removals after metadata or account deletion. The queue outlives the deleted account. |
 
 Financial relationships use UUIDs and owner-qualified composite foreign keys. User deletion cascades through personal records. Archiving preserves financial history. Checks constrain transaction types, supported currencies, recurrence, positive amounts and valid periods. Indexes cover user/date, wallet, type, category, goal, occurrence and notification queries. The versioned SQL is the authoritative field/index inventory.

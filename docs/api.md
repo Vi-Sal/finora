@@ -39,6 +39,10 @@ client then refreshes its session (or shows sign-in) and reconnects with back-of
 send `ping`; anything sent is ignored. Code: `live/LiveUpdates.java`, `live/WebChanges.java`,
 `frontend/src/services/live.ts`.
 
+## Profile photo
+
+`GET /api/v1/account/avatar` returns the signed-in account's Telegram profile photo (JPEG or PNG, `Cache-Control: private, max-age=86400`) or 404. Add `?v=<avatar_version>` from `/auth/me` so a new photo bypasses the cache. `PATCH /api/v1/account/avatar-preference` with `{"use_telegram_photo": false}` deletes the stored copy and stops fetching; `true` fetches it again in the background (pages update through the live channel).
+
 ## Requests and responses
 
 Use JSON with snake_case field names, UUID identifiers, decimal strings and ISO local dates. `X-Request-ID` identifies a request. Authentication is carried only by HttpOnly cookies (`FINORA_ACCESS` JWT, `FINORA_REFRESH` JWT); tokens never appear in response bodies. On a 401 call POST `/auth/refresh` once and retry. Fetch `/auth/csrf` and send the returned token in its specified header on state-changing requests, including logout and refresh. Send a fresh UUID in `Idempotency-Key` for transaction creation, transfers, edits, duplicates and saving allocations. Preserve the same key and exact request body when retrying that operation.

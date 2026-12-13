@@ -179,13 +179,7 @@ export const when = (v: unknown) =>
 export const day = (v: unknown) =>
   v ? new Date(String(v)).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "Asia/Phnom_Penh" }) : "—";
 export const count = (v: unknown) => (v == null ? "—" : Number(v).toLocaleString("en-US"));
-export const initials = (name: unknown) =>
-  String(name || "?")
-    .split(/\s+/)
-    .map((p) => [...p][0] || "")
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+export { initialsOf as initials } from "../../components/ui/avatar";
 
 export type Period = { preset: string; from: string; to: string };
 const iso = (d: Date) => d.toISOString().slice(0, 10);

@@ -88,7 +88,7 @@ public class AdminDashboard {
   public Map<String, Object> recent() {
     var registrations = db.rows(
         """
-        select u.id,u.full_name,u.username,u.status,u.created_at,
+        select u.id,u.full_name,u.username,u.status,u.created_at,(select (extract(epoch from av.updated_at)*1000)::bigint from user_avatars av where av.user_id=u.id and u.use_telegram_photo) avatar_version,
           exists (select 1 from telegram_accounts a where a.user_id=u.id and a.status<>'DISCONNECTED') telegram_connected
         from users u join user_roles ur on ur.user_id=u.id and ur.role_id=1 order by u.created_at desc limit 8
         """);

@@ -22,6 +22,9 @@ export interface Profile {
   menus?: MenuItem[];
   default_route?: string;
   telegram_connected?: boolean;
+  /** Finora 1.10: set when a Telegram profile photo is stored; changes when it changes. */
+  avatar_version?: number | null;
+  use_telegram_photo?: boolean;
 }
 export interface MenuItem {
   code: string;

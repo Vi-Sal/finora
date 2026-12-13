@@ -109,6 +109,9 @@ public class TelegramBot {
   private final TransactionTemplate tx;
   private final AdminAlerts alerts;
   private final TelegramIdentity identity;
+
+  @org.springframework.beans.factory.annotation.Autowired
+  private TelegramAvatars avatars;
   private final com.finora.financialhealth.HealthService health;
   private final Map<Long, long[]> rate = new ConcurrentHashMap<>();
 
@@ -180,6 +183,7 @@ public class TelegramBot {
         a -> {
           store.touch(a.id());
           identity.refreshProfile(a.id(), a.userId(), from);
+          avatars.refreshIfStale(a.userId());
         });
 
     // Unlinked: only welcome, help and the /start link flow; never financial data.

@@ -28,7 +28,9 @@ public class Web {
           throws IOException, ServletException {
         String id = UUID.randomUUID().toString();
         res.setHeader("X-Request-ID", id);
-        if ((req.getRequestURI().startsWith("/api/") || req.getRequestURI().equals("/index.html")))
+        // Profile photos are versioned (?v=) and set their own private cache (Finora 1.10).
+        boolean avatar = req.getRequestURI().endsWith("/avatar") && "GET".equals(req.getMethod());
+        if ((req.getRequestURI().startsWith("/api/") && !avatar) || req.getRequestURI().equals("/index.html"))
           res.setHeader("Cache-Control", "no-store");
         try (var ignored = MDC.putCloseable("requestId", id)) {
           chain.doFilter(req, res);

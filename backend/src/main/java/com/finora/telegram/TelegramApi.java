@@ -79,6 +79,29 @@ public class TelegramApi {
     throw new TelegramException(code, description, permanent, retryAfter);
   }
 
+  /**
+   * Downloads a file Telegram reported through getFile (profile photos). At most {@code maxBytes};
+   * the URL (which contains the token) is never logged or returned.
+   */
+  public byte[] download(String filePath, int maxBytes) {
+    if (props.token.isBlank()) throw new TelegramException(0, "not configured", true, 0);
+    if (filePath == null || !filePath.matches("[A-Za-z0-9_./-]{1,200}") || filePath.contains(".."))
+      throw new TelegramException(0, "invalid file path", true, 0);
+    try {
+      return http.get()
+          .uri("https://api.telegram.org/file/bot{token}/{path}", props.token, filePath)
+          .exchange((req, res) -> {
+            if (!res.getStatusCode().is2xxSuccessful()) throw new java.io.IOException("status " + res.getStatusCode().value());
+            byte[] body = res.getBody().readNBytes(maxBytes + 1);
+            if (body.length > maxBytes) throw new java.io.IOException("too large");
+            return body;
+          });
+    } catch (RuntimeException ex) {
+      log.warn("Telegram file download failed: {}", ex.getClass().getSimpleName());
+      throw new TelegramException(0, "download failed", false, 0);
+    }
+  }
+
   private static String sanitize(String s) {
     s = s.replaceAll("bot\\d+:[A-Za-z0-9_-]+", "bot<redacted>");
     return s.length() > 160 ? s.substring(0, 160) : s;

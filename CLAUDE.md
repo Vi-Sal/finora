@@ -28,7 +28,7 @@ Read `docs/HANDOVER.md` first for current status and next tasks.
 - Every query is scoped to `db.user()` from the session (`FinoraPrincipal` from the JWT; `OidcUser` only in tests). Never accept a user ID from the client.
 - Transactions are edited in place and deleted permanently (owner decision); always keep the before-snapshot in `audit_logs.details` and run `validateBalances` before commit.
 - Financial writes call `db.lock(user)`, run in one `@Transactional` boundary, and use `Idempotency-Key` for postings.
-- Migrations: never edit an applied file (V1–V10). Add `V11__...` and later, non-destructive only. No drops, truncates or resets. Hibernate runs `ddl-auto: validate`.
+- Migrations: never edit an applied file (V1–V12). Add `V13__...` and later, non-destructive only. No drops, truncates or resets. Hibernate runs `ddl-auto: validate`.
 - Never connect destructive tests to Supabase. Tests use Testcontainers.
 - No secrets in the repo. Configuration comes from environment variables (`.env.example`).
 - Keep the Glacier Financial Glass design (`docs/design-reference.png`), the logo in `frontend/public/brand/`, and the brand tokens at the end of `styles/app.css`.
@@ -75,6 +75,12 @@ Receipts need Supabase Storage variables. Goal covers are limited to the built-i
 
 ## Financial Health (Finora 1.9)
 
-- V11 adds Financial Health permissions, menus, settings, calculation state and observed snapshots. Use V12 or later for subsequent schema changes.
+- V11 adds Financial Health permissions, menus, settings, calculation state and observed snapshots. V12 (Finora 1.10) adds `user_avatars`; use V13 or later for subsequent schema changes.
 - Keep one scoring policy in `financialhealth/HealthPolicy.java`. Simulations are read-only. Preserve historical observations and their policy/FX assumptions. Administrator endpoints are cohort-only.
 - See `docs/FINANCIAL_HEALTH_ARCHITECTURE.md` and `docs/FINANCIAL_HEALTH_SCORING_MODEL.md`.
+
+## Telegram profile photos (Finora 1.10)
+
+- `telegram/TelegramAvatars.java` copies the user's current Telegram profile photo (`getUserProfilePhotos` → `getFile` → `TelegramApi.download`, ≤512 KB, JPEG/PNG magic bytes checked) into `user_avatars`. Triggers: after registration/migration commit, bot activity when the last check is over a day old, and a 3-hourly sweep (50 linked users, weekly). Best effort on a single background thread.
+- Never store or return Telegram file URLs (they contain the bot token). Serve bytes only: `GET /api/v1/account/avatar` (own) and `GET /api/v1/admin/users/{id}/avatar` (`USER_VIEW`, USER targets only). Both are private-cached and versioned by `avatar_version` (`?v=`), which `/auth/me` and admin user payloads include.
+- `users.use_telegram_photo` (toggle in Settings, `PATCH /api/v1/account/avatar-preference`): off deletes the stored copy and stops fetching. Frontend uses `components/ui/avatar.tsx`, which falls back to initials.

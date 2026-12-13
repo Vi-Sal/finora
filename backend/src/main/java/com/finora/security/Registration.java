@@ -42,6 +42,9 @@ public class Registration {
   private final Tokens tokens;
   private final AdminAlerts alerts;
 
+  @org.springframework.beans.factory.annotation.Autowired
+  private com.finora.telegram.TelegramAvatars avatars;
+
   public Registration(
       Db db, AuthPolicy policy, Usernames usernames, Passwords passwords, Otp otp, RateLimits limits,
       AuthCookies cookies, TelegramIdentity telegram, Identity identity, Tokens tokens,
@@ -265,6 +268,8 @@ public class Registration {
       alerts.accountCreated(user, "Telegram sign-up");
       telegram.notify(user, "auth.welcome", r.get("full_name"));
     }
+    // Copy the Telegram profile photo once the account is committed (best effort, Finora 1.10).
+    if (avatars != null) avatars.refreshAfterCommit(user);
     tokens.signIn(user, false, req, res);
     cookies.clear(res, AuthCookies.REGISTRATION);
     var out = new LinkedHashMap<String, Object>();

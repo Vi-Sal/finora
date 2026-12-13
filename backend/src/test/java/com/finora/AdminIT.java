@@ -83,6 +83,8 @@ class AdminIT {
   @BeforeEach
   void mockTelegram() {
     when(api.call(anyString(), any())).thenAnswer(inv -> {
+      if ("getUserProfilePhotos".equals(inv.getArgument(0)))
+        return json.createObjectNode().put("total_count", 0).set("photos", json.createArrayNode());
       @SuppressWarnings("unchecked")
       Map<String, Object> body = inv.getArgument(1) == null ? Map.of() : new HashMap<>((Map<String, Object>) inv.getArgument(1));
       sent.add(body);
@@ -455,9 +457,40 @@ class AdminIT {
     adminName = username(shared);
     int before = sent.size();
     var cookie = adminSession();
-    assertTrue(sent.subList(before, sent.size()).stream().anyMatch(m -> String.valueOf(m.get("chat_id")).equals(String.valueOf(chat))));
+    List<Map<String, Object>> after;
+    synchronized (sent) {
+      after = new ArrayList<>(sent.subList(before, sent.size()));
+    }
+    assertTrue(after.stream().anyMatch(m -> String.valueOf(m.get("chat_id")).equals(String.valueOf(chat))));
     http.perform(get("/api/v1/admin/dashboard").cookie(cookie)).andExpect(status().isOk());
     // The personal account still owns the Telegram identity and its finance features.
     assertEquals(personal, db.row("select user_id from telegram_accounts where telegram_chat_id=:c", "c", chat).get("user_id"));
+  }
+
+  @Test
+  @Order(10)
+  void administratorSeesUserTelegramPhotos() throws Exception {
+    var cookie = adminSession();
+    UUID u = user("pictured", true);
+    byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0};
+    db.run("insert into user_avatars(user_id,content,content_type,telegram_file_unique_id) values(:u,:c,'image/png','p1')", "u", u, "c", png);
+    db.run("update users set avatar_checked_at=now() where id=:u", "u", u);
+    var r = http.perform(get("/api/v1/admin/users/" + u + "/avatar").cookie(cookie)).andExpect(status().isOk())
+        .andExpect(header().string("Content-Type", "image/png")).andReturn().getResponse();
+    assertArrayEquals(png, r.getContentAsByteArray());
+    var detail = body(http.perform(get("/api/v1/admin/users/" + u).cookie(cookie)).andExpect(status().isOk()));
+    assertTrue(detail.at("/overview/avatar_version").isNumber(), detail.toString());
+    var list = body(http.perform(get("/api/v1/admin/users?q=" + username(u)).cookie(cookie)).andExpect(status().isOk()));
+    assertTrue(list.at("/content/0/avatar_version").isNumber(), list.toString());
+    var recent = body(http.perform(get("/api/v1/admin/dashboard/recent-activity").cookie(cookie)).andExpect(status().isOk()));
+    assertTrue(recent.toString().contains("avatar_version"));
+    // The administrator account itself is not a user target; unknown ids are 404.
+    http.perform(get("/api/v1/admin/users/" + admin + "/avatar").cookie(cookie)).andExpect(status().isNotFound());
+    // The user sees their own photo; a user without one gets 404.
+    var own = access(login(username(u)));
+    http.perform(get("/api/v1/account/avatar").cookie(own)).andExpect(status().isOk());
+    http.perform(get("/api/v1/admin/users/" + u + "/avatar").cookie(own)).andExpect(status().isForbidden());
+    var plain = access(login(username(user("plain", false))));
+    http.perform(get("/api/v1/account/avatar").cookie(plain)).andExpect(status().isNotFound());
   }
 }

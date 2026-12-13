@@ -28,6 +28,7 @@ import {
 import { localToday, shortDate, label } from "../../utils/format";
 import type { Datum } from "../../types";
 import { TelegramCard } from "./Telegram";
+import { Avatar, ownAvatarUrl } from "../../components/ui/avatar";
 export default function Settings() {
   const client = useQueryClient();
   const { user, prefs } = useWorkspace(),
@@ -101,7 +102,7 @@ export default function Settings() {
         <Card>
           <h2>Profile</h2>
           <div className="profile-block">
-            <span className="avatar">{user.full_name[0]}</span>
+            <Avatar name={user.full_name} text={user.full_name[0]} src={ownAvatarUrl(user.avatar_version)} />
             <span>
               <strong>{user.full_name}</strong>
               <small>
@@ -110,6 +111,33 @@ export default function Settings() {
               </small>
             </span>
           </div>
+          {user.telegram_connected && (
+            <label className="setting-line">
+              <span>
+                Use my Telegram photo
+                <small className="setting-hint">
+                  {user.use_telegram_photo === false
+                    ? "Off: initials are shown and no photo is stored."
+                    : user.avatar_version
+                      ? "Copied from your Telegram profile."
+                      : "No photo found yet. Telegram may hide it under its privacy settings."}
+                </small>
+              </span>
+              <input
+                type="checkbox"
+                checked={user.use_telegram_photo !== false}
+                onChange={async (e) => {
+                  try {
+                    await api("/account/avatar-preference", "PATCH", { use_telegram_photo: e.target.checked });
+                    useUI.getState().notify(e.target.checked ? "Fetching your Telegram photo…" : "Photo removed");
+                    await client.invalidateQueries({ queryKey: ["/auth/me"] });
+                  } catch (err) {
+                    useUI.getState().notify((err as Error).message);
+                  }
+                }}
+              />
+            </label>
+          )}
           <dl className="security-facts">
             <div>
               <dt>Phone (optional)</dt>
