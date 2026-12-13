@@ -21,4 +21,6 @@ V9 doesn't remove anything. The legacy columns (`google_sub`, `email`, `otp_hash
 
 V10 is additive. It drops and recreates only the one-time-code purpose check constraint, to add a value; no data is changed. It needs no backfill beyond assigning USER to existing accounts. If a forward fix is ever needed, write a new `V11`. Never edit V10.
 
+V12 (Finora 1.10) is additive: it creates `user_avatars` and adds `users.use_telegram_photo` (default true) and `users.avatar_checked_at`. No backfill; existing linked accounts get their photo from the background sweep within minutes of deploy. Next migration: V13.
+
 Tests run every migration on a disposable Testcontainers PostgreSQL. Never run destructive tests against Supabase.

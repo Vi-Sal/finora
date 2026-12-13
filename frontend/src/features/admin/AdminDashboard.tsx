@@ -5,7 +5,8 @@ import { useData } from "../../services/api";
 import { money } from "../../utils/format";
 import type { Datum } from "../../types";
 import { SeriesChart } from "./charts";
-import { count, day, initials, Kpi, period, PeriodPicker, qs, ReadOnly, StatusPill, when } from "./common";
+import { count, day, Kpi, period, PeriodPicker, qs, ReadOnly, StatusPill, when } from "./common";
+import { Avatar, userAvatarUrl } from "../../components/ui/avatar";
 
 type Cached<T> = { data: T; last_updated: string };
 type CurrencyRow = Record<string, string | number>;
@@ -131,7 +132,7 @@ export default function AdminDashboard() {
             <ul className="admin-list">
               {((recent.data?.registrations as Datum[]) || []).map((r) => (
                 <li key={String(r.id)}>
-                  <span className="avatar">{initials(r.full_name)}</span>
+                  <Avatar name={r.full_name} src={userAvatarUrl(r.id, r.avatar_version)} />
                   <Link className="admin-list-main" to={`/admin/users/${r.id}`}>
                     <strong>{r.full_name}</strong>
                     <small>{r.username} · {day(r.created_at)}</small>

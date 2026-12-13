@@ -92,4 +92,6 @@ In this session Java and Node were not on `PATH`. Portable Temurin 21 and Node 2
 
 ## Finora 1.9 Financial Health
 
+Finora 1.10 (V12): Telegram profile photos become avatars in the personal app and admin console (`telegram/TelegramAvatars.java`, `user/Avatars.java`, `components/ui/avatar.tsx`); users can opt out in Settings. See `docs/PRIVACY.md`.
+
 V11 adds private Financial Health assessments, observed history, an in-app simulator, optional debt and emergency settings, monthly PDFs, Telegram commands and cohort analytics. Read [the implementation plan](FINANCIAL_HEALTH_IMPLEMENTATION_PLAN.md), [the architecture](FINANCIAL_HEALTH_ARCHITECTURE.md), and [verification](FINANCIAL_HEALTH_TESTING.md) before changing the model. The 1.8 checkout uses native Telegram-backed authentication and V10 RBAC.

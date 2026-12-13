@@ -57,7 +57,8 @@ public class Accounts {
   private Map<String, Object> profile() {
     return db.row(
         """
-        select u.id,u.full_name,u.picture,u.status,u.created_at,u.last_login,u.username,
+        select u.id,u.full_name,u.picture,u.status,u.use_telegram_photo,(select (extract(epoch from av.updated_at)*1000)::bigint from user_avatars av where av.user_id=u.id and u.use_telegram_photo) avatar_version,
+          u.created_at,u.last_login,u.username,
           (u.must_change_password or u.auth_migration_required) must_change_password,
           u.auth_migration_required migration_required,'password' auth_method,
           u.phone_number is not null has_phone,

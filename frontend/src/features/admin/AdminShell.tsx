@@ -10,6 +10,7 @@ import { api, useSave } from "../../services/api";
 import { useUI } from "../../stores/ui";
 import type { Profile } from "../../types";
 import { StepUpProvider } from "./common";
+import { Avatar, ownAvatarUrl } from "../../components/ui/avatar";
 
 const Dashboard = lazy(() => import("./AdminDashboard")),
   Users = lazy(() => import("./AdminUsers")),
@@ -78,7 +79,7 @@ export default function AdminShell({ user }: { user: Profile }) {
           </Link>
           <nav>{nav}</nav>
           <Link className="profile-button" to={has("/admin/settings") ? "/admin/settings" : home}>
-            <span className="avatar">{user.full_name[0]}</span>
+            <Avatar name={user.full_name} text={user.full_name[0]} src={ownAvatarUrl(user.avatar_version)} />
             <span>
               <strong>{user.full_name}</strong>
               <small>Administrator</small>

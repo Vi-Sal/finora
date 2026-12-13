@@ -7,6 +7,7 @@ Every endpoint needs an administrator session plus the listed permission. Write 
 | GET `/dashboard`, `/dashboard/user-growth`, `/dashboard/financial-trends`, `/dashboard/recent-activity` | ADMIN_DASHBOARD_VIEW | `from`, `to`, `currency`, `status`, `group` |
 | GET `/users`, `/users/statistics` | USER_LIST | `q`, `status`, `telegram`, `registered_from` and `_to`, `login_from` and `_to`, `sort`, `dir`, `page`, `size` |
 | GET `/users/{id}`, `/users/{id}/activity`, `/users/{id}/sessions` | USER_VIEW | |
+| GET `/users/{id}/avatar` | USER_VIEW | Telegram profile photo bytes (JPEG/PNG, private cache, `?v=avatar_version`); 404 when none or not a USER. Not audited per image. |
 | PATCH `/users/{id}` | USER_UPDATE | `{full_name, username, language, timezone, reason, version}` |
 | PATCH `/users/{id}/status` | USER_STATUS_UPDATE plus USER_SUSPEND or USER_ACTIVATE | `{status: SUSPENDED or ACTIVE, reason}`, step-up |
 | DELETE `/users/{id}` | USER_SOFT_DELETE | `{reason, confirm_username}`, step-up, logical |

@@ -104,6 +104,7 @@ public class AdminUsers {
     var rows = db.jdbc.sql(
             """
             select u.id,u.full_name,u.username,u.phone_number,u.status,u.created_at,u.last_login,
+              (select (extract(epoch from av.updated_at)*1000)::bigint from user_avatars av where av.user_id=u.id and u.use_telegram_photo) avatar_version,
               a.id is not null telegram_connected,a.telegram_username,
               greatest(u.last_login,a.last_active_at,act.at) last_activity
             """ + LIST_FROM + where + " order by " + sort + " " + dir + " nulls last, u.id limit :limit offset :offset")
@@ -126,6 +127,7 @@ public class AdminUsers {
     m.put("status", r.get("status"));
     m.put("telegram_connected", r.get("telegram_connected"));
     m.put("telegram_username", r.get("telegram_username"));
+    m.put("avatar_version", r.get("avatar_version"));
     m.put("created_at", iso(r.get("created_at")));
     m.put("last_login", iso(r.get("last_login")));
     m.put("last_activity", iso(r.get("last_activity")));
@@ -159,6 +161,7 @@ public class AdminUsers {
     var u = db.row(
         """
         select u.id,u.full_name,u.username,u.status,u.status_reason,u.status_changed_at,u.deleted_at,u.phone_number,
+          (select (extract(epoch from av.updated_at)*1000)::bigint from user_avatars av where av.user_id=u.id and u.use_telegram_photo) avatar_version,
           u.phone_number_source,u.phone_number_shared_at,u.created_at,u.updated_at,u.last_login,u.version,
           u.password_hash is not null password_configured,u.password_changed_at,u.failed_logins,u.locked_until,
           p.language,p.currency,p.timezone,
@@ -176,6 +179,7 @@ public class AdminUsers {
     for (String k : List.of("id", "full_name", "username", "status", "status_reason", "language", "currency", "timezone", "version"))
       overview.put(k, u.get(k));
     overview.put("role", "USER");
+    overview.put("avatar_version", u.get("avatar_version"));
     overview.put("phone_masked", maskPhone(u.get("phone_number")));
     for (String k : List.of("created_at", "updated_at", "last_login", "last_activity", "status_changed_at", "deleted_at"))
       overview.put(k, iso(u.get(k)));
@@ -420,6 +424,18 @@ public class AdminUsers {
 
   private String ref(Object sessionId) {
     return policy.digest("session-ref", sessionId.toString()).substring(0, 20);
+  }
+
+  /** The user's profile photo copied from Telegram (display only; not audited per image). */
+  @GetMapping("/{id}/avatar")
+  @PreAuthorize("hasAuthority('USER_VIEW')")
+  @Transactional(readOnly = true)
+  public org.springframework.http.ResponseEntity<byte[]> avatar(@PathVariable UUID id) {
+    support.target(id);
+    var rows = db.rows(
+        "select av.content,av.content_type from user_avatars av join users u on u.id=av.user_id where av.user_id=:id and u.use_telegram_photo",
+        "id", id);
+    return com.finora.user.Avatars.serve(rows.isEmpty() ? null : rows.getFirst());
   }
 
   @GetMapping("/{id}/sessions")

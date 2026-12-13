@@ -8,8 +8,9 @@ import { money } from "../../utils/format";
 import { useUI } from "../../stores/ui";
 import type { Datum } from "../../types";
 import { SeriesChart } from "./charts";
-import { count, initials, Pager, qs, ReadOnly, StatusPill, useStepUp, when } from "./common";
+import { count, Pager, qs, ReadOnly, StatusPill, useStepUp, when } from "./common";
 import { UserActionDialog, type UserAction } from "./AdminUsers";
+import { Avatar, userAvatarUrl } from "../../components/ui/avatar";
 
 type Detail = { overview: Datum; telegram: Datum & { notifications?: Datum }; security: Datum };
 const TABS = ["Overview", "Telegram", "Financial overview", "Security", "Activity"] as const;
@@ -29,7 +30,7 @@ export default function AdminUserDetail() {
       </Link>
       <div className="page-head">
         <div className="user-head">
-          <span className="avatar large">{initials(o.full_name)}</span>
+          <Avatar className="large" name={o.full_name} src={userAvatarUrl(o.id, o.avatar_version)} />
           <div>
             <h1>{o.full_name}</h1>
             <p>

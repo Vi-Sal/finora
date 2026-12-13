@@ -147,7 +147,7 @@ class FinanceIT {
   @Test
   void migrationAndAllowlist() {
     assertEquals(
-        52,
+        53, // V12 adds user_avatars
         db.jdbc
             .sql(
                 "select count(*) from information_schema.tables where table_schema='finora' and"

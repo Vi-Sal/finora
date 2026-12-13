@@ -3,6 +3,8 @@ package com.finora;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -82,12 +84,19 @@ class TelegramIT {
   }
   UUID user, wallet;
   long tg;
+  com.fasterxml.jackson.databind.JsonNode photos;
+  @Autowired com.finora.telegram.TelegramAvatars avatars;
 
   @BeforeEach
   void setup() {
+    photos = json.createObjectNode().put("total_count", 0).set("photos", json.createArrayNode());
     when(api.call(anyString(), any()))
         .thenAnswer(
             inv -> {
+              String method = inv.getArgument(0);
+              // Profile photo lookups (Finora 1.10) are answered separately and never recorded.
+              if (method.equals("getUserProfilePhotos")) return photos;
+              if (method.equals("getFile")) return json.createObjectNode().put("file_path", "photos/file_7.jpg");
               @SuppressWarnings("unchecked")
               Map<String, Object> body = inv.getArgument(1) == null ? Map.of() : new HashMap<>((Map<String, Object>) inv.getArgument(1));
               body.put("_method", inv.getArgument(0));
@@ -704,6 +713,54 @@ class TelegramIT {
     var fresh = call("POST", "/api/v1/auth/login", "{\"username\":\"" + tgName + "\",\"password\":\"Phnom Penh riverside walk\"}").andExpect(status().isOk())
         .andReturn().getResponse().getCookie(Tokens.ACCESS);
     http.perform(get("/api/v1/wallets").cookie(fresh)).andExpect(status().isOk());
+  }
+
+  static final byte[] JPEG = {(byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe0, 0, 16, 'J', 'F', 'I', 'F', 0, 1};
+
+  @Test
+  void telegramProfilePhotoBecomesTheAvatarAndCanBeTurnedOff() throws Exception {
+    link();
+    photos = json.readTree(
+        """
+        {"total_count":1,"photos":[[{"file_id":"small","file_unique_id":"s1","width":90,"height":90},
+          {"file_id":"mid","file_unique_id":"m1","width":320,"height":320},
+          {"file_id":"big","file_unique_id":"b1","width":640,"height":640}]]}
+        """);
+    when(api.download(eq("photos/file_7.jpg"), anyInt())).thenReturn(JPEG);
+    avatars.refresh(user);
+    // The smallest size of at least 160px is stored, never Telegram's URL.
+    assertEquals("m1", db.row("select telegram_file_unique_id from user_avatars where user_id=:u", "u", user).get("telegram_file_unique_id"));
+    verify(api).call(eq("getFile"), eq(Map.of("file_id", "mid")));
+    var r = http.perform(get("/api/v1/account/avatar").with(as(principal))).andExpect(status().isOk())
+        .andExpect(header().string("Content-Type", "image/jpeg")).andReturn().getResponse();
+    assertArrayEquals(JPEG, r.getContentAsByteArray());
+    assertTrue(r.getHeader("Cache-Control").contains("private"));
+    http.perform(get("/api/v1/auth/me").with(as(principal)))
+        .andExpect(jsonPath("$.avatar_version").isNumber()).andExpect(jsonPath("$.use_telegram_photo").value(true));
+    // Same photo again: nothing is downloaded a second time.
+    avatars.refresh(user);
+    verify(api, times(1)).download(anyString(), anyInt());
+    // Not an image: never stored.
+    photos = json.readTree("{\"total_count\":1,\"photos\":[[{\"file_id\":\"x\",\"file_unique_id\":\"x1\",\"width\":200,\"height\":200}]]}");
+    when(api.download(eq("photos/file_7.jpg"), anyInt())).thenReturn("<html>nope</html>".getBytes());
+    avatars.refresh(user);
+    assertEquals("m1", db.row("select telegram_file_unique_id from user_avatars where user_id=:u", "u", user).get("telegram_file_unique_id"));
+    // Opting out deletes the copy and stops further fetches.
+    http.perform(patch("/api/v1/account/avatar-preference").with(as(principal)).with(csrf())
+            .contentType("application/json").content("{\"use_telegram_photo\":false}"))
+        .andExpect(status().isOk());
+    http.perform(get("/api/v1/account/avatar").with(as(principal))).andExpect(status().isNotFound());
+    assertTrue(db.rows("select 1 from user_avatars where user_id=:u", "u", user).isEmpty());
+    avatars.refresh(user);
+    assertTrue(db.rows("select 1 from user_avatars where user_id=:u", "u", user).isEmpty());
+    // A user removing their Telegram photo removes ours too.
+    db.run("update users set use_telegram_photo=true where id=:u", "u", user);
+    photos = json.createObjectNode().put("total_count", 0).set("photos", json.createArrayNode());
+    db.run("insert into user_avatars(user_id,content,content_type,telegram_file_unique_id) values(:u,:c,'image/jpeg','m1')", "u", user, "c", JPEG);
+    avatars.refresh(user);
+    assertTrue(db.rows("select 1 from user_avatars where user_id=:u", "u", user).isEmpty());
+    // Personal users cannot read anyone's photo through the administrator API.
+    http.perform(get("/api/v1/admin/users/" + user + "/avatar").with(as(principal))).andExpect(status().isForbidden());
   }
 
   @Test

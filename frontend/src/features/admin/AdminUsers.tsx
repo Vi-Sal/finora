@@ -6,7 +6,8 @@ import { Card, Empty, ErrorBox, GlassSkeleton } from "../../components/glass/Sys
 import { api, useData } from "../../services/api";
 import { useUI } from "../../stores/ui";
 import type { Datum } from "../../types";
-import { ConfirmDialog, count, day, initials, Kpi, Pager, qs, StatusPill, useStepUp, when } from "./common";
+import { ConfirmDialog, count, day, Kpi, Pager, qs, StatusPill, useStepUp, when } from "./common";
+import { Avatar, userAvatarUrl } from "../../components/ui/avatar";
 
 type Page = { content: Datum[]; page: number; size: number; total_elements: number; total_pages: number };
 export type UserAction = { kind: "suspend" | "activate" | "delete" | "restore" | "reset" | "sessions"; user: Datum };
@@ -120,7 +121,7 @@ export default function AdminUsers() {
                   <tr key={String(u.id)}>
                     <td>
                       <Link className="user-cell" to={`/admin/users/${u.id}`}>
-                        <span className="avatar">{initials(u.full_name)}</span>
+                        <Avatar name={u.full_name} src={userAvatarUrl(u.id, u.avatar_version)} />
                         {u.full_name}
                       </Link>
                     </td>
