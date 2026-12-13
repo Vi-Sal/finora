@@ -16,8 +16,9 @@ import org.springframework.web.server.ResponseStatusException;
  * every personal account gets its own linked copy to pick when recording transactions, budgets and
  * recurring payments.
  *
- * <p>This is reference data, not financial data: no amount, balance, transaction or ledger entry is
- * read or written here, and nothing is ever deleted. Archiving hides the category from selection
+ * <p>This is reference data, not financial data: no amount, balance or ledger entry is read or
+ * written here (the list only counts how many recorded transactions use each category), and nothing
+ * is ever deleted. Archiving hides the category from selection
  * while past records keep pointing at it. Every change is written to the admin audit log.
  */
 @RestController
@@ -45,11 +46,27 @@ public class AdminCategories {
   @PreAuthorize("hasAuthority('CATEGORY_GLOBAL_MANAGE')")
   @Transactional(readOnly = true)
   public List<Map<String, Object>> list() {
+    // Counts only (no amounts): how many accounts hold the category, how many recorded (POSTED)
+    // transactions use it, and how many people have used it at least once.
     return db.rows(
         """
+        with copies as (
+          select global_category_id gid, count(*) n from categories
+          where global_category_id is not null group by global_category_id),
+        used as (
+          select c.global_category_id gid, count(t.id) tx, count(distinct t.user_id) users
+          from categories c
+          join transactions t on t.user_id=c.user_id and t.category_id=c.id and t.status='POSTED'
+          where c.global_category_id is not null group by c.global_category_id)
         select g.id,g.name,g.type,g.icon,g.color,g.archived,g.version,g.created_at,g.updated_at,
-               (select count(*) from categories c where c.global_category_id=g.id) as accounts
-        from global_categories g order by g.archived, g.type, lower(g.name)
+               g.created_by is null as builtin,
+               coalesce(copies.n,0) as accounts,
+               coalesce(used.tx,0) as transactions,
+               coalesce(used.users,0) as users_using
+        from global_categories g
+        left join copies on copies.gid=g.id
+        left join used on used.gid=g.id
+        order by g.archived, g.type, coalesce(used.tx,0) desc, lower(g.name)
         """);
   }
 

@@ -12,11 +12,23 @@ The administrator can add income and expense categories that every user can sele
 - **Archive/Restore:** hides or shows every copy for selection. Nothing is ever deleted; past records keep their category.
 - **Users** see a *Global* label in Settings → Categories. They can mark it as favourite, but can't rename or archive it (403).
 
+## Built-in defaults and usage (V15)
+
+- The 26 categories every account has been created with since 1.0 are built-in global categories: 9 income (Salary … Other income) and 17 expense (Food & dining … Other expenses). They show a **Built-in** label (`created_by` is null). V15 linked every existing account's matching category (same type and exact name). It renamed, archived and deleted nothing.
+- New accounts are seeded from the **active** global categories, so a default the admin archives is no longer given to new users, and one the admin adds is.
+- The console shows, for each category:
+  - **Transactions:** recorded (POSTED) transactions using it, across all users, and its share of all categorised transactions.
+  - **Users:** people who have used it at least once.
+  - **Accounts:** accounts that have it.
+- Summary cards: active, income, expense, built-in, transactions categorised, unused.
+- These are counts only. No amounts are returned or shown.
+- Effect for existing users: their default categories are now marked Global, so they can favourite them but no longer rename or archive them. Categories they created themselves are unchanged.
+
 ## API (admin only)
 
 | Method | Path | Notes |
 |--------|------|-------|
-| GET | `/api/v1/admin/categories` | All global categories, with the number of linked accounts |
+| GET | `/api/v1/admin/categories` | All global categories with `builtin`, `accounts`, `transactions` (POSTED) and `users_using` counts |
 | POST | `/api/v1/admin/categories` | `{name, type: INCOME\|EXPENSE, color?: #RRGGBB, icon?}`; 409 on a duplicate name (case-insensitive) |
 | PUT | `/api/v1/admin/categories/{id}` | `{name, color, icon, version}` |
 | POST | `/api/v1/admin/categories/{id}/archive` | Hides from selection for everyone |

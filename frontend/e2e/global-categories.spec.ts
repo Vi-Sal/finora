@@ -57,4 +57,16 @@ test("administrator's global category is selectable by users and locked for them
   await expect(row.getByText("Global", { exact: true })).toBeVisible();
   await expect(row.getByRole("button")).toHaveCount(0);
   await userContext.close();
+
+  // Back in the console: the built-in defaults are listed and usage is counted (no amounts).
+  const again = await browser.newContext();
+  const console2 = await again.newPage();
+  await adminSignIn(console2);
+  await console2.goto("/admin/categories");
+  const salary = console2.locator(".admin-table tbody tr").filter({ has: console2.getByRole("cell", { name: /^Salary/ }) });
+  await expect(salary.getByText("Built-in")).toBeVisible();
+  const used = console2.locator(".admin-table tbody tr").filter({ hasText: name });
+  await expect(used.locator("td").nth(2)).toContainText("1");
+  await expect(used).not.toContainText("$");
+  await again.close();
 });

@@ -28,7 +28,7 @@ Read `docs/HANDOVER.md` first for current status and next tasks.
 - Every query is scoped to `db.user()` from the session (`FinoraPrincipal` from the JWT; `OidcUser` only in tests). Never accept a user ID from the client.
 - Transactions are edited in place and deleted permanently (owner decision); always keep the before-snapshot in `audit_logs.details` and run `validateBalances` before commit.
 - Financial writes call `db.lock(user)`, run in one `@Transactional` boundary, and use `Idempotency-Key` for postings.
-- Migrations: never edit an applied file (V1–V14). Add `V15__...` and later, non-destructive only. No drops, truncates or resets. Hibernate runs `ddl-auto: validate`.
+- Migrations: never edit an applied file (V1–V15). Add `V16__...` and later, non-destructive only. No drops, truncates or resets. Hibernate runs `ddl-auto: validate`.
 - Never connect destructive tests to Supabase. Tests use Testcontainers.
 - No secrets in the repo. Configuration comes from environment variables (`.env.example`).
 - Keep Glacier Liquid Glass as the default theme (evolved from `docs/design-reference.png`), the logo in `frontend/public/brand/`, and the brand tokens at the end of `styles/app.css`. RetroPop is the second theme (see the Finora 2.0 section).
@@ -76,7 +76,7 @@ Receipts need Supabase Storage variables. Goal covers are limited to the built-i
 
 ## Financial Health (Finora 1.9)
 
-- V11 adds Financial Health permissions, menus, settings, calculation state and observed snapshots. V12 (Finora 1.10) adds `user_avatars`; V13 (Finora 2.0) adds `user_appearance`; V14 (Finora 2.1) adds `global_categories`. Use V15 or later for subsequent schema changes.
+- V11 adds Financial Health permissions, menus, settings, calculation state and observed snapshots. V12 (Finora 1.10) adds `user_avatars`; V13 (Finora 2.0) adds `user_appearance`; V14 (Finora 2.1) adds `global_categories` and V15 turns the original default categories into built-in globals (new accounts are seeded from active globals in `Identity.seedDefaults`). Use V16 or later for subsequent schema changes.
 - Keep one scoring policy in `financialhealth/HealthPolicy.java`. Simulations are read-only. Preserve historical observations and their policy/FX assumptions. Administrator endpoints are cohort-only.
 - See `docs/FINANCIAL_HEALTH_ARCHITECTURE.md` and `docs/FINANCIAL_HEALTH_SCORING_MODEL.md`.
 

@@ -604,11 +604,34 @@ class AdminIT {
     call("POST", "/api/v1/admin/categories/" + gid + "/restore", null, admin).andExpect(status().isOk());
     assertEquals(false, db.row("select archived from categories where id=:id", "id", copy).get("archived"));
 
-    // A new account gets it at sign-up; the change is audited; no financial row was written.
+    // Usage counts: recorded transactions per category (counts only, no amounts).
+    UUID wa = db.insert("insert into wallets(user_id,name,type,currency) values(:u,'Cash','CASH','USD') returning id", "u", a);
+    ledger.post(a, new Ledger.Entry("INCOME", "Pay", new BigDecimal("50"), wa, null, cat(a, "INCOME"), LocalDate.now(), null, null, null, List.of(), null), UUID.randomUUID());
+    ledger.post(a, new Ledger.Entry("EXPENSE", "Ride", new BigDecimal("2"), wa, null, copy, LocalDate.now(), null, null, null, List.of(), null), UUID.randomUUID());
+    ledger.post(a, new Ledger.Entry("EXPENSE", "Ride back", new BigDecimal("2"), wa, null, copy, LocalDate.now(), null, null, null, List.of(), null), UUID.randomUUID());
+    var listed = body(http.perform(get("/api/v1/admin/categories").cookie(admin)).andExpect(status().isOk()));
+    JsonNode mineRow = null, salary = null;
+    for (var n : listed) {
+      if (gid.equals(n.get("id").asText())) mineRow = n;
+      if ("Salary".equals(n.get("name").asText()) && "INCOME".equals(n.get("type").asText())) salary = n;
+    }
+    assertNotNull(mineRow);
+    assertEquals(2, mineRow.get("transactions").asLong());
+    assertEquals(1, mineRow.get("users_using").asLong());
+    assertFalse(mineRow.get("builtin").asBoolean());
+    assertFalse(mineRow.has("amount"));
+    // The default categories every account starts with are listed as built-in globals (V15).
+    assertNotNull(salary);
+    assertTrue(salary.get("builtin").asBoolean());
+    assertTrue(salary.get("accounts").asLong() >= 2);
+    assertEquals(1L, ((Number) db.row("select count(*) c from categories where user_id=:u and type='INCOME' and name='Salary' and global_category_id is not null", "u", a).get("c")).longValue());
+
+    // A new account gets it at sign-up; the change is audited.
     UUID fresh = user("globalc", false);
     identity.seedDefaults(fresh);
     assertEquals(1L, ((Number) db.row("select count(*) c from categories where user_id=:u and global_category_id=cast(:g as uuid)", "u", fresh, "g", gid).get("c")).longValue());
     assertTrue(((Number) db.row("select count(*) c from admin_audit_logs where action like 'GLOBAL_CATEGORY_%'").get("c")).longValue() >= 4);
-    assertEquals(txBefore, ((Number) db.row("select count(*) c from transactions").get("c")).longValue());
+    // The admin endpoints wrote no financial rows (the 3 above were posted by the test itself).
+    assertEquals(txBefore + 3, ((Number) db.row("select count(*) c from transactions").get("c")).longValue());
   }
 }

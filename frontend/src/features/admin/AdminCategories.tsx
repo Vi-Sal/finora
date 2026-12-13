@@ -5,7 +5,7 @@ import { Card, Empty, ErrorBox, GlassSkeleton } from "../../components/glass/Sys
 import { GlassModal } from "../../components/ui/dialog";
 import { api, useData } from "../../services/api";
 import { useUI } from "../../stores/ui";
-import { count } from "./common";
+import { count, Kpi } from "./common";
 
 type GlobalCategory = {
   id: string;
@@ -16,6 +16,9 @@ type GlobalCategory = {
   archived: boolean;
   version: number;
   accounts: number;
+  transactions: number;
+  users_using: number;
+  builtin: boolean;
 };
 type Draft = { id?: string; name: string; type: "INCOME" | "EXPENSE"; color: string; icon: string; version?: number };
 
@@ -37,7 +40,8 @@ export default function AdminCategories() {
     [draft, setDraft] = useState<Draft | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [filter, setFilter] = useState<"ALL" | "INCOME" | "EXPENSE" | "ARCHIVED">("ALL");
+    [filter, setFilter] = useState<"ALL" | "INCOME" | "EXPENSE" | "ARCHIVED">("ALL"),
+    [sort, setSort] = useState<"USAGE" | "NAME">("USAGE");
 
   const run = async (work: () => Promise<unknown>, done: string) => {
     setBusy(true);
@@ -69,23 +73,36 @@ export default function AdminCategories() {
       c.archived ? `${c.name} is available again` : `${c.name} is hidden from selection`,
     );
 
-  const rows = (list.data || []).filter((c) =>
-    filter === "ARCHIVED" ? c.archived : !c.archived && (filter === "ALL" || c.type === filter),
-  );
+  const rows = (list.data || [])
+    .filter((c) => (filter === "ARCHIVED" ? c.archived : !c.archived && (filter === "ALL" || c.type === filter)))
+    .sort((a, b) =>
+      sort === "NAME"
+        ? a.type.localeCompare(b.type) || a.name.localeCompare(b.name)
+        : Number(b.transactions) - Number(a.transactions) || a.name.localeCompare(b.name),
+    );
   const active = (list.data || []).filter((c) => !c.archived);
+  const used = active.reduce((n, c) => n + Number(c.transactions), 0);
   return (
     <div className="admin-page">
       <div className="page-head">
         <div>
           <p className="eyebrow">MANAGEMENT</p>
           <h1>Global Categories</h1>
-          <p>Income and expense categories every user can pick. Amounts and records are never visible or editable here.</p>
+          <p>Income and expense categories every user can pick, with how often each is used. Counts only: amounts and records are never visible or editable here.</p>
         </div>
         <div className="actions">
           <button className="primary" onClick={() => { setError(""); setDraft({ name: "", type: "EXPENSE", color: COLORS[0], icon: "Tag" }); }}>
             <Plus size={16} /> New category
           </button>
         </div>
+      </div>
+      <div className="admin-kpis">
+        <Kpi label="Active categories" value={list.data ? count(active.length) : "—"} />
+        <Kpi label="Income" value={list.data ? count(active.filter((c) => c.type === "INCOME").length) : "—"} />
+        <Kpi label="Expense" value={list.data ? count(active.filter((c) => c.type === "EXPENSE").length) : "—"} />
+        <Kpi label="Built-in" value={list.data ? count(active.filter((c) => c.builtin).length) : "—"} hint="Created with every account" />
+        <Kpi label="Transactions categorised" value={list.data ? count(used) : "—"} hint="Recorded, all users" />
+        <Kpi label="Unused" value={list.data ? count(active.filter((c) => !Number(c.transactions)).length) : "—"} hint="No transactions yet" />
       </div>
       <Card>
         <div className="admin-filters">
@@ -96,6 +113,10 @@ export default function AdminCategories() {
               </button>
             ))}
           </div>
+          <select aria-label="Sort categories" value={sort} onChange={(e) => setSort(e.target.value as "USAGE" | "NAME")}>
+            <option value="USAGE">Most used first</option>
+            <option value="NAME">By type and name</option>
+          </select>
         </div>
         {list.error ? (
           <ErrorBox error={list.error} retry={() => list.refetch()} />
@@ -112,6 +133,8 @@ export default function AdminCategories() {
                 <tr>
                   <th>Category</th>
                   <th>Type</th>
+                  <th>Transactions</th>
+                  <th>Users</th>
                   <th>Accounts</th>
                   <th>Status</th>
                   <th aria-label="Actions" />
@@ -124,9 +147,15 @@ export default function AdminCategories() {
                       <span className="category-name">
                         <i className="swatch" style={{ background: c.color }} aria-hidden="true" />
                         {c.name}
+                        {c.builtin && <span className="status-pill status-neutral" title="Created with every account since Finora 1.0">Built-in</span>}
                       </span>
                     </td>
                     <td>{c.type === "INCOME" ? "Income" : "Expense"}</td>
+                    <td>
+                      <strong>{count(c.transactions)}</strong>
+                      {Number(c.transactions) > 0 && <small className="share"> · {Math.round((Number(c.transactions) / used) * 100)}%</small>}
+                    </td>
+                    <td>{count(c.users_using)}</td>
                     <td>{count(c.accounts)}</td>
                     <td>
                       <span className={"status-pill " + (c.archived ? "status-suspended" : "status-active")}>

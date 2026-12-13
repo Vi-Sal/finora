@@ -15,40 +15,13 @@ public class Identity {
     this.globals = globals;
   }
 
-  /** Creates preferences and default categories once for a newly provisioned account. */
+  /**
+   * Creates preferences and default categories once for a newly provisioned account. Since Finora
+   * 2.1 (V15) the defaults are the administrator's active global categories, so a category the
+   * administrator archived or added is reflected for new accounts too.
+   */
   public void seedDefaults(Object id) {
     if (db.run("insert into user_preferences(user_id) values(:id) on conflict do nothing", "id", id)
-        == 1) {
-      seed(
-          id,
-          "INCOME",
-          "Salary|Overtime|Bonus|Freelance|Business income|Interest|Investment income|Gifts|Other"
-              + " income");
-      seed(
-          id,
-          "EXPENSE",
-          "Food & dining|Transportation|Fuel|Shopping|Family"
-              + " support|Housing|Electricity|Water|Internet|Mobile"
-              + " top-up|Entertainment|Education|Healthcare|Subscriptions|Travel|Gifts|Other"
-              + " expenses");
-      // Finora 2.1: plus the administrator's global categories (same-named defaults are linked).
-      globals.provision(id);
-    }
-  }
-
-  private void seed(Object u, String type, String names) {
-    String[] palette = {"#3485ef", "#38bdf8", "#a78bfa", "#f59e0b", "#34bca2", "#fb7185"};
-    int i = 0;
-    for (String name : names.split("\\|"))
-      db.run(
-          "insert into categories(user_id,name,type,color) values(:u,:n,:t,:c)",
-          "u",
-          u,
-          "n",
-          name,
-          "t",
-          type,
-          "c",
-          palette[i++ % palette.length]);
+        == 1) globals.provision(id);
   }
 }

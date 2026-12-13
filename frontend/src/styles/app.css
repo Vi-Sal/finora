@@ -2834,3 +2834,24 @@ body {
   border-color: var(--ink);
   box-shadow: 0 0 0 2px var(--paper) inset;
 }
+.status-neutral {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--line) 45%, transparent);
+  border-color: var(--line);
+  margin-left: 4px;
+}
+.admin-table .share {
+  color: var(--muted);
+}
+.admin-table td:has(> .share) {
+  white-space: nowrap;
+}
+.page-head .actions .primary {
+  white-space: nowrap;
+}
+.admin-table td > .share {
+  display: inline;
+}
+[data-appearance="dark"] .admin-badge {
+  color: #9fd6ff;
+}
