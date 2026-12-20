@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { FinanceChart } from "../../components/charts/FinanceChart";
 import { GlassModal } from "../../components/ui/dialog";
 import { range } from "../../utils/format";
@@ -93,14 +94,14 @@ export default function Wallets() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">ACCOUNTS</p>
-          <h1>Wallets</h1>
-          <p>Balances and movements across your accounts.</p>
+          <p className="eyebrow">{tr("ACCOUNTS")}</p>
+          <h1>{tr("Wallets")}</h1>
+          <p>{tr("Balances and movements across your accounts.")}</p>
         </div>
         <Mascot name="wallet" size={104} className="page-mascot" decor />
         <button className="primary" onClick={() => setEdit({})}>
           <Plus size={16} />
-          New wallet
+          {tr("New wallet")}
         </button>
       </div>
       <div className="segments slim">
@@ -110,7 +111,7 @@ export default function Wallets() {
             key={v}
             onClick={() => setArchived(!!i)}
           >
-            {v}
+            {tr(v)}
           </button>
         ))}
       </div>
@@ -119,7 +120,7 @@ export default function Wallets() {
       ) : data.error ? (
         <ErrorBox error={data.error} />
       ) : !rows.length ? (
-        <Empty title="No wallets here" mascot="wallet" />
+        <Empty title={tr("No wallets here")} mascot="wallet" />
       ) : (
         <div className="resource-grid wallet-grid">
           {rows.map((w) => (
@@ -135,11 +136,11 @@ export default function Wallets() {
               <h3>{money(w.balance, w.currency, hide)}</h3>
               <dl>
                 <div>
-                  <dt>Reserved for goals</dt>
+                  <dt>{tr("Reserved for goals")}</dt>
                   <dd>{money(w.reserved, w.currency, hide)}</dd>
                 </div>
                 <div>
-                  <dt>Available</dt>
+                  <dt>{tr("Available")}</dt>
                   <dd>
                     {money(
                       subtractDecimal(String(w.balance), String(w.reserved)),
@@ -151,9 +152,9 @@ export default function Wallets() {
               </dl>
               <div className="actions wrap">
                 <Link className="secondary" to={"/transactions?wallet=" + w.id}>
-                  History
+                  {tr("History")}
                 </Link>
-                <button onClick={() => setSelected(w)}>Balance trend</button>
+                <button onClick={() => setSelected(w)}>{tr("Balance trend")}</button>
                 {!archived && (
                   <>
                     <button
@@ -161,11 +162,11 @@ export default function Wallets() {
                       onClick={() => add({ type: "TRANSFER", wallet_id: w.id })}
                     >
                       <ArrowLeftRight size={14} />
-                      Transfer
+                      {tr("Transfer")}
                     </button>
                     <button
                       className="icon"
-                      title="Edit wallet"
+                      title={tr("Edit wallet")}
                       onClick={() => setEdit(w)}
                     >
                       <Settings2 size={15} />
@@ -174,16 +175,16 @@ export default function Wallets() {
                       className="text-button"
                       onClick={() => setRecon(w)}
                     >
-                      Reconcile
+                      {tr("Reconcile")}
                     </button>
                     <button className="text-button" onClick={() => setAdj(w)}>
-                      Adjust balance
+                      {tr("Adjust balance")}
                     </button>
                     <button
                       className="icon"
-                      title="Archive wallet"
+                      title={tr("Archive wallet")}
                       onClick={() => {
-                        if (confirm("Archive this empty wallet?"))
+                        if (confirm(tr("Archive this empty wallet?")))
                           save.mutate({
                             path: "/wallets/" + w.id + "/archive",
                           });
@@ -218,7 +219,7 @@ export default function Wallets() {
       )}
       {edit && (
         <Editor
-          title={edit.id ? "Edit wallet" : "New wallet"}
+          title={edit.id ? tr("Edit wallet") : tr("New wallet")}
           fields={fields}
           initial={edit}
           path={"/wallets" + (edit.id ? "/" + edit.id : "")}
@@ -228,15 +229,15 @@ export default function Wallets() {
       )}
       {recon && (
         <Editor
-          title={"Reconcile " + recon.name}
-          submit="Record counted balance"
+          title={tr("Reconcile ") + recon.name}
+          submit={tr("Record counted balance")}
           fields={[
             {
               key: "actual_balance",
               label:
-                "Counted balance (" +
+                tr("Counted balance (") +
                 recon.currency +
-                ") · ledger shows " +
+                tr(") · ledger shows ") +
                 money(recon.balance, recon.currency, hide),
               type: "number",
               min: "0",
@@ -250,11 +251,11 @@ export default function Wallets() {
       )}
       {adj && (
         <Editor
-          title={"Adjust " + adj.name}
+          title={tr("Adjust ") + adj.name}
           fields={[
             {
               key: "delta",
-              label: "Signed adjustment (" + adj.currency + ")",
+              label: tr("Signed adjustment (") + adj.currency + ")",
               type: "number",
               required: true,
             },

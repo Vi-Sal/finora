@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,7 +27,7 @@ export default function AdminUserDetail() {
   return (
     <div className="admin-page">
       <Link to="/admin/users" className="text-button back-link">
-        <ArrowLeft size={14} /> User Management
+        <ArrowLeft size={14} /> {tr("User Management")}
       </Link>
       <div className="page-head">
         <div className="user-head">
@@ -34,7 +35,7 @@ export default function AdminUserDetail() {
           <div>
             <h1>{o.full_name}</h1>
             <p>
-              {o.username} · <StatusPill status={String(o.status)} /> · User
+              {o.username} · <StatusPill status={String(o.status)} /> {tr("· User")}
             </p>
           </div>
         </div>
@@ -42,7 +43,7 @@ export default function AdminUserDetail() {
       <div className="admin-tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "active" : ""} onClick={() => setTab(t)}>
-            {t}
+            {tr(t)}
           </button>
         ))}
       </div>
@@ -59,7 +60,7 @@ export default function AdminUserDetail() {
 function Row({ k, v }: { k: string; v: unknown }) {
   return (
     <div>
-      <dt>{k}</dt>
+      <dt>{tr(k)}</dt>
       <dd>{v == null || v === "" ? "—" : String(v)}</dd>
     </div>
   );
@@ -81,11 +82,11 @@ function OverviewTab({ id, o }: { id: string; o: Datum }) {
             <Row k="Internal user ID" v={o.id} />
             <Row k="Full name" v={o.full_name} />
             <Row k="Username" v={o.username} />
-            <Row k="Role" v="User" />
-            <Row k="Account status" v={o.status} />
+            <Row k="Role" v={tr("User")} />
+            <Row k="Account status" v={tr(String(o.status))} />
             {o.status_reason && <Row k="Status reason" v={o.status_reason} />}
             <Row k="Phone (optional)" v={o.phone_masked} />
-            <Row k="Language" v={o.language} />
+            <Row k="Language" v={o.language === "km" ? "ភាសាខ្មែរ" : "English"} />
             <Row k="Currency" v={o.currency} />
             <Row k="Time zone" v={o.timezone} />
             <Row k="Registered" v={when(o.created_at)} />
@@ -95,7 +96,7 @@ function OverviewTab({ id, o }: { id: string; o: Datum }) {
           </dl>
           {o.status !== "DELETED" && (
             <button className="primary" onClick={() => setEditing(true)}>
-              Edit profile
+              {tr("Edit profile")}
             </button>
           )}
         </>
@@ -127,27 +128,27 @@ function OverviewTab({ id, o }: { id: string; o: Datum }) {
             }
           }}
         >
-          <p className="auth-lead">Only these fields can be changed. Role, password, Telegram identity and financial data are never editable.</p>
-          <label>Full name<input value={form.full_name} maxLength={100} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></label>
-          <label>Username<input value={form.username} maxLength={32} onChange={(e) => setForm({ ...form, username: e.target.value })} /></label>
+          <p className="auth-lead">{tr("Only these fields can be changed. Role, password, Telegram identity and financial data are never editable.")}</p>
+          <label>{tr("Full name")}<input value={form.full_name} maxLength={100} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></label>
+          <label>{tr("Username")}<input value={form.username} maxLength={32} onChange={(e) => setForm({ ...form, username: e.target.value })} /></label>
           <label>
-            Language
+            {tr("Language")}
             <select value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
-              <option value="en">English</option>
+              <option value="en">{tr("English")}</option>
               <option value="km">ខ្មែរ</option>
             </select>
           </label>
-          <label>Time zone<input value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })} /></label>
+          <label>{tr("Time zone")}<input value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })} /></label>
           {usernameChanged && (
             <label>
-              Reason (required for a username change; the user is told on Telegram)
+              {tr("Reason (required for a username change; the user is told on Telegram)")}
               <input value={form.reason} maxLength={300} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
             </label>
           )}
           {error && <div className="error" role="alert">{error}</div>}
           <div className="row">
-            <button type="button" className="secondary" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
-            <button className="primary" disabled={busy || (usernameChanged && form.reason.trim().length < 3)}>{busy ? "Saving…" : "Save changes"}</button>
+            <button type="button" className="secondary" onClick={() => setEditing(false)} disabled={busy}>{tr("Cancel")}</button>
+            <button className="primary" disabled={busy || (usernameChanged && form.reason.trim().length < 3)}>{busy ? tr("Saving…") : tr("Save changes")}</button>
           </div>
         </form>
       )}
@@ -159,19 +160,19 @@ function TelegramTab({ t }: { t: Datum & { notifications?: Datum } }) {
   return (
     <Card>
       <dl className="admin-dl">
-        <Row k="Connection" v={t.connected ? "Connected" : "Not connected"} />
+        <Row k="Connection" v={t.connected ? tr("Connected") : tr("Not connected")} />
         <Row k="Telegram username" v={t.telegram_username ? "@" + t.telegram_username : null} />
         <Row k="Telegram user ID" v={t.telegram_user_id_masked} />
         <Row k="Chat ID" v={t.chat_id_masked} />
         <Row k="Connected" v={when(t.linked_at)} />
         <Row k="Verified" v={when(t.verified_at)} />
         <Row k="Last interaction" v={when(t.last_interaction)} />
-        <Row k="Phone shared" v={t.phone_shared ? "Yes, " + when(t.phone_shared_at) : "No"} />
+        <Row k="Phone shared" v={t.phone_shared ? tr("Yes, ") + when(t.phone_shared_at) : tr("No")} />
         {Object.entries(t.notifications || {}).map(([k, v]) => (
-          <Row key={k} k={k.replace(/_/g, " ")} v={v == null ? null : v ? "On" : "Off"} />
+          <Row key={k} k={k.replace(/_/g, " ")} v={v == null ? null : v ? tr("On") : tr("Off")} />
         ))}
       </dl>
-      <p className="muted-note">The verified Telegram identity can't be replaced from the console.</p>
+      <p className="muted-note">{tr("The verified Telegram identity can't be replaced from the console.")}</p>
     </Card>
   );
 }
@@ -182,7 +183,7 @@ function FinanceTab({ id }: { id: string }) {
   if (!s.data) return <GlassSkeleton />;
   return (
     <>
-      <p className="admin-note"><ReadOnly /> {s.data.note} Viewing this summary is recorded in the audit log.</p>
+      <p className="admin-note"><ReadOnly /> {tr(s.data.note)} {tr("Viewing this summary is recorded in the audit log.")}</p>
       <div className="admin-currency-grid">
         {s.data.currencies.map((c) => (
           <Card key={String(c.currency)}>
@@ -200,7 +201,7 @@ function FinanceTab({ id }: { id: string }) {
         ))}
       </div>
       <Card>
-        <h3>Counts</h3>
+        <h3>{tr("Counts")}</h3>
         <dl className="admin-dl">
           <Row k="Budgets" v={count(s.data.counts.budgets)} />
           <Row k="Saving goals" v={count(s.data.counts.saving_goals)} />
@@ -209,7 +210,7 @@ function FinanceTab({ id }: { id: string }) {
       </Card>
       {(["USD", "KHR"] as const).map((cur) => (
         <Card key={cur}>
-          <h3>Monthly trend · {cur}</h3>
+          <h3>{tr("Monthly trend ·")} {cur}</h3>
           <SeriesChart kind="bar" data={s.data!.monthly.filter((m) => m.currency === cur)} x="month" series={[{ key: "income", label: "Income" }, { key: "expenses", label: "Expenses" }]} />
         </Card>
       ))}
@@ -225,7 +226,7 @@ function SecurityTab({ id, s, user, onAction }: { id: string; s: Datum; user: Da
     <>
       <Card>
         <dl className="admin-dl">
-          <Row k="Password configured" v={s.password_configured ? "Yes" : "No"} />
+          <Row k="Password configured" v={s.password_configured ? tr("Yes") : tr("No")} />
           <Row k="Password last changed" v={when(s.password_changed_at)} />
           <Row k="Last successful login" v={when(s.last_login)} />
           <Row k="Recent failed logins" v={count(s.failed_logins)} />
@@ -235,23 +236,23 @@ function SecurityTab({ id, s, user, onAction }: { id: string; s: Datum; user: Da
           <Row k="Last reset request" v={reset.data ? reset.data.status + (reset.data.created_at ? " · " + when(reset.data.created_at) : "") : "…"} />
         </dl>
         <div className="row wrap">
-          {user.status === "ACTIVE" && <button className="secondary" onClick={() => onAction({ kind: "reset", user: as })}>Request password reset</button>}
-          {user.status !== "DELETED" && <button className="secondary" onClick={() => onAction({ kind: "sessions", user: as })}>Revoke all sessions</button>}
-          {user.status === "ACTIVE" && <button className="danger" onClick={() => onAction({ kind: "suspend", user: as })}>Suspend account</button>}
-          {user.status === "SUSPENDED" && <button className="primary" onClick={() => onAction({ kind: "activate", user: as })}>Reactivate account</button>}
+          {user.status === "ACTIVE" && <button className="secondary" onClick={() => onAction({ kind: "reset", user: as })}>{tr("Request password reset")}</button>}
+          {user.status !== "DELETED" && <button className="secondary" onClick={() => onAction({ kind: "sessions", user: as })}>{tr("Revoke all sessions")}</button>}
+          {user.status === "ACTIVE" && <button className="danger" onClick={() => onAction({ kind: "suspend", user: as })}>{tr("Suspend account")}</button>}
+          {user.status === "SUSPENDED" && <button className="primary" onClick={() => onAction({ kind: "activate", user: as })}>{tr("Reactivate account")}</button>}
           {user.status !== "DELETED" ? (
-            <button className="danger" onClick={() => onAction({ kind: "delete", user: as })}>Delete account</button>
+            <button className="danger" onClick={() => onAction({ kind: "delete", user: as })}>{tr("Delete account")}</button>
           ) : (
-            <button className="primary" onClick={() => onAction({ kind: "restore", user: as })}>Restore account</button>
+            <button className="primary" onClick={() => onAction({ kind: "restore", user: as })}>{tr("Restore account")}</button>
           )}
         </div>
       </Card>
       <Card>
-        <h3>Sessions</h3>
-        {sessions.isLoading ? <GlassSkeleton /> : !sessions.data?.length ? <Empty title="No sessions">The user hasn't signed in.</Empty> : (
+        <h3>{tr("Sessions")}</h3>
+        {sessions.isLoading ? <GlassSkeleton /> : !sessions.data?.length ? <Empty title={tr("No sessions")}>{tr("The user hasn't signed in.")}</Empty> : (
           <div className="table-scroll">
             <table className="admin-table">
-              <thead><tr><th>Device</th><th>Started</th><th>Last activity</th><th>Status</th><th aria-label="Revoke" /></tr></thead>
+              <thead><tr><th>{tr("Device")}</th><th>{tr("Started")}</th><th>{tr("Last activity")}</th><th>{tr("Status")}</th><th aria-label={tr("Revoke")} /></tr></thead>
               <tbody>
                 {sessions.data.map((x) => (
                   <tr key={String(x.ref)}>
@@ -294,7 +295,7 @@ function RevokeOne({ id, sessionRef }: { id: string; sessionRef: string }) {
         }
       }}
     >
-      Revoke
+      {tr("Revoke")}
     </button>
   );
 }
@@ -306,13 +307,13 @@ function ActivityTab({ id }: { id: string }) {
   if (!a.data) return <GlassSkeleton />;
   return (
     <Card>
-      {!a.data.content.length ? <Empty title="No activity yet">Account and security events appear here.</Empty> : (
+      {!a.data.content.length ? <Empty title={tr("No activity yet")}>{tr("Account and security events appear here.")}</Empty> : (
         <ul className="admin-list">
           {a.data.content.map((e, i) => (
             <li key={i}>
               <span>
-                <strong>{String(e.action).toLowerCase().replace(/_/g, " ")}</strong>
-                <small>{e.source === "ADMIN" ? "Administrator" : "User"} · {when(e.at)}{e.reason ? " · " + e.reason : ""}</small>
+                <strong>{tr(String(e.action).toLowerCase().replace(/_/g, " "))}</strong>
+                <small>{e.source === "ADMIN" ? tr("Administrator") : tr("User")} · {when(e.at)}{e.reason ? " · " + e.reason : ""}</small>
               </span>
             </li>
           ))}

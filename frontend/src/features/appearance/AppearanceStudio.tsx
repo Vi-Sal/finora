@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Check, CloudOff, Cloud, RotateCcw, Sparkles } from "lucide-react";
@@ -38,7 +39,7 @@ function Choice<T extends string>({
             disabled={disabled}
             onClick={() => onChange(v)}
           >
-            {name}
+            {tr(name)}
           </button>
         ))}
       </div>
@@ -58,16 +59,16 @@ export function ThemePreview({ theme, mode }: { theme: ThemeInfo; mode: "light" 
       </div>
       <div className="tp-main">
         <div className="tp-hero">
-          <span>Total balance</span>
+          <span>{tr("Total balance")}</span>
           <b>$12,540</b>
         </div>
         <div className="tp-row">
           <div className="tp-card income">
-            <span>Income</span>
+            <span>{tr("Income")}</span>
             <b>$4,200</b>
           </div>
           <div className="tp-card expense">
-            <span>Expenses</span>
+            <span>{tr("Expenses")}</span>
             <b>$2,860</b>
           </div>
         </div>
@@ -109,33 +110,33 @@ export default function AppearanceStudio() {
   return (
     <div className="appearance-studio">
       <Link to={back} className="back-link">
-        <ArrowLeft size={14} /> Settings
+        <ArrowLeft size={14} /> {tr("Settings")}
       </Link>
       <div className="page-head">
         <div>
-          <p className="eyebrow">APPEARANCE STUDIO</p>
-          <h1>Make Finora Yours</h1>
-          <p>Personalize your financial experience.</p>
+          <p className="eyebrow">{tr("APPEARANCE STUDIO")}</p>
+          <h1>{tr("Make Finora Yours")}</h1>
+          <p>{tr("Personalize your financial experience.")}</p>
         </div>
         <p className="studio-status" role="status" aria-live="polite">
           {pending > 0 ? (
             <>
-              <Cloud size={15} /> Saving…
+              <Cloud size={15} /> {tr("Saving…")}
             </>
           ) : remote ? (
             <>
-              <Check size={15} /> Saved to your account on every device
+              <Check size={15} /> {tr("Saved to your account on every device")}
             </>
           ) : (
             <>
-              <CloudOff size={15} /> Saved on this device
+              <CloudOff size={15} /> {tr("Saved on this device")}
             </>
           )}
         </p>
       </div>
 
-      <Section title="Theme" hint="Two complete visual identities. Your money, your style.">
-        <div className="theme-options" role="radiogroup" aria-label="Theme">
+      <Section title={tr("Theme")} hint={tr("Two complete visual identities. Your money, your style.")}>
+        <div className="theme-options" role="radiogroup" aria-label={tr("Theme")}>
           {THEMES.map((t) => {
             const on = t.id === settings.theme;
             return (
@@ -156,11 +157,11 @@ export default function AppearanceStudio() {
                     {t.name}
                     {on && (
                       <span className="selected-badge">
-                        <Check size={13} /> Selected
+                        <Check size={13} /> {tr("Selected")}
                       </span>
                     )}
                   </strong>
-                  <small>{t.description}</small>
+                  <small>{tr(t.description)}</small>
                   <span className="swatches">
                     {t.palette[mode].map((c) => (
                       <i key={c} style={{ background: c }} title={c} />
@@ -172,7 +173,7 @@ export default function AppearanceStudio() {
           })}
         </div>
         <Choice
-          label="Appearance"
+          label={tr("Appearance")}
           value={settings.appearance_mode}
           options={[
             ["LIGHT", "Light"],
@@ -184,10 +185,10 @@ export default function AppearanceStudio() {
       </Section>
 
       <Section
-        title="Background"
-        hint={`Wallpapers for ${current.name}. Each theme remembers its own choice.`}
+        title={tr("Background")}
+        hint={`${tr("Wallpapers for")} ${current.name}. ${tr("Each theme remembers its own choice.")}`}
       >
-        <div className="wallpapers" role="radiogroup" aria-label="Background">
+        <div className="wallpapers" role="radiogroup" aria-label={tr("Background")}>
           {BACKGROUNDS[settings.theme].map((b) => {
             const on = b.id === bg;
             return (
@@ -201,9 +202,9 @@ export default function AppearanceStudio() {
               >
                 <span className="wallpaper-art" style={{ background: b.preview[mode] }} aria-hidden="true" />
                 <strong>
-                  {b.name} {on && <Check size={14} />}
+                  {tr(b.name)} {on && <Check size={14} />}
                 </strong>
-                <small>{b.description}</small>
+                <small>{tr(b.description)}</small>
               </button>
             );
           })}
@@ -211,15 +212,15 @@ export default function AppearanceStudio() {
       </Section>
 
       <Section
-        title="Glass intensity"
+        title={tr("Glass intensity")}
         hint={
           current.glass
-            ? "How much of the wallpaper shows through. Tables and forms always stay readable."
-            : "RetroPop uses solid retro surfaces, so glass settings don't apply."
+            ? tr("How much of the wallpaper shows through. Tables and forms always stay readable.")
+            : tr("RetroPop uses solid retro surfaces, so glass settings don't apply.")
         }
       >
         <Choice
-          label="Glass"
+          label={tr("Glass")}
           value={settings.glass_intensity}
           disabled={!current.glass}
           options={[
@@ -232,9 +233,9 @@ export default function AppearanceStudio() {
         />
       </Section>
 
-      <Section title="Illustrations and motion">
+      <Section title={tr("Illustrations and motion")}>
         <Choice
-          label="Decorative illustrations"
+          label={tr("Decorative illustrations")}
           value={settings.illustration_mode}
           options={[
             ["FULL", "Full"],
@@ -244,11 +245,10 @@ export default function AppearanceStudio() {
           onChange={(v) => set({ illustration_mode: v })}
         />
         <p className="studio-note">
-          <Sparkles size={14} /> RetroPop shows Wallet Buddy, Penny, Budget Buddy and Healthy Heart. Minimal keeps them
-          only in empty states.
+          <Sparkles size={14} /> {tr("RetroPop shows Wallet Buddy, Penny, Budget Buddy and Healthy Heart. Minimal keeps them only in empty states.")}
         </p>
         <Choice
-          label="Background animation"
+          label={tr("Background animation")}
           value={settings.background_animation}
           options={[
             ["ON", "On"],
@@ -258,7 +258,7 @@ export default function AppearanceStudio() {
           onChange={(v) => set({ background_animation: v })}
         />
         <Choice
-          label="Motion"
+          label={tr("Motion")}
           value={settings.motion_preference}
           options={[
             ["STANDARD", "Standard"],
@@ -269,9 +269,9 @@ export default function AppearanceStudio() {
         />
       </Section>
 
-      <Section title="Layout">
+      <Section title={tr("Layout")}>
         <Choice
-          label="Interface density"
+          label={tr("Interface density")}
           value={settings.interface_density}
           options={[
             ["COMFORTABLE", "Comfortable"],
@@ -280,7 +280,7 @@ export default function AppearanceStudio() {
           onChange={(v) => set({ interface_density: v })}
         />
         <Choice
-          label="Sidebar"
+          label={tr("Sidebar")}
           value={settings.sidebar_mode}
           options={[
             ["EXPANDED", "Expanded"],
@@ -292,11 +292,11 @@ export default function AppearanceStudio() {
       </Section>
 
       <Section
-        title="Financial privacy"
-        hint="Hides amounts on screen. It's a visual display setting, not encryption or an access control."
+        title={tr("Financial privacy")}
+        hint={tr("Hides amounts on screen. It's a visual display setting, not encryption or an access control.")}
       >
         <label className="setting-line">
-          Hide balances by default
+          {tr("Hide balances by default")}
           <input
             type="checkbox"
             checked={settings.hide_balances_by_default}
@@ -310,13 +310,13 @@ export default function AppearanceStudio() {
 
       <Card className="studio-section studio-reset">
         <div>
-          <h2>Reset appearance</h2>
-          <p>Restores the Glacier defaults. Your financial data and other settings are not touched.</p>
+          <h2>{tr("Reset appearance")}</h2>
+          <p>{tr("Restores the Glacier defaults. Your financial data and other settings are not touched.")}</p>
         </div>
         {confirmReset ? (
           <div className="actions">
             <button type="button" onClick={() => setConfirmReset(false)}>
-              Cancel
+              {tr("Cancel")}
             </button>
             <button
               type="button"
@@ -328,12 +328,12 @@ export default function AppearanceStudio() {
                 useUI.getState().notify("Appearance reset");
               }}
             >
-              Reset appearance
+              {tr("Reset appearance")}
             </button>
           </div>
         ) : (
           <button type="button" onClick={() => setConfirmReset(true)}>
-            <RotateCcw size={15} /> Reset…
+            <RotateCcw size={15} /> {tr("Reset…")}
           </button>
         )}
       </Card>

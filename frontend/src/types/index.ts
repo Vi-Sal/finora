@@ -39,6 +39,7 @@ export interface MenuItem {
   children?: MenuItem[];
 }
 export interface Preferences {
+  language?: "en" | "km";
   currency: Currency;
   theme: Theme;
   privacy: boolean;

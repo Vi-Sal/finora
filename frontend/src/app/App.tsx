@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import { LanguagePicker, useAccountLanguage } from "../i18n/LanguagePicker";
+import { localMessage, tr } from "../i18n/core";
 import { GlassSidebar, GlassNavbar } from "../components/glass/Controls";
 import { lazy, useState, useEffect, Suspense } from "react";
 import {
@@ -72,6 +75,7 @@ const USER_ROUTES = [
 ];
 const AdminShell = lazy(() => import("../features/admin/AdminShell"));
 export default function App() {
+  useTranslation();
   return (
     <>
       <FinoraAmbientBackground />
@@ -111,6 +115,7 @@ function Session() {
   useEffect(() => {
     if (prefs.data) useUI.getState().setPrivacy(prefs.data.privacy);
   }, [prefs.data?.privacy]);
+  useAccountLanguage(prefs.data?.language);
   if (me.isLoading) return <Busy />;
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
   if (me.error || prefs.error)
@@ -124,7 +129,7 @@ function Session() {
             if (me.data) prefs.refetch();
           }}
         />
-        <Link to="/demo">Explore the demo</Link>
+        <Link to="/demo">{tr("Explore the demo")}</Link>
       </div>
     );
   if (me.data && me.data.role !== "USER" && me.data.role !== "ADMIN") return <NoAccess />;
@@ -145,8 +150,8 @@ function NoAccess() {
   return (
     <div className="session-error">
       <Brand />
-      <Empty title="This account has no access">
-        Contact Finora support. You can sign out and try another account.
+      <Empty title={tr("This account has no access")}>
+        {tr("Contact Finora support. You can sign out and try another account.")}
       </Empty>
       <button
         className="primary"
@@ -155,7 +160,7 @@ function NoAccess() {
           location.assign("/");
         }}
       >
-        Sign out
+        {tr("Sign out")}
       </button>
     </div>
   );
@@ -221,7 +226,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
             <Avatar name={user.full_name} text={user.full_name[0]} src={ownAvatarUrl(user.avatar_version)} />
             <span>
               <strong>{user.full_name}</strong>
-              <small>Personal account</small>
+              <small>{tr("Personal account")}</small>
             </span>
             <ChevronDown size={14} />
           </Link>
@@ -230,42 +235,43 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
           <GlassNavbar>
             <button
               className="icon collapse"
-              title="Toggle sidebar"
+              title={tr("Toggle sidebar")}
               onClick={() => setCollapse(!collapse)}
             >
               <PanelLeftClose size={19} />
             </button>
             <span className="crumb">
-              Workspace <span>/</span>{" "}
-              {menus.find((m) => m.path === pathname)?.label || "Dashboard"}
+              {tr("Workspace")} <span>/</span>{" "}
+              {menus.find((m) => m.path === pathname)?.label || tr("Dashboard")}
             </span>
             <Link to="/dashboard" className="mobile-brand">
               <Brand />
             </Link>
             <div className="top-actions">
+              <LanguagePicker account />
               <button
                 className="icon"
-                aria-label="Toggle privacy"
+                aria-label={tr("Toggle privacy")}
                 aria-pressed={privacy}
-                title={privacy ? "Show amounts" : "Hide amounts"}
+                title={privacy ? tr("Show amounts") : tr("Hide amounts")}
                 onClick={privacyToggle}
               >
                 {privacy ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
               <button
                 className="icon"
-                aria-label="Toggle theme"
-                title={dark ? "Switch to light" : "Switch to dark"}
+                aria-label={tr("Toggle theme")}
+                title={dark ? tr("Switch to light") : tr("Switch to dark")}
                 onClick={changeTheme}
               >
                 {dark ? <Moon size={17} /> : <Sun size={17} />}
               </button>
-              <Link className="icon secondary appearance-shortcut" to="/settings/appearance" aria-label="Appearance Studio" title="Appearance Studio">
+              <Link className="icon secondary appearance-shortcut" to="/settings/appearance" aria-label={tr("Appearance Studio")} title={tr("Appearance Studio")}>
                 <Palette size={17} />
               </Link>
               <button
                 className="icon notification-button"
-                aria-label="Notifications"
+                aria-label={tr("Notifications")}
                 onClick={() => setPanel("notifications")}
               >
                 <Bell size={17} />
@@ -273,7 +279,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
               </button>
               <button className="primary top-add" onClick={() => add()}>
                 <Plus size={16} />
-                Quick add
+                {tr("Quick add")}
               </button>
             </div>
           </GlassNavbar>
@@ -301,18 +307,18 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
           {paths.includes("/dashboard") && (
             <NavLink to="/dashboard">
               <House />
-              Home
+              {tr("Home")}
             </NavLink>
           )}
           {paths.includes("/transactions") && (
             <NavLink to="/transactions">
               <ArrowLeftRight />
-              Activity
+              {tr("Activity")}
             </NavLink>
           )}
           <button
             className="mobile-add"
-            aria-label="Quick add transaction"
+            aria-label={tr("Quick add transaction")}
             onClick={() => add()}
           >
             <Plus />
@@ -320,24 +326,24 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
           {paths.includes("/financial-health") ? (
             <NavLink to="/financial-health">
               <HeartPulse />
-              Health
+              {tr("Health")}
             </NavLink>
           ) : (
             paths.includes("/savings") && (
               <NavLink to="/savings">
                 <Target />
-                Savings
+                {tr("Savings")}
               </NavLink>
             )
           )}
           <button className="nav-more" aria-expanded={more} onClick={() => setMore(!more)}>
             <Menu />
-            More
+            {tr("More")}
           </button>
         </nav>
       </div>
       {more && (
-        <GlassModal title="Navigation" onClose={() => setMore(false)}>
+        <GlassModal title={tr("Navigation")} onClose={() => setMore(false)}>
           <nav className="mobile-menu">{nav}</nav>
         </GlassModal>
       )}
@@ -347,7 +353,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
         </Suspense>
       )}
       {panel === "notifications" && (
-        <GlassModal title="Notifications" onClose={() => setPanel("")}>
+        <GlassModal title={tr("Notifications")} onClose={() => setPanel("")}>
           {notices.isLoading ? (
             <Busy />
           ) : notices.error ? (
@@ -358,7 +364,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
                 className="text-button"
                 onClick={() => save.mutate({ path: "/notifications/read-all" })}
               >
-                Mark all as read
+                {tr("Mark all as read")}
               </button>
               {notices.data.map((n) => (
                 <button
@@ -377,7 +383,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
                     {n.is_read ? "" : "● "}
                     {n.title}
                   </strong>
-                  <span>{n.body}</span>
+                  <span>{localMessage(String(n.body))}</span>
                   <small>
                     {new Date(String(n.created_at)).toLocaleDateString()}
                   </small>
@@ -385,7 +391,7 @@ function Shell({ user, prefs }: { user: Profile; prefs: Preferences }) {
               ))}
             </>
           ) : (
-            <Empty title="You’re all caught up" />
+            <Empty title={tr("You’re all caught up")} />
           )}
         </GlassModal>
       )}

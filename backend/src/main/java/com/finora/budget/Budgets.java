@@ -36,7 +36,7 @@ public class Budgets {
 
   public static final String QUERY =
       """
-      select b.*,c.name category_name,a.spent,prior.spent prior_spent,b.amount-a.spent remaining, greatest(0,b.end_date-greatest(b.start_date,(now() at time zone p.timezone)::date)+1) days_remaining, case when a.spent is not null then round(greatest(0,b.amount-a.spent)/nullif(greatest(0,b.end_date-greatest(b.start_date,(now() at time zone p.timezone)::date)+1),0),4) end daily_limit,round(100*a.spent/b.amount,2) usage from budgets b
+      select b.*,c.name category_name,exists(select 1 from global_categories gc where gc.id=c.global_category_id and gc.created_by is null and gc.name=c.name) as builtin_category,a.spent,prior.spent prior_spent,b.amount-a.spent remaining, greatest(0,b.end_date-greatest(b.start_date,(now() at time zone p.timezone)::date)+1) days_remaining, case when a.spent is not null then round(greatest(0,b.amount-a.spent)/nullif(greatest(0,b.end_date-greatest(b.start_date,(now() at time zone p.timezone)::date)+1),0),4) end daily_limit,round(100*a.spent/b.amount,2) usage from budgets b
       join user_preferences p on p.user_id=b.user_id left join categories c on b.category_id=c.id
       cross join lateral (select case when count(*)=count(converted(t.expense,t.currency,b.currency,t.historical_rate))
       then coalesce(sum(converted(t.expense,t.currency,b.currency,t.historical_rate)),0) end spent from financial_activity t

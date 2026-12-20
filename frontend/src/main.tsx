@@ -8,6 +8,8 @@ import App from "./app/App";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./styles/app.css";
 import "./styles/themes.css";
+import "@fontsource-variable/noto-sans-khmer";
+import "./i18n/language.css";
 const client = new QueryClient({
   defaultOptions: {
     queries: {

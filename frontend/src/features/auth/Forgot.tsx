@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Send } from "lucide-react";
 import { api } from "../../services/api";
@@ -60,7 +61,7 @@ export default function Forgot({ onBack, initialUsername = "" }: { onBack: (user
   return (
     <>
       <h2>
-        {step === "done" ? "Password changed" : step === "password" ? "Choose a new password" : "Reset your password"}
+        {step === "done" ? tr("Password changed") : step === "password" ? tr("Choose a new password") : tr("Reset your password")}
       </h2>
       {step === "username" && (
         <form
@@ -70,14 +71,14 @@ export default function Forgot({ onBack, initialUsername = "" }: { onBack: (user
             if (username.trim()) send();
           }}
         >
-          <p className="auth-lead">Enter your Finora username. We'll send a 6-digit code to the Telegram account connected to it.</p>
+          <p className="auth-lead">{tr("Enter your Finora username. We'll send a 6-digit code to the Telegram account connected to it.")}</p>
           <label>
-            Username
+            {tr("Username")}
             <input autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} />
           </label>
-          {error && <div className="error" role="alert">{error}</div>}
+          {error && <div className="error" role="alert">{tr(error)}</div>}
           <button className="telegram wide" disabled={busy || !username.trim()}>
-            <Send size={16} /> {busy ? "Sending…" : "Send code via Telegram"}
+            <Send size={16} /> {busy ? tr("Sending…") : tr("Send code via Telegram")}
           </button>
         </form>
       )}
@@ -93,14 +94,14 @@ export default function Forgot({ onBack, initialUsername = "" }: { onBack: (user
             });
           }}
         >
-          <p className="auth-lead">{message}</p>
+          <p className="auth-lead">{tr(message)}</p>
           <OtpInput value={code} onChange={setCode} disabled={busy} />
-          {error && <div className="error" role="alert">{error}</div>}
+          {error && <div className="error" role="alert">{tr(error)}</div>}
           <button className="primary wide" disabled={busy || !/^\d{6}$/.test(code)}>
-            {busy ? "Verifying…" : "Verify code"}
+            {busy ? tr("Verifying…") : tr("Verify code")}
           </button>
           <button type="button" className="text-button" disabled={busy || wait > 0} onClick={send}>
-            {wait > 0 ? `Resend code in ${clock(wait)}` : "Resend code"}
+            {wait > 0 ? `${tr("Resend code in")} ${clock(wait)}` : tr("Resend code")}
           </button>
         </form>
       )}
@@ -119,26 +120,26 @@ export default function Forgot({ onBack, initialUsername = "" }: { onBack: (user
           }}
         >
           <p className="connected">
-            <CheckCircle2 size={16} /> Verified. Choose a new password.
+            <CheckCircle2 size={16} /> {tr("Verified. Choose a new password.")}
           </p>
           <NewPasswordFields password={password} confirm={confirm} onPassword={setPassword} onConfirm={setConfirm} username={username} />
-          {error && <div className="error" role="alert">{error}</div>}
+          {error && <div className="error" role="alert">{tr(error)}</div>}
           <button className="primary wide" disabled={busy || !!passwordProblem(password, confirm, username)}>
-            {busy ? "Saving…" : "Save new password"}
+            {busy ? tr("Saving…") : tr("Save new password")}
           </button>
         </form>
       )}
       {step === "done" && (
         <>
-          <p className="login-notice">Your password was changed and every device was signed out. Sign in with your new password.</p>
+          <p className="login-notice">{tr("Your password was changed and every device was signed out. Sign in with your new password.")}</p>
           <button className="primary wide" onClick={() => back(username)}>
-            Back to sign in
+            {tr("Back to sign in")}
           </button>
         </>
       )}
       {step !== "done" && (
         <button type="button" className="text-button" onClick={() => back()}>
-          Back to sign in
+          {tr("Back to sign in")}
         </button>
       )}
     </>

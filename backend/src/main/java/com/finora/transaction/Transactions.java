@@ -23,7 +23,7 @@ public class Transactions {
 
   public static final String SELECT =
       """
-      select t.*,w.name wallet_name,d.name destination_name,c.name category_name,c.color category_color,
+      select t.*,w.name wallet_name,d.name destination_name,c.name category_name,c.color category_color,exists(select 1 from global_categories gc where gc.id=c.global_category_id and gc.created_by is null and gc.name=c.name) as builtin_category,
       coalesce((select sum(amount) from transactions f where f.parent_id=t.id and f.type='FEE' and f.status='POSTED'),0) fee,
       (select sign(e.signed_amount)::int from transaction_entries e where e.transaction_id=t.id and e.wallet_id=t.wallet_id order by e.created_at,e.id limit 1) direction,
       coalesce((select string_agg(g.name,', ' order by g.name) from tags g join transaction_tags x on x.tag_id=g.id where x.transaction_id=t.id),'') tag_names

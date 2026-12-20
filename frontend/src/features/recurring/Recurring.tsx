@@ -1,3 +1,4 @@
+import { categoryName, tr } from "../../i18n/core";
 import { useState } from "react";
 import { Plus, Repeat2 } from "lucide-react";
 import { useData, useSave } from "../../services/api";
@@ -42,7 +43,7 @@ export default function Recurring() {
         .filter((c) => !c.archived)
         .map((c) => ({
           value: String(c.id),
-          label: label(c.type) + " · " + c.name,
+          label: label(c.type) + " · " + categoryName(String(c.name), c.builtin_category),
         })),
       required: true,
     },
@@ -91,24 +92,24 @@ export default function Recurring() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">SCHEDULE</p>
-          <h1>Recurring</h1>
-          <p>Manage scheduled income and payments.</p>
+          <p className="eyebrow">{tr("SCHEDULE")}</p>
+          <h1>{tr("Recurring")}</h1>
+          <p>{tr("Manage scheduled income and payments.")}</p>
         </div>
         <button className="primary" onClick={() => setEdit({})}>
           <Plus size={16} />
-          New rule
+          {tr("New rule")}
         </button>
       </div>
       <div className="dashboard-pair">
         <Card>
-          <h2>Upcoming occurrences</h2>
+          <h2>{tr("Upcoming occurrences")}</h2>
           {occ.isLoading ? (
             <Busy />
           ) : occ.error ? (
             <ErrorBox error={occ.error} />
           ) : !occ.data?.length ? (
-            <Empty title="No upcoming payments" />
+            <Empty title={tr("No upcoming payments")} />
           ) : (
             occ.data.map((o) => (
               <div key={String(o.id)} className="list-block">
@@ -130,7 +131,7 @@ export default function Recurring() {
                       })
                     }
                   >
-                    Confirm
+                    {tr("Confirm")}
                   </button>
                   <button
                     disabled={save.isPending}
@@ -140,7 +141,7 @@ export default function Recurring() {
                       })
                     }
                   >
-                    Skip
+                    {tr("Skip")}
                   </button>
                 </div>
               </div>
@@ -148,13 +149,13 @@ export default function Recurring() {
           )}
         </Card>
         <Card>
-          <h2>Recurring rules</h2>
+          <h2>{tr("Recurring rules")}</h2>
           {q.isLoading ? (
             <Busy />
           ) : q.error ? (
             <ErrorBox error={q.error} />
           ) : !q.data?.length ? (
-            <Empty title="No rules yet" />
+            <Empty title={tr("No rules yet")} />
           ) : (
             q.data.map((r) => (
               <div className="list-block" key={String(r.id)}>
@@ -165,13 +166,13 @@ export default function Recurring() {
                   <span>
                     <strong>{r.name}</strong>
                     <small>
-                      {r.paused ? "Paused" : label(r.frequency)} ·{" "}
-                      {r.auto_post ? "Automatic" : "Confirmation required"}
+                      {r.paused ? tr("Paused") : label(r.frequency)} ·{" "}
+                      {r.auto_post ? tr("Automatic") : tr("Confirmation required")}
                     </small>
                   </span>
                 </div>
                 <div className="actions">
-                  <button onClick={() => setEdit(r)}>Edit</button>
+                  <button onClick={() => setEdit(r)}>{tr("Edit")}</button>
                   <button
                     disabled={save.isPending}
                     onClick={() =>
@@ -183,9 +184,9 @@ export default function Recurring() {
                       })
                     }
                   >
-                    {r.paused ? "Resume" : "Pause"}
+                    {r.paused ? tr("Resume") : tr("Pause")}
                   </button>
-                  <button onClick={() => setHistory(r)}>History</button>
+                  <button onClick={() => setHistory(r)}>{tr("History")}</button>
                 </div>
               </div>
             ))
@@ -194,7 +195,7 @@ export default function Recurring() {
       </div>
       {edit && (
         <Editor
-          title={edit.id ? "Edit recurring rule" : "New recurring rule"}
+          title={edit.id ? tr("Edit recurring rule") : tr("New recurring rule")}
           initial={edit}
           fields={fields}
           path={"/recurring-transactions" + (edit.id ? "/" + edit.id : "")}
@@ -223,7 +224,7 @@ export default function Recurring() {
               </div>
             ))
           ) : (
-            <Empty title="No completed occurrences" />
+            <Empty title={tr("No completed occurrences")} />
           )}
         </GlassModal>
       )}

@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { tr } from "../../i18n/core";
 import {
   useEffect,
   useRef,
@@ -22,6 +24,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
     <main className="login">
       <header className="login-header">
         <Brand />
+        <LanguagePicker />
         <ThemeSwitch />
       </header>
       <div className="login-stage">
@@ -33,28 +36,27 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </div>
           <div className="scene-title">
             <h1>
-              Your money.
+              {tr("Your money.")}
               <br />
-              Your goals.
+              {tr("Your goals.")}
               <br />
-              <em>Your future.</em>
+              <em>{tr("Your future.")}</em>
             </h1>
           </div>
         </section>
         <section className="login-content">
           {children}
           <Link to="/demo" className="demo-link">
-            <Layers3 size={16} /> Explore demo
+            <Layers3 size={16} /> {tr("Explore demo")}
           </Link>
           <div className="login-security">
-            <ShieldCheck size={16} /> Private and secure by design. Codes only
-            ever arrive in your own Telegram chat.
+            <ShieldCheck size={16} /> {tr("Private and secure by design. Codes only ever arrive in your own Telegram chat.")}
           </div>
         </section>
       </div>
       <footer className="login-footer">
-        <span>Finora Personal Finance</span>
-        <span>Your financial data belongs to you.</span>
+        <span>{tr("Finora Personal Finance")}</span>
+        <span>{tr("Your financial data belongs to you.")}</span>
       </footer>
     </main>
   );
@@ -65,7 +67,7 @@ const STEPS = ["Profile", "Telegram", "Verification", "Password"];
 /** Four-stage registration progress. */
 export function Progress({ step }: { step: number }) {
   return (
-    <ol className="auth-progress" aria-label="Registration progress">
+    <ol className="auth-progress" aria-label={tr("Registration progress")}>
       {STEPS.map((label, i) => (
         <li
           key={label}
@@ -73,7 +75,7 @@ export function Progress({ step }: { step: number }) {
           aria-current={i === step ? "step" : undefined}
         >
           <span className="dot">{i < step ? <Check size={12} /> : i + 1}</span>
-          <span className="label">{label}</span>
+          <span className="label">{tr(label)}</span>
         </li>
       ))}
     </ol>
@@ -125,14 +127,14 @@ export function OtpInput({
     refs.current[Math.min(digits.length, 5)]?.focus();
   };
   return (
-    <div className="otp" role="group" aria-label="6-digit verification code">
+    <div className="otp" role="group" aria-label={tr("6-digit verification code")}>
       {Array.from({ length: 6 }, (_, i) => (
         <input
           key={i}
           ref={(el) => {
             refs.current[i] = el;
           }}
-          aria-label={`Digit ${i + 1}`}
+          aria-label={`${tr("Digit")} ${i + 1}`}
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
           pattern="[0-9]*"
@@ -197,7 +199,7 @@ export function NewPasswordFields({
   return (
     <>
       <label>
-        New password
+        {tr("New password")}
         <span className="password-field">
           <input
             required
@@ -210,7 +212,7 @@ export function NewPasswordFields({
           <button
             type="button"
             className="icon-button"
-            aria-label={show ? "Hide password" : "Show password"}
+            aria-label={show ? tr("Hide password") : tr("Show password")}
             onClick={() => setShow(!show)}
           >
             {show ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -221,10 +223,10 @@ export function NewPasswordFields({
         <span className="bar">
           <i />
         </span>
-        <small>{password ? labels[score] : " "}</small>
+        <small>{password ? tr(labels[score]) : " "}</small>
       </div>
       <label>
-        Confirm password
+        {tr("Confirm password")}
         <input
           required
           type={show ? "text" : "password"}
@@ -236,18 +238,18 @@ export function NewPasswordFields({
       </label>
       <ul className="requirements">
         <li className={length >= PASSWORD_MIN ? "met" : ""}>
-          At least {PASSWORD_MIN} characters (spaces and any language are fine)
+          {tr("At least")} {PASSWORD_MIN} {tr("characters (spaces and any language are fine)")}
         </li>
         <li className={length > 0 && length <= PASSWORD_MAX ? "met" : ""}>
-          At most {PASSWORD_MAX} characters
+          {tr("At most")} {PASSWORD_MAX} {tr("characters")}
         </li>
-        <li className={confirm && confirm === password ? "met" : ""}>Both passwords match</li>
+        <li className={confirm && confirm === password ? "met" : ""}>{tr("Both passwords match")}</li>
         <li className={username && password && !password.toLowerCase().includes(username.toLowerCase()) ? "met" : ""}>
-          Doesn't contain your username
+          {tr("Doesn't contain your username")}
         </li>
       </ul>
       <small className="hint">
-        A passphrase of a few unrelated words works well. Password managers are welcome.
+        {tr("A passphrase of a few unrelated words works well. Password managers are welcome.")}
       </small>
     </>
   );
@@ -273,7 +275,7 @@ export function Qr({ link }: { link: string }) {
     <div
       className="qr"
       role="img"
-      aria-label="QR code to open Finora Bot"
+      aria-label={tr("QR code to open Finora Bot")}
       dangerouslySetInnerHTML={{ __html: q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) }}
     />
   );

@@ -1,3 +1,4 @@
+import { categoryName, tr } from "../../i18n/core";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, PieChart } from "lucide-react";
@@ -35,7 +36,7 @@ export default function Budgets() {
       label: "Scope",
       type: "select",
       options: [
-        { value: "", label: "Overall budget" },
+        { value: "", label: tr("Overall budget") },
         ...choices(
           (cats.data || []).filter((c) => !c.archived && c.type === "EXPENSE"),
         ),
@@ -88,14 +89,14 @@ export default function Budgets() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">SPENDING PLAN</p>
-          <h1>Budgets</h1>
-          <p>Track spending against your limits.</p>
+          <p className="eyebrow">{tr("SPENDING PLAN")}</p>
+          <h1>{tr("Budgets")}</h1>
+          <p>{tr("Track spending against your limits.")}</p>
         </div>
         <Mascot name="budget" size={104} className="page-mascot" decor />
         <button className="primary" onClick={() => setEdit({})}>
           <Plus size={16} />
-          New budget
+          {tr("New budget")}
         </button>
       </div>
       <div className="segments slim">
@@ -105,7 +106,7 @@ export default function Budgets() {
             key={s}
             onClick={() => setArch(!!i)}
           >
-            {s}
+            {tr(s)}
           </button>
         ))}
       </div>
@@ -114,8 +115,8 @@ export default function Budgets() {
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : !rows.length ? (
-        <Empty title="No budgets here" mascot="budget">
-          Create a spending limit for a week, month, or custom period.
+        <Empty title={tr("No budgets here")} mascot="budget">
+          {tr("Create a spending limit for a week, month, or custom period.")}
         </Empty>
       ) : (
         <div className="resource-grid">
@@ -127,7 +128,7 @@ export default function Budgets() {
                   <span className="glyph blue">
                     <PieChart />
                   </span>
-                  <small>{b.category_name || "Overall budget"}</small>
+                  <small>{b.category_name ? categoryName(String(b.category_name), b.builtin_category) : tr("Overall budget")}</small>
                 </div>
                 <h2>{b.name}</h2>
                 <small>
@@ -135,16 +136,16 @@ export default function Budgets() {
                 </small>
                 <h3>{money(b.spent, b.currency, hide)}</h3>
                 <p>
-                  of {money(b.amount, b.currency, hide)} ·{" "}
+                  {tr("of")} {money(b.amount, b.currency, hide)} ·{" "}
                   {hide
                     ? "••••"
                     : b.usage == null
-                      ? "Unavailable"
+                      ? tr("Unavailable")
                       : pc.toFixed(0) + "%"}
                 </p>
                 {!hide && b.usage != null && (
                   <progress
-                    aria-label="Budget usage"
+                    aria-label={tr("Budget usage")}
                     max="100"
                     value={pc}
                     style={{
@@ -161,19 +162,19 @@ export default function Budgets() {
                 )}
                 <dl>
                   <div>
-                    <dt>Previous period spending</dt>
+                    <dt>{tr("Previous period spending")}</dt>
                     <dd>{money(b.prior_spent, b.currency, hide)}</dd>
                   </div>
                   <div>
-                    <dt>Remaining</dt>
+                    <dt>{tr("Remaining")}</dt>
                     <dd>{money(b.remaining, b.currency, hide)}</dd>
                   </div>
                   <div>
-                    <dt>Days remaining</dt>
+                    <dt>{tr("Days remaining")}</dt>
                     <dd>{b.days_remaining}</dd>
                   </div>
                   <div>
-                    <dt>Daily suggested limit</dt>
+                    <dt>{tr("Daily suggested limit")}</dt>
                     <dd>{money(b.daily_limit, b.currency, hide)}</dd>
                   </div>
                 </dl>
@@ -188,28 +189,28 @@ export default function Budgets() {
                       (b.category_id ? "&category=" + b.category_id : "")
                     }
                   >
-                    View spending
+                    {tr("View spending")}
                   </Link>
-                  <button onClick={() => setEdit(b)}>Edit</button>
+                  <button onClick={() => setEdit(b)}>{tr("Edit")}</button>
                   <button
                     disabled={save.isPending}
                     onClick={() =>
                       save.mutate({ path: "/budgets/" + b.id + "/duplicate" })
                     }
                   >
-                    Next month
+                    {tr("Next month")}
                   </button>
                   {!arch && (
                     <button
                       onClick={() => {
-                        if (confirm("Archive this budget?"))
+                        if (confirm(tr("Archive this budget?")))
                           save.mutate({
                             path: "/budgets/" + b.id,
                             method: "DELETE",
                           });
                       }}
                     >
-                      Archive
+                      {tr("Archive")}
                     </button>
                   )}
                 </div>
@@ -220,7 +221,7 @@ export default function Budgets() {
       )}
       {edit && (
         <Editor
-          title={edit.id ? "Edit budget" : "New budget"}
+          title={edit.id ? tr("Edit budget") : tr("New budget")}
           initial={edit}
           fields={fields}
           path={"/budgets" + (edit.id ? "/" + edit.id : "")}

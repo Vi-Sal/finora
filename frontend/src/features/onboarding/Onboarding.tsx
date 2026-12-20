@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { tr } from "../../i18n/core";
 import { useState } from "react";
 import { ArrowLeft, Wallet, Target, Check } from "lucide-react";
 import { api, useData } from "../../services/api";
@@ -68,6 +70,7 @@ export default function Onboarding({ user }: { user: Profile }) {
   return (
     <main className="onboarding">
       <Brand />
+      <LanguagePicker account />
       <section className="card">
         <div className="steps">
           {[0, 1, 2, 3, 4].map((s) => (
@@ -80,24 +83,24 @@ export default function Onboarding({ user }: { user: Profile }) {
         <h1>
           {
             [
-              "Welcome, " + user.full_name.split(" ")[0],
-              "Choose your base currency",
-              "Create your first wallet",
-              "Your opening balance",
-              "Plan your first month",
+              tr("Welcome, ") + user.full_name.split(" ")[0],
+              tr("Choose your base currency"),
+              tr("Create your first wallet"),
+              tr("Your opening balance"),
+              tr("Plan your first month"),
             ][step]
           }
         </h1>
         <p>
           {
             [
-              "Set up your private financial workspace.",
-              "Finora uses this currency for your dashboard.",
-              "Choose a wallet you use every day.",
+              tr("Set up your private financial workspace."),
+              tr("Finora uses this currency for your dashboard."),
+              tr("Choose a wallet you use every day."),
               wallets.data?.length
-                ? "Your wallet is ready. Continue to planning."
-                : "Enter the amount already in this wallet.",
-              "Start with a saving goal or spending limit.",
+                ? tr("Your wallet is ready. Continue to planning.")
+                : tr("Enter the amount already in this wallet."),
+              tr("Start with a saving goal or spending limit."),
             ][step]
           }
         </p>
@@ -111,7 +114,7 @@ export default function Onboarding({ user }: { user: Profile }) {
           {step === 0 && user.username && <span>{user.username}</span>}
           {step === 1 && (
             <label>
-              Base currency
+              {tr("Base currency")}
               <select
                 value={currency}
                 onChange={(e) => {
@@ -128,7 +131,7 @@ export default function Onboarding({ user }: { user: Profile }) {
           {step === 2 && (
             <>
               <label>
-                Wallet name
+                {tr("Wallet name")}
                 <input
                   required
                   value={name}
@@ -137,7 +140,7 @@ export default function Onboarding({ user }: { user: Profile }) {
                 />
               </label>
               <label>
-                Wallet currency
+                {tr("Wallet currency")}
                 <select
                   value={walletCurrency}
                   onChange={(e) => setWalletCurrency(e.target.value)}
@@ -147,7 +150,7 @@ export default function Onboarding({ user }: { user: Profile }) {
                 </select>
               </label>
               <label>
-                Type
+                {tr("Type")}
                 <select value={type} onChange={(e) => setType(e.target.value)}>
                   {[
                     "CASH",
@@ -156,7 +159,7 @@ export default function Onboarding({ user }: { user: Profile }) {
                     "SAVINGS_ACCOUNT",
                     "OTHER",
                   ].map((v) => (
-                    <option key={v}>{v}</option>
+                    <option key={v} value={v}>{tr(v)}</option>
                   ))}
                 </select>
               </label>
@@ -164,7 +167,7 @@ export default function Onboarding({ user }: { user: Profile }) {
           )}
           {step === 3 && !wallets.data?.length && (
             <label>
-              Opening balance ({walletCurrency})
+              {tr("Opening balance (")}{walletCurrency})
               <input
                 type="number"
                 min="0"
@@ -178,17 +181,17 @@ export default function Onboarding({ user }: { user: Profile }) {
           {step === 4 && (
             <>
               <label>
-                Optional plan
+                {tr("Optional plan")}
                 <select value={plan} onChange={(e) => setPlan(e.target.value)}>
                   {["Skip", "Goal", "Budget"].map((v) => (
-                    <option key={v}>{v}</option>
+                    <option key={v} value={v}>{tr(v)}</option>
                   ))}
                 </select>
               </label>
               {plan !== "Skip" && (
                 <>
                   <label>
-                    Name
+                    {tr("Name")}
                     <input
                       required
                       value={title}
@@ -196,7 +199,7 @@ export default function Onboarding({ user }: { user: Profile }) {
                     />
                   </label>
                   <label>
-                    Amount
+                    {tr("Amount")}
                     <input
                       required
                       type="number"
@@ -208,7 +211,7 @@ export default function Onboarding({ user }: { user: Profile }) {
                   </label>
                   {plan === "Goal" && (
                     <label>
-                      Target date
+                      {tr("Target date")}
                       <input
                         type="date"
                         required
@@ -229,11 +232,11 @@ export default function Onboarding({ user }: { user: Profile }) {
                 className="secondary"
                 onClick={() => setStep(step - 1)}
               >
-                <ArrowLeft size={16} /> Back
+                <ArrowLeft size={16} /> {tr("Back")}
               </button>
             )}
             <button disabled={busy || wallets.isLoading} className="primary">
-              {busy ? "Saving…" : step === 4 ? "Open dashboard" : "Continue"}
+              {busy ? tr("Saving…") : step === 4 ? tr("Open dashboard") : tr("Continue")}
             </button>
           </div>
         </form>

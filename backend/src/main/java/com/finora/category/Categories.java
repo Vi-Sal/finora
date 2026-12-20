@@ -45,7 +45,7 @@ public class Categories {
     // Picks up global categories added since this account was created (idempotent).
     globals.provision(db.user());
     return db.rows(
-        "select c.*, c.global_category_id is not null as is_global from categories c"
+        "select c.*,exists(select 1 from global_categories gc where gc.id=c.global_category_id and gc.created_by is null and gc.name=c.name) as builtin_category, c.global_category_id is not null as is_global from categories c"
             + " where c.user_id=:u order by c.archived,c.favorite desc,c.name",
         "u",
         db.user());

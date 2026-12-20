@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { tr } from "../../i18n/core";
 import { GlassCard } from "./Controls";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -35,14 +37,14 @@ export function Empty({
     <div className={"empty" + (mascot ? " has-mascot" : "")}>
       {mascot && <Mascot name={mascot} size={96} className="empty-mascot" />}
       <Inbox size={25} className="empty-icon" aria-hidden="true" />
-      <strong>{title}</strong>
+      <strong>{tr(title)}</strong>
       {children && <small>{children}</small>}
     </div>
   );
 }
 export function GlassSkeleton() {
   return (
-    <div className="skeleton" role="status" aria-label="Loading">
+    <div className="skeleton" role="status" aria-label={tr("Loading")}>
       <i />
       <i />
       <i />
@@ -59,8 +61,8 @@ export function ErrorBox({
   return (
     <div className="error" role="alert">
       <AlertCircle size={17} />
-      {error?.message || "Unable to load your records."}
-      {retry && <button onClick={retry}>Retry</button>}
+      {error?.message || tr("Unable to load your records.")}
+      {retry && <button onClick={retry}>{tr("Retry")}</button>}
     </div>
   );
 }
@@ -69,7 +71,7 @@ export function ThemeSwitch() {
   const mode = useAppearance((s) => s.settings.appearance_mode),
     update = useAppearance((s) => s.update);
   return (
-    <div className="theme-switch" role="group" aria-label="Appearance">
+    <div className="theme-switch" role="group" aria-label={tr("Appearance")}>
       {(
         [
           ["LIGHT", "light", Sun],
@@ -79,8 +81,8 @@ export function ThemeSwitch() {
       ).map(([v, name, I]) => (
         <button
           key={v}
-          title={name + " theme"}
-          aria-label={name + " theme"}
+          title={tr(name + " theme")}
+          aria-label={tr(name + " theme")}
           aria-pressed={mode === v}
           onClick={() => update({ appearance_mode: v })}
         >
@@ -95,11 +97,12 @@ export function GlassToast({ message }: { message: string }) {
   return (
     <div className="toast" role="status">
       <Check size={17} />
-      {message}
+      {tr(message)}
     </div>
   );
 }
 export function Feedback() {
+  useTranslation();
   const [online, setOnline] = useState(navigator.onLine);
   const toast = useUI((s) => s.toast),
     saveError = useAppearance((s) => s.error);
@@ -121,7 +124,7 @@ export function Feedback() {
     <>
       {!online && (
         <div className="offline">
-          <WifiOff size={16} /> Offline · Reconnect to access financial records
+          <WifiOff size={16} /> {tr("Offline · Reconnect to access financial records")}
         </div>
       )}
       {toast && <GlassToast message={toast} />}

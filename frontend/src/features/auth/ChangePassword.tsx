@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, resetCsrf } from "../../services/api";
@@ -43,7 +44,7 @@ export function PasswordForm({ username, onDone }: { username?: string; onDone?:
   return (
     <form className="form" onSubmit={submit}>
       <label>
-        Current password
+        {tr("Current password")}
         <input
           required
           type="password"
@@ -55,11 +56,11 @@ export function PasswordForm({ username, onDone }: { username?: string; onDone?:
       <NewPasswordFields password={next} confirm={confirm} onPassword={setNext} onConfirm={setConfirm} username={username} />
       {error && (
         <div className="error" role="alert">
-          {error}
+          {tr(error)}
         </div>
       )}
       <button className="primary" disabled={busy || !current || !!problem}>
-        {busy ? "Saving…" : "Change password"}
+        {busy ? tr("Saving…") : tr("Change password")}
       </button>
     </form>
   );

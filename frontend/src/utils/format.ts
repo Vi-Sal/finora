@@ -1,3 +1,5 @@
+import { km } from "date-fns/locale/km";
+import { tr, locale } from "../i18n/core";
 import {
   addDays,
   endOfMonth,
@@ -68,12 +70,12 @@ export function money(
   hidden = false,
 ) {
   if (hidden) return "••••";
-  if (value == null) return "Unavailable";
+  if (value == null) return tr("Unavailable");
   const s = String(value);
   const places = currency === "KHR" ? 0 : 2;
   const neg = s.startsWith("-");
   const [whole, frac = ""] = s.replace(/^[-+]/, "").split(".");
-  if (!/^\d+$/.test(whole)) return "Unavailable";
+  if (!/^\d+$/.test(whole)) return tr("Unavailable");
   let units = BigInt(whole + frac.padEnd(places, "0").slice(0, places));
   if (Number(frac[places] || 0) >= 5) units++;
   const scale = 10n ** BigInt(places);
@@ -85,14 +87,18 @@ export function money(
   );
 }
 export const label = (s: unknown) =>
-  String(s ?? "")
+  tr(String(s ?? "")
     .toLowerCase()
     .replaceAll("_", " ")
-    .replace(/^./, (c) => c.toUpperCase());
-export const shortDate = (s: unknown) =>
-  s
-    ? format(new Date(String(s).slice(0, 10) + "T12:00:00"), "MMM d, yyyy")
-    : "—";
+    .replace(/^./, (c) => c.toUpperCase()));
+export function displayDate(date: Date, pattern: string) {
+  return format(date, pattern, locale() === "km-KH" ? {locale: km} : {});
+}
+export function shortDate(value: unknown) {
+  if (!value) return "—";
+  const date = new Date(String(value).slice(0, 10) + "T12:00:00");
+  return displayDate(date, locale() === "km-KH" ? "d MMMM yyyy" : "MMM d, yyyy");
+}
 export const dayAfter = (date: string, n: number) =>
   iso(addDays(new Date(date + "T12:00:00"), n));
 

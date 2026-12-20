@@ -1,0 +1,42 @@
+.language-picker {
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font: 600 13px/1.7 var(--font-ui);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.language-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.language-picker:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.language-picker > span:first-child { font-size: 17px; line-height: 1; }
+.login-header .language-picker { margin-left: auto; margin-right: 12px; }
+html:lang(km) :is(h1,h2,h3,h4,button,label,small,p,.nav-group-label,.eyebrow,.crumb,.top-actions,.sidebar a) {
+  letter-spacing: normal;
+  line-height: 1.65;
+}
+html:lang(km) .scene-title h1 { font-size: clamp(32px,4vw,62px); }
+html:lang(km) .segments { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .language-picker > span:nth-child(2) { display: none; }
+  .language-picker { gap: 3px; padding-inline: 6px; }
+  .top-actions { gap: 5px; }
+}
+@media (max-width: 420px) {
+  .top-actions .appearance-shortcut { display: none; }
+  .topbar { gap: 4px; }
+}

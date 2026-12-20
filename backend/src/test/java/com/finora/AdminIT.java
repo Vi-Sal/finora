@@ -496,6 +496,21 @@ class AdminIT {
 
   @Test
   @Order(11)
+  void languageBelongsToTheSignedInAccount() throws Exception {
+    var own = access(login(username(user("localekm", true))));
+    var other = access(login(username(user("localeen", true))));
+    call("PATCH", "/api/v1/account/language", Map.of("language", "km"), own).andExpect(status().isOk());
+    call("PATCH", "/api/v1/account/language", Map.of("language", "invalid"), own)
+        .andExpect(status().isUnprocessableEntity());
+    assertEquals("km", body(http.perform(get("/api/v1/preferences").cookie(own))).path("language").asText());
+    assertEquals("en", body(http.perform(get("/api/v1/preferences").cookie(other))).path("language").asText());
+    var admin = adminSession();
+    call("PATCH", "/api/v1/account/language", Map.of("language", "km"), admin).andExpect(status().isOk());
+    call("PATCH", "/api/v1/account/language", Map.of("language", "en"), admin).andExpect(status().isOk());
+  }
+
+  @Test
+  @Order(11)
   void appearanceIsPerAccountValidatedAndNeverFinancial() throws Exception {
     UUID u = user("styled", true), other = user("plainstyle", true);
     var own = access(login(username(u)));

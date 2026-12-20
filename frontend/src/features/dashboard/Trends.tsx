@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, Busy, ErrorBox } from "../../components/glass/System";
@@ -27,7 +28,7 @@ export function Trends({
   return (
     <Card>
       <div className="card-head">
-        <h2>Financial trends</h2>
+        <h2>{tr("Financial trends")}</h2>
       </div>
       <div className="segments slim">
         {[
@@ -41,7 +42,7 @@ export function Trends({
             className={tab === t ? "selected" : ""}
             onClick={() => setTab(t)}
           >
-            {t}
+            {tr(t)}
           </button>
         ))}
       </div>

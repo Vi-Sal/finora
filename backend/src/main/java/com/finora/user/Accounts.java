@@ -96,6 +96,18 @@ public class Accounts {
     return db.row("select * from user_preferences where user_id=:u", "u", db.user());
   }
 
+  public record LanguageRequest(String language) {}
+
+  // A display preference shared by both roles. No access to financial settings.
+  @PatchMapping("/account/language")
+  public Map<String, String> language(@RequestBody LanguageRequest request) {
+    String language = request.language();
+    require("en".equals(language) || "km".equals(language), "Language must be en or km.");
+    db.run("update user_preferences set language=:language where user_id=:u",
+        "language", language, "u", db.user());
+    return Map.of("language", language);
+  }
+
   @PatchMapping("/preferences")
   public Map<String, Object> prefs(@RequestBody Map<String, Object> patch) {
     UUID u = db.user();

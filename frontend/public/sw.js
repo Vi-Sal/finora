@@ -1,7 +1,8 @@
-const CACHE = "finora-public-v2";
+const CACHE = "finora-public-v3";
 const SHELL = [
   "/offline.html",
   "/offline.css",
+  "/offline.js",
   "/appearance.js",
   "/favicon.svg",
   "/brand/icon.svg",

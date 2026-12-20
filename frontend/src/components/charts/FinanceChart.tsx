@@ -1,3 +1,4 @@
+import { categoryName, tr } from "../../i18n/core";
 import { useState } from "react";
 import {
   BarChart,
@@ -35,7 +36,7 @@ export function FinanceChart({
     return (
       <div className="chart-hidden">
         <EyeOff size={22} />
-        <span>Chart hidden in privacy mode</span>
+        <span>{tr("Chart hidden in privacy mode")}</span>
       </div>
     );
   const keys =
@@ -46,18 +47,19 @@ export function FinanceChart({
         : ["amount"];
   if (data.some((r) => keys.some((k) => r[k] === null)))
     return (
-      <Empty title="Conversion unavailable">
-        A required exchange rate is missing.
+      <Empty title={tr("Conversion unavailable")}>
+        {tr("A required exchange rate is missing.")}
       </Empty>
     );
   if (!data.length || data.every((r) => keys.every((k) => Number(r[k]) === 0)))
     return (
-      <Empty title="No activity in this period">
-        Your recorded movements will appear here.
+      <Empty title={tr("No activity in this period")}>
+        {tr("Your recorded movements will appear here.")}
       </Empty>
     );
-  const values = data.map((r) => ({
+  const values: Datum[] = data.map((r) => ({
     ...r,
+    name: categoryName(String(r.name ?? ""), r.builtin_category),
     ...Object.fromEntries(keys.map((k) => [k, Number(r[k])])),
   }));
   const tip = (v: unknown) => money(v, currency);
@@ -65,7 +67,7 @@ export function FinanceChart({
   if (kind === "donut")
     return (
       <div className="donut-wrap">
-        <div role="img" aria-label="Spending by category" className="donut">
+        <div role="img" aria-label={tr("Spending by category")} className="donut">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -97,7 +99,7 @@ export function FinanceChart({
               onClick={() => onCategory?.(String(r.category_id ?? ""))}
             >
               <i style={{ background: String(r.color) }} />
-              {r.name}
+              {categoryName(String(r.name), r.builtin_category)}
               <b>{money(r.amount, currency)}</b>
             </button>
           ))}
@@ -115,7 +117,7 @@ export function FinanceChart({
               onClick={() => toggle({ ...series, [k]: !series[k] })}
             >
               <i className={k} />
-              {k === "income" ? "Income" : "Expenses"}
+              {k === "income" ? tr("Income") : tr("Expenses")}
             </button>
           ))}
         </div>
@@ -124,8 +126,8 @@ export function FinanceChart({
         role="img"
         aria-label={
           kind === "cash"
-            ? "Income and expenses over time"
-            : "Balance over time"
+            ? tr("Income and expenses over time")
+            : tr("Balance over time")
         }
         className="plot"
       >
@@ -156,7 +158,7 @@ export function FinanceChart({
               <Tooltip formatter={tip} cursor={{ fill: "var(--wash)" }} />
               {series.income && (
                 <Bar
-                  name="Income"
+                  name={tr("Income")}
                   dataKey="income"
                   fill="var(--chart-income)"
                   radius={[5, 5, 0, 0]}
@@ -165,7 +167,7 @@ export function FinanceChart({
               )}{" "}
               {series.expenses && (
                 <Bar
-                  name="Expenses"
+                  name={tr("Expenses")}
                   dataKey="expenses"
                   fill="var(--chart-expense)"
                   radius={[5, 5, 0, 0]}

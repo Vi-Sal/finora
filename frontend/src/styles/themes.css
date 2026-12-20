@@ -14,7 +14,7 @@
 
 /* ---------------------------------------------------------------- shared tokens */
 :root {
-  --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "Noto Sans Khmer", "Khmer OS", sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "Noto Sans Khmer Variable", "Noto Sans Khmer", "Khmer OS", sans-serif;
   --surface: #ffffff;
   --surface-alpha: 68%;
   --surface-dense-alpha: 92%;
@@ -425,7 +425,7 @@ body {
 
 /* ---------------------------------------------------------------- RetroPop tokens */
 :root[data-theme="retropop"] {
-  --font-ui: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Noto Sans Khmer", "Khmer OS", system-ui, sans-serif;
+  --font-ui: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Noto Sans Khmer Variable", "Noto Sans Khmer", "Khmer OS", system-ui, sans-serif;
   --app-bg: #f0f2f4;
   --surface: #ffffff;
   --paper: #ffffff;

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Lock } from "lucide-react";
@@ -89,17 +90,17 @@ export default function Login() {
       {mode === "login" && (
         <>
           <img className="login-icon" src="/brand/icon.svg" alt="" />
-          <h2>Welcome back</h2>
-          <p className="auth-lead">Sign in with your Finora username and password.</p>
+          <h2>{tr("Welcome back")}</h2>
+          <p className="auth-lead">{tr("Sign in with your Finora username and password.")}</p>
           {signedOut && (
             <div className="error" role="alert">
-              {signedOut}
+              {tr(signedOut)}
             </div>
           )}
-          {notice && <p className="login-notice">{notice}</p>}
+          {notice && <p className="login-notice">{tr(notice)}</p>}
           <form className="form login-form" onSubmit={submit}>
             <label>
-              Username
+              {tr("Username")}
               <input
                 required
                 autoComplete="username"
@@ -110,7 +111,7 @@ export default function Login() {
               />
             </label>
             <label>
-              Password
+              {tr("Password")}
               <span className="password-field">
                 <input
                   required
@@ -122,7 +123,7 @@ export default function Login() {
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={show ? "Hide password" : "Show password"}
+                  aria-label={show ? tr("Hide password") : tr("Show password")}
                   onClick={() => setShow(!show)}
                 >
                   {show ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -132,25 +133,25 @@ export default function Login() {
             <div className="login-row">
               <label className="check">
                 <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                Keep me signed in
+                {tr("Keep me signed in")}
               </label>
               <button type="button" className="text-button" onClick={() => setMode("forgot")}>
-                Forgot password?
+                {tr("Forgot password?")}
               </button>
             </div>
             {error && (
               <div className="error" role="alert">
-                {error}
+                {tr(error)}
               </div>
             )}
             <button className="primary wide" disabled={busy || !username.trim() || !password}>
-              <Lock size={15} /> {busy ? "Signing in…" : "Sign in"}
+              <Lock size={15} /> {busy ? tr("Signing in…") : tr("Sign in")}
             </button>
           </form>
           <p className="login-links">
-            New to Finora?{" "}
+            {tr("New to Finora?")}{" "}
             <button className="text-button" onClick={() => setMode("register")}>
-              Create an account
+              {tr("Create an account")}
             </button>
           </p>
         </>
@@ -186,13 +187,13 @@ function AdminCode({ onBack }: { onBack: () => void }) {
         }
       }}
     >
-      <h2>Administrator verification</h2>
-      <p className="auth-lead">Enter the 6-digit code we sent to your Telegram. The console opens only after this step.</p>
+      <h2>{tr("Administrator verification")}</h2>
+      <p className="auth-lead">{tr("Enter the 6-digit code we sent to your Telegram. The console opens only after this step.")}</p>
       <OtpInput value={code} onChange={setCode} disabled={busy} />
-      {error && <div className="error" role="alert">{error}</div>}
-      {notice && <p className="login-notice">{notice}</p>}
+      {error && <div className="error" role="alert">{tr(error)}</div>}
+      {notice && <p className="login-notice">{tr(notice)}</p>}
       <button className="primary wide" disabled={busy || !/^\d{6}$/.test(code)}>
-        {busy ? "Verifying…" : "Verify and continue"}
+        {busy ? tr("Verifying…") : tr("Verify and continue")}
       </button>
       <button
         type="button"
@@ -208,10 +209,10 @@ function AdminCode({ onBack }: { onBack: () => void }) {
           }
         }}
       >
-        Resend code
+        {tr("Resend code")}
       </button>
       <button type="button" className="text-button" onClick={onBack}>
-        Back to sign in
+        {tr("Back to sign in")}
       </button>
     </form>
   );

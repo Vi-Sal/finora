@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -8,14 +9,13 @@ import {
   startOfWeek,
   endOfWeek,
   eachDayOfInterval,
-  format,
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useData, params } from "../../services/api";
 import { useWorkspace } from "../../app/context";
 import { useUI } from "../../stores/ui";
 import { Card, Busy, Empty, ErrorBox } from "../../components/glass/System";
-import { iso, localToday, money, shortDate, label } from "../../utils/format";
+import { displayDate, iso, localToday, money, shortDate, label } from "../../utils/format";
 import type { Datum } from "../../types";
 export default function Calendar() {
   const { prefs, add } = useWorkspace(),
@@ -37,13 +37,13 @@ export default function Calendar() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">SCHEDULE</p>
-          <h1>Financial calendar</h1>
-          <p>Payments, plans, and recorded activity.</p>
+          <p className="eyebrow">{tr("SCHEDULE")}</p>
+          <h1>{tr("Financial calendar")}</h1>
+          <p>{tr("Payments, plans, and recorded activity.")}</p>
         </div>
         <button className="primary" onClick={() => add(undefined, day)}>
           <Plus size={16} />
-          Add transaction
+          {tr("Add transaction")}
         </button>
       </div>
       <Card>
@@ -51,7 +51,7 @@ export default function Calendar() {
           <div className="actions">
             <button
               className="icon"
-              aria-label="Previous period"
+              aria-label={tr("Previous period")}
               onClick={() =>
                 setDay(
                   iso(view === "Week" ? addWeeks(d, -1) : addMonths(d, -1)),
@@ -60,10 +60,10 @@ export default function Calendar() {
             >
               <ChevronLeft size={16} />
             </button>
-            <h2>{format(d, "MMMM yyyy")}</h2>
+            <h2>{displayDate(d, "MMMM yyyy")}</h2>
             <button
               className="icon"
-              aria-label="Next period"
+              aria-label={tr("Next period")}
               onClick={() =>
                 setDay(iso(view === "Week" ? addWeeks(d, 1) : addMonths(d, 1)))
               }
@@ -78,7 +78,7 @@ export default function Calendar() {
                 key={v}
                 onClick={() => setView(v)}
               >
-                {v}
+                {tr(v)}
               </button>
             ))}
           </div>
@@ -97,14 +97,14 @@ export default function Calendar() {
                 </Link>
               ))
             ) : (
-              <Empty title="No events this month" />
+              <Empty title={tr("No events this month")} />
             )}
           </>
         ) : (
           <>
             <div className="calendar-grid">
               {days.slice(0, 7).map((v) => (
-                <strong key={iso(v)}>{format(v, "EEE")}</strong>
+                <strong key={iso(v)}>{displayDate(v, "EEE")}</strong>
               ))}
               {days.map((v) => {
                 const key = iso(v),
@@ -131,8 +131,7 @@ export default function Calendar() {
             </div>
             <h2>{shortDate(day)}</h2>
             <p>
-              Income {money(daily ? daily.income : "0", prefs.currency, hide)} ·
-              Expenses{" "}
+              {tr("Income")} {money(daily ? daily.income : "0", prefs.currency, hide)} {tr("· Expenses")}{" "}
               {money(daily ? daily.expenses : "0", prefs.currency, hide)}
             </p>
             {q.data?.some((e) => e.date === day) ? (
@@ -155,7 +154,7 @@ export default function Calendar() {
                   </Link>
                 ))
             ) : (
-              <Empty title="No events for this day" />
+              <Empty title={tr("No events for this day")} />
             )}
           </>
         )}

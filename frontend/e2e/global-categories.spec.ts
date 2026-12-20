@@ -68,5 +68,13 @@ test("administrator's global category is selectable by users and locked for them
   const used = console2.locator(".admin-table tbody tr").filter({ hasText: name });
   await expect(used.locator("td").nth(2)).toContainText("1");
   await expect(used).not.toContainText("$");
+  const language = console2.locator(".language-picker select");
+  await language.selectOption("km");
+  await expect(console2.getByRole("heading", {name:"ប្រភេទរួម"})).toBeVisible();
+  await expect(console2.getByRole("cell", {name:/^ប្រាក់ខែ/})).toBeVisible();
+  await expect(used).toBeVisible();
+  await expect.poll(async () => (await (await console2.request.get("/api/v1/preferences")).json()).language).toBe("km");
+  await language.selectOption("en");
+  await expect.poll(async () => (await (await console2.request.get("/api/v1/preferences")).json()).language).toBe("en");
   await again.close();
 });

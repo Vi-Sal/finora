@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -27,7 +28,7 @@ export function GlassModal({
         >
           <header>
             <Dialog.Title>{title}</Dialog.Title>
-            <Dialog.Close aria-label="Close dialog" className="icon">
+            <Dialog.Close aria-label={tr("Close dialog")} className="icon">
               <X size={19} />
             </Dialog.Close>
           </header>
