@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { Patterns } from "./Patterns";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -31,9 +32,9 @@ export default function Analytics() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">REPORTING</p>
-          <h1>Analytics</h1>
-          <p>Explore the patterns in your finances.</p>
+          <p className="eyebrow">{tr("REPORTING")}</p>
+          <h1>{tr("Analytics")}</h1>
+          <p>{tr("Explore the patterns in your finances.")}</p>
         </div>
         <div className="actions">
           <PeriodFilter
@@ -67,7 +68,7 @@ export default function Analytics() {
             key={t}
             onClick={() => setTab(t)}
           >
-            {t}
+            {tr(t)}
           </button>
         ))}
       </div>
@@ -92,7 +93,7 @@ export default function Analytics() {
                   ]
               ).map(([n, k]) => (
                 <Card key={k}>
-                  <small>{n}</small>
+                  <small>{tr(n)}</small>
                   <h3>
                     {money(s.data![k as keyof Summary], prefs.currency, hide)}
                   </h3>
@@ -103,7 +104,7 @@ export default function Analytics() {
           {["Overview", "Income", "Expenses"].includes(tab) && (
             <Card>
               <h2>
-                {tab === "Overview" ? "Income and expenses" : tab + " trend"}
+                {tab === "Overview" ? tr("Income and expenses") : tab + " trend"}
               </h2>
               <FinanceChart
                 data={cash.data.map((r) => ({
@@ -120,7 +121,7 @@ export default function Analytics() {
           )}
           {["Overview", "Categories", "Expenses"].includes(tab) && (
             <Card>
-              <h2>Expense breakdown</h2>
+              <h2>{tr("Expense breakdown")}</h2>
               <FinanceChart
                 kind="donut"
                 currency={prefs.currency}
@@ -131,7 +132,7 @@ export default function Analytics() {
           )}
           {["Overview", "Trends"].includes(tab) && (
             <Card>
-              <h2>Daily wallet balance</h2>
+              <h2>{tr("Daily wallet balance")}</h2>
               <FinanceChart
                 kind="balance"
                 currency={prefs.currency}

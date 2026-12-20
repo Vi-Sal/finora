@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { insight, tr } from "../../i18n/core";
 import {HealthWidget} from "../financial-health/Health";
 import { Trends } from "./Trends";
 import {
@@ -50,7 +52,7 @@ export function PeriodFilter({
     <div className="period">
       <CalendarDays size={16} />
       <GlassDropdown
-        aria-label="Financial period"
+        aria-label={tr("Financial period")}
         value={period}
         onChange={(e) => setPeriod(e.target.value)}
       >
@@ -63,18 +65,18 @@ export function PeriodFilter({
           "This year",
           "Custom",
         ].map((v) => (
-          <option key={v}>{v}</option>
+          <option key={v} value={v}>{tr(v)}</option>
         ))}
       </GlassDropdown>
       {period === "Custom" && (
         <>
           <GlassDatePicker
-            aria-label="From date"
+            aria-label={tr("From date")}
             value={from}
             onChange={(e) => setDates(e.target.value, to)}
           />
           <GlassDatePicker
-            aria-label="To date"
+            aria-label={tr("To date")}
             value={to}
             onChange={(e) => setDates(from, e.target.value)}
           />
@@ -141,8 +143,8 @@ export function TransactionsList({
       })}
     </div>
   ) : (
-    <Empty title="No transactions yet" mascot="budget">
-      Record income or an expense to start your history.
+    <Empty title={tr("No transactions yet")} mascot="budget">
+      {tr("Record income or an expense to start your history.")}
     </Empty>
   );
 }
@@ -160,7 +162,7 @@ export function GoalProgress({ goal }: { goal: Datum }) {
       <div>
         <strong>{goal.name}</strong>
         <small>
-          {money(goal.allocated, goal.currency, hide)} of{" "}
+          {money(goal.allocated, goal.currency, hide)} {tr("of")}{" "}
           {money(goal.target_amount, goal.currency, hide)}
         </small>
         {!hide && <progress value={pct} max="100" />}
@@ -231,9 +233,9 @@ export function DashboardCards({
       <div className="metric-grid">
         <div className="balance-card">
           <div className="balance-top">
-            <Wallet size={18} /> Total balance
+            <Wallet size={18} /> {tr("Total balance")}
             <button
-              aria-label="Toggle balance privacy"
+              aria-label={tr("Toggle balance privacy")}
               onClick={() => setPrivacy(!privacy)}
             >
               {privacy ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -250,8 +252,8 @@ export function DashboardCards({
           </button>
           <small>
             {!privacy && summary.changes?.balance != null
-              ? summary.changes.balance + "% vs prior closing balance"
-              : "Across liquid wallets · " + currency}
+              ? summary.changes.balance + tr("% vs prior closing balance")
+              : tr("Across liquid wallets · ") + currency}
           </small>
         </div>
         {metrics.map(({ name, key, icon: I, color, path }) => {
@@ -271,14 +273,14 @@ export function DashboardCards({
               onClick={() => onDrill(path)}
               title={
                 key === "savings_rate"
-                  ? "Net cash flow divided by income"
-                  : "Posted " + name.toLowerCase() + " in the selected period"
+                  ? tr("Net cash flow divided by income")
+                  : tr("Posted ") + tr(name.toLowerCase()) + tr(" in the selected period")
               }
             >
               <span className={"glyph " + color}>
                 <I size={18} />
               </span>
-              <span>{name}</span>
+              <span>{tr(name)}</span>
               <strong>
                 {key === "savings_rate"
                   ? privacy
@@ -290,12 +292,12 @@ export function DashboardCards({
               </strong>
               <small>
                 {privacy
-                  ? "Comparison hidden"
+                  ? tr("Comparison hidden")
                   : change === null
-                    ? "No prior comparison"
+                    ? tr("No prior comparison")
                     : (change >= 0 ? "+" : "") +
                       change.toFixed(1) +
-                      "% vs prior period"}
+                      tr("% vs prior period")}
               </small>
             </button>
           );
@@ -307,7 +309,7 @@ export function DashboardCards({
         <Card>
           <div className="card-head">
             <div>
-              <h2>Cash flow</h2>
+              <h2>{tr("Cash flow")}</h2>
             </div>
           </div>
           {cash ? <FinanceChart data={cash} currency={currency} /> : <GlassSkeleton />}
@@ -315,7 +317,7 @@ export function DashboardCards({
         <Card>
           <div className="card-head">
             <div>
-              <h2>Expenses by category</h2>
+              <h2>{tr("Expenses by category")}</h2>
             </div>
           </div>
           {categories ? (
@@ -333,9 +335,9 @@ export function DashboardCards({
       <div className="dashboard-pair lower">
         <Card>
           <div className="card-head">
-            <h2>Saving goals</h2>
+            <h2>{tr("Saving goals")}</h2>
             <button className="text-button" onClick={() => onDrill("/savings")}>
-              View all <ChevronRight size={14} />
+              {tr("View all")} <ChevronRight size={14} />
             </button>
           </div>
           {!goals ? (
@@ -343,19 +345,19 @@ export function DashboardCards({
           ) : goals.length ? (
             goals.slice(0, 3).map((g, i) => <GoalProgress goal={g} key={i} />)
           ) : (
-            <Empty title="A goal starts here" mascot="penny">
-              Set a target and earmark money from a wallet.
+            <Empty title={tr("A goal starts here")} mascot="penny">
+              {tr("Set a target and earmark money from a wallet.")}
             </Empty>
           )}
         </Card>
         <Card>
           <div className="card-head">
-            <h2>Recent transactions</h2>
+            <h2>{tr("Recent transactions")}</h2>
             <button
               className="text-button"
               onClick={() => onDrill("/transactions")}
             >
-              View all <ChevronRight size={14} />
+              {tr("View all")} <ChevronRight size={14} />
             </button>
           </div>
           {recent ? (
@@ -368,7 +370,7 @@ export function DashboardCards({
           )}
         </Card>
       </div>
-      {demo && <span className="sr-only">Sample financial records</span>}
+      {demo && <span className="sr-only">{tr("Sample financial records")}</span>}
     </>
   );
 }
@@ -414,20 +416,20 @@ export default function Overview() {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <section className="welcome-hero">
         <div className="welcome-copy">
-          <p className="eyebrow">FINANCIAL OVERVIEW</p>
-          <h1>Dashboard</h1>
+          <p className="eyebrow">{tr("FINANCIAL OVERVIEW")}</p>
+          <h1>{tr("Dashboard")}</h1>
           <p className="greeting">
-            Hey, {user.full_name.split(" ")[0]}! <span>Make every dollar count.</span>
+            {tr("Hey,")} {user.full_name.split(" ")[0]}! <span>{tr("Make every dollar count.")}</span>
           </p>
-          <div className="quick-actions" aria-label="Quick actions">
+          <div className="quick-actions" aria-label={tr("Quick actions")}>
             <button type="button" onClick={() => add({ type: "EXPENSE" })}>
-              <ArrowUpRight size={16} /> Add expense
+              <ArrowUpRight size={16} /> {tr("Add expense")}
             </button>
             <button type="button" onClick={() => add({ type: "INCOME" })}>
-              <ArrowDownLeft size={16} /> Add income
+              <ArrowDownLeft size={16} /> {tr("Add income")}
             </button>
             <button type="button" onClick={() => add({ type: "TRANSFER" })}>
-              <ArrowLeftRight size={16} /> Transfer
+              <ArrowLeftRight size={16} /> {tr("Transfer")}
             </button>
           </div>
         </div>
@@ -447,7 +449,7 @@ export default function Overview() {
           />
           <button
             className="icon"
-            aria-label="Dashboard filters"
+            aria-label={tr("Dashboard filters")}
             onClick={() => setFilters(!filters)}
           >
             <SlidersHorizontal size={17} />
@@ -457,9 +459,9 @@ export default function Overview() {
       {filters && (
         <div className="filters">
           <label>
-            Wallet
+            {tr("Wallet")}
             <select value={wallet} onChange={(e) => setWallet(e.target.value)}>
-              <option value="">All wallets</option>
+              <option value="">{tr("All wallets")}</option>
               {wallets.isLoading && <GlassSkeleton />}
               {wallets.data
                 ?.filter((w) => !w.archived)
@@ -471,7 +473,7 @@ export default function Overview() {
             </select>
           </label>
           <label>
-            Currency
+            {tr("Currency")}
             <select
               value={currency}
               onChange={(e) => setCur(e.target.value as Currency)}
@@ -488,19 +490,17 @@ export default function Overview() {
         <>
           {error && error !== s && (
             <div className="card rate-notice" role="alert">
-              <strong>Part of the dashboard couldn't load.</strong>{" "}
+              <strong>{tr("Part of the dashboard couldn't load.")}</strong>{" "}
               <button className="text-button" onClick={() => error.refetch()}>
-                Retry
+                {tr("Retry")}
               </button>
             </div>
           )}
           {s.data && s.data.balance == null && (
             <Link className="card rate-notice" to="/settings">
-              <strong>Add an exchange rate to combine USD and KHR</strong>
+              <strong>{tr("Add an exchange rate to combine USD and KHR")}</strong>
               <small className="block">
-                You hold wallets in both currencies. Finora never guesses a
-                conversion, so totals stay unavailable until you set a KHR per
-                USD rate in Settings → Exchange rates.
+                {tr("You hold wallets in both currencies. Finora never guesses a conversion, so totals stay unavailable until you set a KHR per USD rate in Settings → Exchange rates.")}
               </small>
             </Link>
           )}
@@ -529,8 +529,8 @@ export default function Overview() {
           <div className="dashboard-pair">
             <Card>
               <h2>
-                <ShieldCheck size={19} /> Safe to spend{" "}
-                <GlassTooltip description="Estimated liquid cash after earmarks, due bills, saving plans, and your safety buffer.">
+                <ShieldCheck size={19} /> {tr("Safe to spend")}{" "}
+                <GlassTooltip description={tr("Estimated liquid cash after earmarks, due bills, saving plans, and your safety buffer.")}>
                   ⓘ
                 </GlassTooltip>
               </h2>
@@ -539,7 +539,7 @@ export default function Overview() {
               ) : (
               <>
               <h3>{money(s.data.safe_to_spend, currency, hide)}</h3>
-              <GlassPopover title="Planning estimate · calculation">
+              <GlassPopover title={tr("Planning estimate · calculation")}>
                 <dl>
                   {[
                     ["Liquid balance", "balance"],
@@ -550,7 +550,7 @@ export default function Overview() {
                     ["Estimated daily allowance", "daily"],
                   ].map(([n, k]) => (
                     <div key={k}>
-                      <dt>{n}</dt>
+                      <dt>{tr(n)}</dt>
                       <dd>
                         {money(s.data![k as keyof Summary], currency, hide)}
                       </dd>
@@ -562,7 +562,7 @@ export default function Overview() {
               )}
             </Card>
             <Card>
-              <h2>Period summary</h2>
+              <h2>{tr("Period summary")}</h2>
               {!s.data ? (
                 <GlassSkeleton />
               ) : (
@@ -574,7 +574,7 @@ export default function Overview() {
                   ["Overall budget remaining", "budget_remaining"],
                 ].map(([n, k]) => (
                   <div key={k}>
-                    <dt>{n}</dt>
+                    <dt>{tr(n)}</dt>
                     <dd>
                       {money(s.data![k as keyof Summary], currency, hide)}
                     </dd>
@@ -586,7 +586,7 @@ export default function Overview() {
           </div>
           <div className="dashboard-pair">
             <Card>
-              <h2>Wallet overview</h2>
+              <h2>{tr("Wallet overview")}</h2>
               {wallets.data
                 ?.filter((w) => !w.archived)
                 .map((w) => (
@@ -601,7 +601,7 @@ export default function Overview() {
                 ))}
             </Card>
             <Card>
-              <h2>Budget progress</h2>
+              <h2>{tr("Budget progress")}</h2>
               {budgets.isLoading ? (
                 <GlassSkeleton />
               ) : budgets.data?.some((b) => !b.archived) ? (
@@ -618,19 +618,19 @@ export default function Overview() {
                         {hide
                           ? "••••"
                           : b.usage == null
-                            ? "Unavailable"
+                            ? tr("Unavailable")
                             : b.usage + "%"}
                       </b>
                     </Link>
                   ))
               ) : (
-                <Empty title="No budgets yet" />
+                <Empty title={tr("No budgets yet")} />
               )}
             </Card>
           </div>
           <div className="dashboard-pair">
             <Card>
-              <h2>Upcoming payments</h2>
+              <h2>{tr("Upcoming payments")}</h2>
               {upcoming.isLoading ? (
                 <GlassSkeleton />
               ) : upcoming.data?.length ? (
@@ -653,11 +653,11 @@ export default function Overview() {
                   </Link>
                 ))
               ) : (
-                <Empty title="No scheduled payments" />
+                <Empty title={tr("No scheduled payments")} />
               )}
             </Card>
             <Card>
-              <h2>Financial insights</h2>
+              <h2>{tr("Financial insights")}</h2>
               {insights.isLoading ? (
                 <GlassSkeleton />
               ) : insights.data?.length ? (
@@ -668,16 +668,16 @@ export default function Overview() {
                     to={String(i.path)}
                   >
                     <span>
-                      <strong>{String(i.title)}</strong>
+                      <strong>{tr(String(i.title))}</strong>
                       <small className="block">
-                        {hide ? "Hidden in privacy mode" : String(i.body)}
+                        {hide ? tr("Hidden in privacy mode") : insight(String(i.body))}
                       </small>
                     </span>
                     <ChevronRight size={15} />
                   </Link>
                 ))
               ) : (
-                <Empty title="Insights follow your activity" />
+                <Empty title={tr("Insights follow your activity")} />
               )}
             </Card>
           </div>
@@ -709,7 +709,7 @@ export function Demo() {
     ["Housing", "540", "#a78bfa"],
     ["Shopping", "510", "#f5b746"],
     ["Other", "400", "#4ac6aa"],
-  ].map(([name, amount, color]) => ({ name, amount, color }));
+  ].map(([name, amount, color]) => ({ name: tr(name), amount, color }));
   const goals = [
       {
         name: "Japan trip",
@@ -743,17 +743,18 @@ export function Demo() {
       <div className="demo-top">
         <Link to="/" className="brand">
           <img src="/brand/icon.svg" alt="" />
-          Finora.
+          {tr("Finora.")}
         </Link>
+        <LanguagePicker />
         <Link className="secondary" to="/">
-          Exit demo
+          {tr("Exit demo")}
         </Link>
       </div>
       <div className="page-head">
         <div>
-          <p className="eyebrow">DEMO WORKSPACE</p>
-          <h1>Dashboard</h1>
-          <p>Explore Finora with sample records.</p>
+          <p className="eyebrow">{tr("DEMO WORKSPACE")}</p>
+          <h1>{tr("Dashboard")}</h1>
+          <p>{tr("Explore Finora with sample records.")}</p>
         </div>
       </div>
       <DashboardCards
@@ -769,9 +770,9 @@ export function Demo() {
       {detail && (
         <div className="demo-detail" role="status">
           <ReceiptText size={18} />
-          {detail} management is available in your personal workspace.
-          <Link to="/">Sign in</Link>
-          <button onClick={() => setDetail("")}>Close</button>
+          {detail} {tr("management is available in your personal workspace.")}
+          <Link to="/">{tr("Sign in")}</Link>
+          <button onClick={() => setDetail("")}>{tr("Close")}</button>
         </div>
       )}
     </div>

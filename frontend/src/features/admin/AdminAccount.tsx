@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, Empty, GlassSkeleton } from "../../components/glass/System";
@@ -16,9 +17,9 @@ export function AdminSettings({ user }: { user: Profile }) {
     <div className="admin-page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">ACCOUNT</p>
-          <h1>Settings</h1>
-          <p>Your administrator profile.</p>
+          <p className="eyebrow">{tr("ACCOUNT")}</p>
+          <h1>{tr("Settings")}</h1>
+          <p>{tr("Your administrator profile.")}</p>
         </div>
       </div>
       <Card>
@@ -38,10 +39,10 @@ export function AdminSettings({ user }: { user: Profile }) {
             }
           }}
         >
-          <label>Full name<input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></label>
-          <label>Username<input value={user.username || ""} disabled /></label>
+          <label>{tr("Full name")}<input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></label>
+          <label>{tr("Username")}<input value={user.username || ""} disabled /></label>
           <label>Telegram<input value={user.telegram_username ? "@" + user.telegram_username : "Connected"} disabled /></label>
-          <button className="primary" disabled={busy || name.trim().length < 2}>{busy ? "Saving…" : "Save"}</button>
+          <button className="primary" disabled={busy || name.trim().length < 2}>{busy ? tr("Saving…") : tr("Save")}</button>
         </form>
       </Card>
     </div>
@@ -55,27 +56,26 @@ export function AdminSecurity({ user }: { user: Profile }) {
     <div className="admin-page">
       <div className="page-head">
         <div>
-          <p className="eyebrow">ACCOUNT</p>
-          <h1>Security</h1>
+          <p className="eyebrow">{tr("ACCOUNT")}</p>
+          <h1>{tr("Security")}</h1>
           <p>
-            Administrator sign-in always needs your password and a Telegram code. Sessions end after 15 idle minutes or 8 hours,
-            and sensitive actions ask for a fresh code.
+            {tr("Administrator sign-in always needs your password and a Telegram code. Sessions end after 15 idle minutes or 8 hours, and sensitive actions ask for a fresh code.")}
           </p>
         </div>
       </div>
       <Card>
-        <h2>Change password</h2>
+        <h2>{tr("Change password")}</h2>
         <PasswordForm username={user.username || ""} />
       </Card>
       <Card>
-        <h2>Sessions</h2>
-        {sessions.isLoading ? <GlassSkeleton /> : !sessions.data?.length ? <Empty title="No sessions">—</Empty> : (
+        <h2>{tr("Sessions")}</h2>
+        {sessions.isLoading ? <GlassSkeleton /> : !sessions.data?.length ? <Empty title={tr("No sessions")}>—</Empty> : (
           <ul className="admin-list">
             {sessions.data.map((s, i) => (
               <li key={i}>
                 <span>
-                  <strong>{s.current ? "This device" : String(s.user_agent || "Device").slice(0, 60)}</strong>
-                  <small>Started {when(s.created_at)} · last used {when(s.last_used_at)}</small>
+                  <strong>{s.current ? tr("This device") : String(s.user_agent || "Device").slice(0, 60)}</strong>
+                  <small>{tr("Started")} {when(s.created_at)} {tr("· last used")} {when(s.last_used_at)}</small>
                 </span>
               </li>
             ))}
@@ -84,12 +84,12 @@ export function AdminSecurity({ user }: { user: Profile }) {
         <button
           className="danger"
           onClick={async () => {
-            if (!window.confirm("Sign out of the administrator console everywhere, including here?")) return;
+            if (!window.confirm(tr("Sign out of the administrator console everywhere, including here?"))) return;
             await api("/auth/sessions/revoke-all", "POST").catch(() => undefined);
             await signOut(client);
           }}
         >
-          Sign out everywhere
+          {tr("Sign out everywhere")}
         </button>
       </Card>
     </div>

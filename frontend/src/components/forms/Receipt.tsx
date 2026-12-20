@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useData, api } from "../../services/api";
@@ -24,19 +25,19 @@ export function Receipts({ id }: { id: string }) {
     [busy, setBusy] = useState(false);
   return (
     <section>
-      <h2>Receipts</h2>
+      <h2>{tr("Receipts")}</h2>
       {q.data?.map((r, i) => (
         <a
           key={String(r.id)}
           className="item-link"
           href={"/api/v1/receipts/" + r.id}
         >
-          Download receipt {i + 1} · {r.media_type}
+          {tr("Download receipt")} {i + 1} · {r.media_type}
         </a>
       ))}
       {cfg.data?.enabled ? (
         <label>
-          Add receipt (up to 5 MiB)
+          {tr("Add receipt (up to 5 MiB)")}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -60,7 +61,7 @@ export function Receipts({ id }: { id: string }) {
           />
         </label>
       ) : (
-        <small>Private receipt storage is unavailable.</small>
+        <small>{tr("Private receipt storage is unavailable.")}</small>
       )}
       {error && <p role="alert">{error}</p>}
     </section>

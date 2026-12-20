@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ExternalLink, Loader2, Send, XCircle } from "lucide-react";
@@ -191,7 +192,7 @@ export default function Register({
   if (!loaded)
     return (
       <div className="auth-loading">
-        <Loader2 className="spin" size={22} /> Loading…
+        <Loader2 className="spin" size={22} /> {tr("Loading…")}
       </div>
     );
 
@@ -200,31 +201,31 @@ export default function Register({
       <Progress step={step} />
       {step === 0 && (
         <form className="form login-form" onSubmit={connect} noValidate>
-          <h2>{kind === "migration" ? "Upgrade your account" : "Create your account"}</h2>
+          <h2>{kind === "migration" ? tr("Upgrade your account") : tr("Create your account")}</h2>
           <p className="auth-lead">
             {kind === "migration"
-              ? "Finora now verifies every account through Telegram. Choose your username, connect Telegram and set a new password — your wallets, transactions and goals stay exactly as they are."
-              : "Finora uses your Telegram account to verify it's you and to send sign-in codes."}
+              ? tr("Finora now verifies every account through Telegram. Choose your username, connect Telegram and set a new password — your wallets, transactions and goals stay exactly as they are.")
+              : tr("Finora uses your Telegram account to verify it's you and to send sign-in codes.")}
           </p>
           {kind === "registration" && (
             <label>
-              Full name
+              {tr("Full name")}
               <input
-                aria-label="Full name"
+                aria-label={tr("Full name")}
                 autoComplete="name"
                 value={fullName}
                 maxLength={100}
                 aria-invalid={!!fullName && !!nameError}
                 onChange={(e) => setFullName(e.target.value)}
               />
-              {fullName && nameError && <small className="field-error">{nameError}</small>}
+              {fullName && nameError && <small className="field-error">{tr(nameError)}</small>}
             </label>
           )}
           <label>
-            Username
+            {tr("Username")}
             <span className="username-field">
               <input
-                aria-label="Username"
+                aria-label={tr("Username")}
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -237,29 +238,29 @@ export default function Register({
             </span>
             <small id="username-help" className={availability.result === "taken" || (username && userError) ? "field-error" : "hint"}>
               {username && userError
-                ? userError
+                ? tr(userError)
                 : availability.result === "checking" && username
-                  ? "Checking availability…"
+                  ? tr("Checking availability…")
                   : availability.result === "available"
-                    ? "✓ Available"
+                    ? tr("✓ Available")
                     : availability.result === "taken"
-                      ? availability.message || "That username is taken."
+                      ? tr(availability.message || "") || tr("That username is taken.")
                       : availability.result === "error"
-                        ? "Couldn't check the username. Try again."
-                        : "Choose any username — you'll use it to sign in to Finora."}
+                        ? tr("Couldn't check the username. Try again.")
+                        : tr("Choose any username — you'll use it to sign in to Finora.")}
             </small>
           </label>
           {error && (
             <div className="error" role="alert">
-              {error}
+              {tr(error)}
             </div>
           )}
           <button className="telegram wide" disabled={!canConnect}>
-            <Send size={16} /> {busy ? "Connecting…" : "Connect Telegram"}
+            <Send size={16} /> {busy ? tr("Connecting…") : tr("Connect Telegram")}
           </button>
           {onExit && (
             <button type="button" className="text-button" onClick={onExit}>
-              {kind === "migration" ? "Sign out" : "Already have an account? Sign in"}
+              {kind === "migration" ? tr("Sign out") : tr("Already have an account? Sign in")}
             </button>
           )}
         </form>
@@ -269,7 +270,7 @@ export default function Register({
           status={status}
           link={link}
           busy={busy}
-          error={error}
+          error={tr(error)}
           onRegenerate={() =>
             run(async () => {
               const r = await api<Status>(`${base}/regenerate-link`, "POST");
@@ -302,26 +303,26 @@ export default function Register({
             });
           }}
         >
-          <h2>Enter your code</h2>
+          <h2>{tr("Enter your code")}</h2>
           <p className="connected">
-            <CheckCircle2 size={16} /> Telegram connected
+            <CheckCircle2 size={16} /> {tr("Telegram connected")}
             {status.telegram_username ? (
               <>
-                {" "}as <strong>@{status.telegram_username}</strong>
+                {" "}{tr("as")} <strong>@{status.telegram_username}</strong>
               </>
             ) : null}
           </p>
-          <p className="auth-lead">We sent a 6-digit code to your Telegram chat with @{status.bot_username}.</p>
+          <p className="auth-lead">{tr("We sent a 6-digit code to your Telegram chat with @")}{status.bot_username}.</p>
           <OtpInput value={code} onChange={setCode} disabled={busy} />
           <CodeTimers status={status} />
-          {status.phone_status === "SHARED" && <small className="hint">📱 Phone number added from Telegram.</small>}
+          {status.phone_status === "SHARED" && <small className="hint">{tr("📱 Phone number added from Telegram.")}</small>}
           {error && (
             <div className="error" role="alert">
-              {error}
+              {tr(error)}
             </div>
           )}
           <button className="primary wide" disabled={busy || !/^\d{6}$/.test(code)}>
-            {busy ? "Verifying…" : "Verify"}
+            {busy ? tr("Verifying…") : tr("Verify")}
           </button>
           <ResendButton
             status={status}
@@ -334,7 +335,7 @@ export default function Register({
               })
             }
           />
-          {notice && <p className="login-notice">{notice}</p>}
+          {notice && <p className="login-notice">{tr(notice)}</p>}
         </form>
       )}
       {step === 3 && status && (
@@ -357,9 +358,9 @@ export default function Register({
             });
           }}
         >
-          <h2>Create your password</h2>
+          <h2>{tr("Create your password")}</h2>
           <p className="connected">
-            <CheckCircle2 size={16} /> Telegram verified for username <strong>{status.username}</strong>
+            <CheckCircle2 size={16} /> {tr("Telegram verified for username")} <strong>{status.username}</strong>
           </p>
           <NewPasswordFields
             password={password}
@@ -370,11 +371,11 @@ export default function Register({
           />
           {error && (
             <div className="error" role="alert">
-              {error}
+              {tr(error)}
             </div>
           )}
           <button className="primary wide" disabled={busy || !!passwordProblem(password, confirm, status.username)}>
-            {busy ? "Creating…" : kind === "migration" ? "Save password" : "Create account"}
+            {busy ? tr("Creating…") : kind === "migration" ? tr("Save password") : tr("Create account")}
           </button>
         </form>
       )}
@@ -386,7 +387,7 @@ function CodeTimers({ status }: { status: Status }) {
   const left = useCountdown(status.code_expires_at);
   return (
     <small className="hint" aria-live="polite">
-      {status.code_expires_at ? (left > 0 ? `Code expires in ${clock(left)}` : "This code has expired. Request a new one.") : ""}
+      {status.code_expires_at ? (left > 0 ? `${tr("Code expires in")} ${clock(left)}` : tr("This code has expired. Request a new one.")) : ""}
     </small>
   );
 }
@@ -396,7 +397,7 @@ function ResendButton({ status, busy, onResend }: { status: Status; busy: boolea
   const wait = useCountdown(status.resend_in > 0 ? until : null);
   return (
     <button type="button" className="text-button" disabled={busy || wait > 0} onClick={onResend}>
-      {wait > 0 ? `Resend code in ${wait}s` : "Resend code"}
+      {wait > 0 ? `${tr("Resend code in")} ${wait}${tr("s")}` : tr("Resend code")}
     </button>
   );
 }
@@ -428,24 +429,24 @@ function TelegramStep({
       <div className="telegram-art" aria-hidden>
         <Send size={30} />
       </div>
-      <h2>Connect Telegram</h2>
+      <h2>{tr("Connect Telegram")}</h2>
       {status.status === "TELEGRAM_CONNECTED" ? (
         <p className="connected">
-          <CheckCircle2 size={16} /> Telegram connected. Sending your code…
+          <CheckCircle2 size={16} /> {tr("Telegram connected. Sending your code…")}
         </p>
       ) : status.awaiting_confirmation ? (
         <p className="waiting">
-          <Loader2 className="spin" size={16} /> Tap <strong>Yes, connect</strong> in Telegram to continue.
+          <Loader2 className="spin" size={16} /> {tr("Tap")} <strong>{tr("Yes, connect")}</strong> {tr("in Telegram to continue.")}
         </p>
       ) : (
         <ol className="telegram-steps">
           <li>
-            Open <strong>@{bot}</strong> in Telegram.
+            {tr("Open")} <strong>@{bot}</strong> {tr("in Telegram.")}
           </li>
           <li>
-            Press <strong>Start</strong>, then confirm the connection.
+            {tr("Press")} <strong>{tr("Start")}</strong>{tr(", then confirm the connection.")}
           </li>
-          <li>Come back here — this page updates by itself.</li>
+          <li>{tr("Come back here — this page updates by itself.")}</li>
         </ol>
       )}
       {problem && (
@@ -456,34 +457,34 @@ function TelegramStep({
       {link && !needsLink && status.status === "TELEGRAM_PENDING" && !status.awaiting_confirmation && (
         <>
           <a className="telegram wide button" href={link} target="_blank" rel="noreferrer">
-            <ExternalLink size={16} /> Open Telegram
+            <ExternalLink size={16} /> {tr("Open Telegram")}
           </a>
           <div className="desktop-only">
             <Qr link={link} />
-            <small className="hint">Scan with your phone's camera to open Telegram.</small>
+            <small className="hint">{tr("Scan with your phone's camera to open Telegram.")}</small>
           </div>
           <p className="waiting" aria-live="polite">
-            <Loader2 className="spin" size={14} /> Waiting for Telegram… link expires in {clock(linkLeft)}
+            <Loader2 className="spin" size={14} /> {tr("Waiting for Telegram… link expires in")} {clock(linkLeft)}
           </p>
         </>
       )}
       {needsLink && (
         <button className="telegram wide" disabled={busy} onClick={onRegenerate}>
-          {busy ? "Creating link…" : expired || problem ? "Create a new link" : "Get connection link"}
+          {busy ? tr("Creating link…") : expired || problem ? tr("Create a new link") : tr("Get connection link")}
         </button>
       )}
       {status.problem === "OTP_DELIVERY_FAILED" && (
         <button className="primary wide" disabled={busy} onClick={onResend}>
-          Resend code
+          {tr("Resend code")}
         </button>
       )}
       {error && (
         <div className="error" role="alert">
-          {error}
+          {tr(error)}
         </div>
       )}
       <button type="button" className="text-button" onClick={onCancel} disabled={busy}>
-        Cancel
+        {tr("Cancel")}
       </button>
     </div>
   );

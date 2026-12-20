@@ -1,3 +1,4 @@
+import { localMessage } from "../i18n/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useUI } from "../stores/ui";
 export class ApiError extends Error {
@@ -6,7 +7,7 @@ export class ApiError extends Error {
     detail: string,
     public code?: string,
   ) {
-    super(detail);
+    super(localMessage(detail));
   }
 }
 /** Why the last silent refresh failed, shown once on the sign-in screen. */

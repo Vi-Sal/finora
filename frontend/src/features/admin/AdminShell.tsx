@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { tr } from "../../i18n/core";
 import { lazy, Suspense, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -65,47 +67,48 @@ export default function AdminShell({ user }: { user: Profile }) {
       <NavItems menus={menus} grouped onNavigate={() => setMore(false)} />
       <button className="nav-logout" onClick={() => signOut(client)}>
         <LogOut size={19} />
-        <span>Sign out</span>
+        <span>{tr("Sign out")}</span>
       </button>
     </>
   );
-  const crumb = menus.find((m) => pathname.startsWith(m.path))?.label || "Dashboard";
+  const crumb = menus.find((m) => pathname.startsWith(m.path))?.label || tr("Dashboard");
   return (
     <StepUpProvider>
       <div className={"workspace admin-console " + (collapse ? "collapsed " : "") + (appearance.interface_density === "COMPACT" ? "compact" : "")}>
         <GlassSidebar>
           <Link to={home} className="admin-brand">
             <Brand />
-            <span className="admin-badge">Admin Console</span>
+            <span className="admin-badge">{tr("Admin Console")}</span>
           </Link>
           <nav>{nav}</nav>
           <Link className="profile-button" to={has("/admin/settings") ? "/admin/settings" : home}>
             <Avatar name={user.full_name} text={user.full_name[0]} src={ownAvatarUrl(user.avatar_version)} />
             <span>
               <strong>{user.full_name}</strong>
-              <small>Administrator</small>
+              <small>{tr("Administrator")}</small>
             </span>
           </Link>
         </GlassSidebar>
         <main className="main-pane">
           <GlassNavbar>
-            <button className="icon collapse" title="Toggle sidebar" onClick={() => setCollapse(!collapse)}>
+            <button className="icon collapse" title={tr("Toggle sidebar")} onClick={() => setCollapse(!collapse)}>
               <PanelLeftClose size={19} />
             </button>
             <span className="crumb">
-              Admin Console <span>/</span> {crumb}
+              {tr("Admin Console")} <span>/</span> {crumb}
             </span>
             <Link to={home} className="mobile-brand">
               <Brand />
             </Link>
             <div className="top-actions">
-              <button className="icon" aria-label="Toggle theme" onClick={changeTheme}>
+              <LanguagePicker account />
+              <button className="icon" aria-label={tr("Toggle theme")} onClick={changeTheme}>
                 {dark ? <Moon size={17} /> : <Sun size={17} />}
               </button>
-              <Link className="icon secondary appearance-shortcut" to="/admin/settings/appearance" aria-label="Appearance Studio" title="Appearance Studio">
+              <Link className="icon secondary appearance-shortcut" to="/admin/settings/appearance" aria-label={tr("Appearance Studio")} title={tr("Appearance Studio")}>
                 <Palette size={17} />
               </Link>
-              <button className="icon admin-menu-button" aria-label="Open navigation" onClick={() => setMore(true)}>
+              <button className="icon admin-menu-button" aria-label={tr("Open navigation")} onClick={() => setMore(true)}>
                 <Menu size={17} />
               </button>
             </div>
@@ -133,7 +136,7 @@ export default function AdminShell({ user }: { user: Profile }) {
         </main>
       </div>
       {more && (
-        <GlassModal title="Admin Console" onClose={() => setMore(false)}>
+        <GlassModal title={tr("Admin Console")} onClose={() => setMore(false)}>
           <nav className="mobile-menu">{nav}</nav>
         </GlassModal>
       )}

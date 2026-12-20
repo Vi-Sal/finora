@@ -1,3 +1,4 @@
+import { categoryName, tr } from "../../i18n/core";
 import { GlassSelect, GlassInput } from "../glass/Controls";
 import { Button } from "../ui/button";
 import { useState } from "react";
@@ -28,13 +29,13 @@ export type Field = {
 export const opts = (values: string[]): Option[] =>
   values.map((value) => ({
     value,
-    label: value
+    label: tr(value
       .toLowerCase()
       .replaceAll("_", " ")
-      .replace(/^./, (c) => c.toUpperCase()),
+      .replace(/^./, (c) => c.toUpperCase())),
   }));
 export const choices = (rows: Datum[], key = "name"): Option[] =>
-  rows.map((r) => ({ value: String(r.id), label: String(r[key]) }));
+  rows.map((r) => ({ value: String(r.id), label: categoryName(String(r[key]), r.builtin_category) }));
 export function Editor({
   title,
   fields,
@@ -72,7 +73,7 @@ export function Editor({
     ),
   });
   return (
-    <GlassModal title={title} onClose={onClose}>
+    <GlassModal title={tr(title)} onClose={onClose}>
       <form
         className="form"
         onSubmit={handleSubmit(async (values) => {
@@ -95,7 +96,7 @@ export function Editor({
       >
         {fields.map((f) => (
           <label key={f.key} className={f.type === "checkbox" ? "check" : ""}>
-            {f.type !== "checkbox" && f.label}
+            {f.type !== "checkbox" && tr(f.label)}
             {f.type === "select" ? (
               <GlassSelect required={f.required} {...register(f.key)}>
                 {f.options?.map((o) => (
@@ -117,7 +118,7 @@ export function Editor({
                 {...register(f.key)}
               />
             )}{" "}
-            {f.type === "checkbox" && f.label}
+            {f.type === "checkbox" && tr(f.label)}
           </label>
         ))}
         {save.error && (
@@ -126,7 +127,7 @@ export function Editor({
           </div>
         )}
         <Button disabled={save.isPending}>
-          {save.isPending ? "Saving…" : submit}
+          {tr(save.isPending ? "Saving…" : submit)}
         </Button>
       </form>
     </GlassModal>

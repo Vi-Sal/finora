@@ -1,3 +1,4 @@
+import { tr } from "../i18n/core";
 import { NavLink } from "react-router-dom";
 import {
   Activity,
@@ -67,7 +68,7 @@ export function allowedMenus(menus: MenuItem[] | undefined, routes: string[]): M
   const ok = (m: MenuItem) => typeof m.path === "string" && m.path.startsWith("/") && !m.path.startsWith("//") && routes.includes(m.path);
   return (menus || [])
     .filter(ok)
-    .map((m) => ({ ...m, children: (m.children || []).filter(ok) }))
+    .map((m) => ({ ...m, label: tr(m.label), children: (m.children || []).filter(ok).map(c => ({...c, label: tr(c.label)})) }))
     .sort((a, b) => a.order - b.order);
 }
 
@@ -100,7 +101,7 @@ export function NavItems({
     <>
       {groups.map(([g, items]) => (
         <div className="nav-group" key={g}>
-          {GROUP_LABELS[g] && <span className="nav-group-label">{GROUP_LABELS[g]}</span>}
+          {GROUP_LABELS[g] && <span className="nav-group-label">{tr(GROUP_LABELS[g])}</span>}
           {items.flatMap((m) => [link(m), ...(m.children || []).map(link)])}
         </div>
       ))}

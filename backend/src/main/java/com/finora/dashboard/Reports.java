@@ -261,13 +261,13 @@ public class Reports {
   public List<Map<String, Object>> categories(Period p) {
     return rows(
         p,
-        "select a.category_id,coalesce(c.name,'Transfer fees') name,coalesce(c.color,'#8194af')"
+        "select a.category_id,exists(select 1 from global_categories gc where gc.id=c.global_category_id and gc.created_by is null and gc.name=c.name) as builtin_category,coalesce(c.name,'Transfer fees') name,coalesce(c.color,'#8194af')"
             + " color,"
             + fx("expense")
             + " amount from financial_activity a left join categories c on c.id=a.category_id where"
             + " a.user_id=:u and a.transaction_date between :f and :t and a.expense<>0"
             + scope(p, "a.wallet_id")
-            + " group by a.category_id,c.name,c.color order by amount desc nulls last");
+            + " group by a.category_id,c.name,c.color,c.global_category_id order by amount desc nulls last");
   }
 
   public List<Map<String, Object>> trend(Period p) {

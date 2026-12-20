@@ -1,3 +1,4 @@
+import { categoryName, tr } from "../../i18n/core";
 import { Receipts } from "../../components/forms/Receipt";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -88,12 +89,12 @@ export default function Transactions() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">ACTIVITY</p>
-          <h1>Transactions</h1>
-          <p>Your income, expenses, and transfers.</p>
+          <p className="eyebrow">{tr("ACTIVITY")}</p>
+          <h1>{tr("Transactions")}</h1>
+          <p>{tr("Your income, expenses, and transfers.")}</p>
         </div>
         <button className="primary" onClick={() => add()}>
-          <Plus size={16} /> Add transaction
+          <Plus size={16} /> {tr("Add transaction")}
         </button>
       </div>
       <Card>
@@ -105,7 +106,7 @@ export default function Transactions() {
                 className={(url.get("type") || "") === t ? "selected" : ""}
                 onClick={() => put("type", t)}
               >
-                {t ? label(t) : "All"}
+                {t ? label(t) : tr("All")}
               </button>
             ))}
           </div>
@@ -120,13 +121,13 @@ export default function Transactions() {
           <label className="search">
             <Search size={16} />
             <input
-              placeholder="Search transactions"
+              placeholder={tr("Search transactions")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
           <button className="secondary" onClick={() => setFilters(!filters)}>
-            <SlidersHorizontal size={16} /> Filters
+            <SlidersHorizontal size={16} /> {tr("Filters")}
           </button>
         </div>
         {filters && (
@@ -136,15 +137,15 @@ export default function Transactions() {
               ["category", "Category", c.data],
             ].map(([k, l, rows]) => (
               <label key={String(k)}>
-                {String(l)}
+                {tr(String(l))}
                 <select
                   value={url.get(String(k)) || ""}
                   onChange={(e) => put(String(k), e.target.value)}
                 >
-                  <option value="">All</option>
+                  <option value="">{tr("All")}</option>
                   {((rows as Datum[]) || []).map((r) => (
                     <option key={String(r.id)} value={String(r.id)}>
-                      {r.name}
+                      {categoryName(String(r.name), r.builtin_category)}
                     </option>
                   ))}
                 </select>
@@ -161,44 +162,44 @@ export default function Transactions() {
               </label>
             ))}
             <label>
-              Currency
+              {tr("Currency")}
               <select
                 value={url.get("currency") || ""}
                 onChange={(e) => put("currency", e.target.value)}
               >
-                <option value="">All</option>
+                <option value="">{tr("All")}</option>
                 <option>USD</option>
                 <option>KHR</option>
               </select>
             </label>
             <label>
-              Source
+              {tr("Source")}
               <select
                 value={url.get("source") || ""}
                 onChange={(e) => put("source", e.target.value)}
               >
-                <option value="">All</option>
-                <option value="WEB">Web</option>
+                <option value="">{tr("All")}</option>
+                <option value="WEB">{tr("Web")}</option>
                 <option value="TELEGRAM">Telegram</option>
-                <option value="RECURRING">Recurring</option>
+                <option value="RECURRING">{tr("Recurring")}</option>
               </select>
             </label>
             <label>
-              Sort
+              {tr("Sort")}
               <select
                 value={url.get("sort") || "newest"}
                 onChange={(e) => put("sort", e.target.value)}
               >
                 {["newest", "oldest", "amount"].map((v) => (
-                  <option key={v}>{v}</option>
+                  <option key={v} value={v}>{tr(v)}</option>
                 ))}
               </select>
             </label>
             <label>
-              Group
+              {tr("Group")}
               <select value={group} onChange={(e) => setGroup(e.target.value)}>
                 {["None", "Daily", "Monthly"].map((v) => (
-                  <option key={v}>{v}</option>
+                  <option key={v} value={v}>{tr(v)}</option>
                 ))}
               </select>
             </label>
@@ -209,8 +210,8 @@ export default function Transactions() {
         ) : tx.error ? (
           <ErrorBox error={tx.error} />
         ) : !tx.data?.items.length ? (
-          <Empty title="No matching transactions" mascot="budget">
-            Add a movement or change your filters.
+          <Empty title={tr("No matching transactions")} mascot="budget">
+            {tr("Add a movement or change your filters.")}
           </Empty>
         ) : (
           Object.entries(groups).map(([g, rows]) => (
@@ -218,10 +219,10 @@ export default function Transactions() {
               {g && <h3>{g}</h3>}
               <div className="tx-table">
                 <div className="table-label">
-                  <span>Date</span>
-                  <span>Description</span>
-                  <span>Wallet</span>
-                  <span>Amount</span>
+                  <span>{tr("Date")}</span>
+                  <span>{tr("Description")}</span>
+                  <span>{tr("Wallet")}</span>
+                  <span>{tr("Amount")}</span>
                 </div>
                 {rows.map((r) => (
                   <button
@@ -234,22 +235,22 @@ export default function Transactions() {
                       <strong>{r.title}</strong>
                       <small>
                         {r.source === "TELEGRAM" && (
-                          <span className="source-pill" title="Recorded from Telegram">
-                            Telegram ·{" "}
+                          <span className="source-pill" title={tr("Recorded from Telegram")}>
+                            {tr("Telegram ·")}{" "}
                           </span>
                         )}
                         {r.source === "RECURRING" && (
-                          <span className="source-pill" title="Posted from a recurring rule">
-                            Recurring ·{" "}
+                          <span className="source-pill" title={tr("Posted from a recurring rule")}>
+                            {tr("Recurring ·")}{" "}
                           </span>
                         )}
                         {label(r.type)}
                         {r.status === "REVERSED"
-                          ? " · Reversed"
+                          ? tr(" · Reversed")
                           : r.type === "TRANSFER" && r.destination_name
                             ? " → " + r.destination_name
                             : r.category_name
-                              ? " · " + r.category_name
+                              ? " · " + categoryName(String(r.category_name), r.builtin_category)
                               : ""}
                       </small>
                     </span>
@@ -266,10 +267,10 @@ export default function Transactions() {
         {tx.data && tx.data.total > 0 && (
           <div className="pagination">
             <span>
-              {tx.data.total} records · Page {page + 1}
+              {tx.data.total} {tr("records · Page")} {page + 1}
             </span>
             <button
-              aria-label="Previous page"
+              aria-label={tr("Previous page")}
               className="icon"
               disabled={!page}
               onClick={() => setPage(page - 1)}
@@ -277,7 +278,7 @@ export default function Transactions() {
               <ChevronLeft size={16} />
             </button>
             <button
-              aria-label="Next page"
+              aria-label={tr("Next page")}
               className="icon"
               disabled={(page + 1) * 25 >= tx.data.total}
               onClick={() => setPage(page + 1)}
@@ -288,7 +289,7 @@ export default function Transactions() {
         )}
       </Card>
       {id && (
-        <GlassModal title="Transaction details" onClose={() => put("id", "")}>
+        <GlassModal title={tr("Transaction details")} onClose={() => put("id", "")}>
           {d.error ? (
             <ErrorBox error={d.error} />
           ) : !d.data ? (
@@ -324,7 +325,7 @@ export default function Transactions() {
                                 : d.data!.currency,
                               hide,
                             )
-                          : String(d.data![k])}
+                          : k === "category_name" ? categoryName(String(d.data![k]), d.data!.builtin_category) : k === "status" || k === "source" || k === "type" ? tr(String(d.data![k])) : String(d.data![k])}
                       </dd>
                     </div>
                   ))}
@@ -343,7 +344,7 @@ export default function Transactions() {
                           add(d.data);
                         }}
                       >
-                        Edit
+                        {tr("Edit")}
                       </button>
                       <button
                         className="secondary"
@@ -352,7 +353,7 @@ export default function Transactions() {
                           action("/transactions/" + id + "/duplicate")
                         }
                       >
-                        Duplicate
+                        {tr("Duplicate")}
                       </button>
                     </>
                   )}
@@ -371,7 +372,7 @@ export default function Transactions() {
                         });
                       }}
                     >
-                      Refund
+                      {tr("Refund")}
                     </button>
                   )}
                 {d.data.type !== "FEE" && (
@@ -381,7 +382,7 @@ export default function Transactions() {
                     onClick={() => {
                       if (
                         confirm(
-                          "Delete this record permanently? Wallet balances, budgets and reports will be recalculated." +
+                          tr("Delete this record permanently? Wallet balances, budgets and reports will be recalculated.") +
                             (d.data!.type === "TRANSFER"
                               ? " Its transfer fee is deleted too."
                               : ""),
@@ -390,7 +391,7 @@ export default function Transactions() {
                         void action("/transactions/" + id, "DELETE");
                     }}
                   >
-                    <Trash2 size={14} /> Delete
+                    <Trash2 size={14} /> {tr("Delete")}
                   </button>
                 )}
               </div>

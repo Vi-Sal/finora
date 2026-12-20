@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState } from "react";
 import { Plus, Calculator } from "lucide-react";
 import { useData, api } from "../../services/api";
@@ -37,7 +38,7 @@ function Simulator({ onClose }: { onClose: () => void }) {
     [error, err] = useState(""),
     [pending, busy] = useState(false);
   return (
-    <GlassModal title="Saving simulator" onClose={onClose}>
+    <GlassModal title={tr("Saving simulator")} onClose={onClose}>
       <form
         className="form"
         onChange={() => setResult(null)}
@@ -61,7 +62,7 @@ function Simulator({ onClose }: { onClose: () => void }) {
             ["current", "Current savings", "0"],
           ].map(([k, l, v]) => (
             <label key={k}>
-              {l}
+              {tr(l)}
               <input
                 name={k}
                 type="number"
@@ -74,7 +75,7 @@ function Simulator({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <label>
-          Contribution per period
+          {tr("Contribution per period")}
           <input
             name="contribution"
             type="number"
@@ -86,7 +87,7 @@ function Simulator({ onClose }: { onClose: () => void }) {
           />
         </label>
         <input
-          aria-label="Adjust contribution"
+          aria-label={tr("Adjust contribution")}
           type="range"
           min="0"
           max="2000"
@@ -95,15 +96,15 @@ function Simulator({ onClose }: { onClose: () => void }) {
         />
         <div className="pair">
           <label>
-            Frequency
+            {tr("Frequency")}
             <select name="frequency">
-              <option>MONTHLY</option>
-              <option>WEEKLY</option>
-              <option>DAILY</option>
+              <option value="MONTHLY">{tr("MONTHLY")}</option>
+              <option value="WEEKLY">{tr("WEEKLY")}</option>
+              <option value="DAILY">{tr("DAILY")}</option>
             </select>
           </label>
           <label>
-            Target date
+            {tr("Target date")}
             <input
               name="target_date"
               type="date"
@@ -113,7 +114,7 @@ function Simulator({ onClose }: { onClose: () => void }) {
           </label>
         </div>
         <label>
-          Assumed annual interest (%)
+          {tr("Assumed annual interest (%)")}
           <input
             name="annual_interest"
             min="0"
@@ -125,7 +126,7 @@ function Simulator({ onClose }: { onClose: () => void }) {
           />
         </label>
         <button className="primary" disabled={pending}>
-          Calculate projection
+          {tr("Calculate projection")}
         </button>
         {error && <p className="error">{error}</p>}
       </form>
@@ -134,20 +135,20 @@ function Simulator({ onClose }: { onClose: () => void }) {
           <h3>{money(result.projected, prefs.currency, hidden)}</h3>
           <p>
             {result.assumed_returns
-              ? "Projected balance using your assumed return."
-              : "Projected balance with zero interest."}
+              ? tr("Projected balance using your assumed return.")
+              : tr("Projected balance with zero interest.")}
           </p>
           <dl>
             <div>
-              <dt>Required per period</dt>
+              <dt>{tr("Required per period")}</dt>
               <dd>{money(result.required, prefs.currency, hidden)}</dd>
             </div>
             <div>
-              <dt>Target reached</dt>
+              <dt>{tr("Target reached")}</dt>
               <dd>
                 {result.completion
                   ? shortDate(result.completion)
-                  : "Beyond projection"}
+                  : tr("Beyond projection")}
               </dd>
             </div>
           </dl>
@@ -212,7 +213,7 @@ export default function Savings() {
       label: "Preferred funding wallet",
       type: "select",
       options: [
-        { value: "", label: "Any matching wallet" },
+        { value: "", label: tr("Any matching wallet") },
         ...choices((wallets.data || []).filter((w) => !w.archived)),
       ],
     },
@@ -221,8 +222,8 @@ export default function Savings() {
       label: "Cover image",
       type: "select",
       options: [
-        { value: "", label: "None" },
-        { value: "glacier", label: "Glacier" },
+        { value: "", label: tr("None") },
+        { value: "glacier", label: tr("Glacier") },
       ],
     },
     {
@@ -248,19 +249,19 @@ export default function Savings() {
     <>
       <div className="page-head">
         <div>
-          <p className="eyebrow">FINANCIAL PLANNING</p>
-          <h1>Saving goals</h1>
-          <p>Set money aside for what matters to you.</p>
+          <p className="eyebrow">{tr("FINANCIAL PLANNING")}</p>
+          <h1>{tr("Saving goals")}</h1>
+          <p>{tr("Set money aside for what matters to you.")}</p>
         </div>
         <Mascot name="penny" size={104} className="page-mascot" decor />
         <div className="actions">
           <button className="secondary" onClick={() => setSim(true)}>
             <Calculator size={16} />
-            Simulator
+            {tr("Simulator")}
           </button>
           <button className="primary" onClick={() => setEdit({})}>
             <Plus size={16} />
-            New goal
+            {tr("New goal")}
           </button>
         </div>
       </div>
@@ -269,8 +270,8 @@ export default function Savings() {
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : !q.data?.length ? (
-        <Empty title="Create your first saving goal" mascot="penny">
-          Choose a target, then allocate available wallet funds.
+        <Empty title={tr("Create your first saving goal")} mascot="penny">
+          {tr("Choose a target, then allocate available wallet funds.")}
         </Empty>
       ) : (
         <div className="resource-grid">
@@ -284,21 +285,21 @@ export default function Savings() {
                 <img
                   className="goal-cover"
                   src="/brand/glacier-cover.webp"
-                  alt="Glacier landscape"
+                  alt={tr("Glacier landscape")}
                 />
               )}
               <GoalProgress goal={g} />
               <dl>
                 <div>
-                  <dt>Remaining</dt>
+                  <dt>{tr("Remaining")}</dt>
                   <dd>{money(g.remaining, g.currency, hidden)}</dd>
                 </div>
                 <div>
-                  <dt>Required per month</dt>
+                  <dt>{tr("Required per month")}</dt>
                   <dd>{money(g.required_monthly, g.currency, hidden)}</dd>
                 </div>
                 <div>
-                  <dt>Estimated completion</dt>
+                  <dt>{tr("Estimated completion")}</dt>
                   <dd>
                     {shortDate(g.estimated_date)}
                     {g.estimated_date
@@ -309,7 +310,7 @@ export default function Savings() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Contribution plan</dt>
+                  <dt>{tr("Contribution plan")}</dt>
                   <dd>
                     {money(g.planned_amount, g.currency, hidden)} ·{" "}
                     {label(g.frequency)}
@@ -322,14 +323,14 @@ export default function Savings() {
                     className="primary"
                     onClick={() => setAlloc({ goal: g, withdraw: false })}
                   >
-                    Contribute
+                    {tr("Contribute")}
                   </button>
                 )}
                 {g.status === "ACTIVE" &&
                   (wallets.data || []).filter((w) => !w.archived).length >
                     1 && (
                     <button onClick={() => setFund(g)}>
-                      Transfer &amp; reserve
+                      {tr("Transfer & reserve")}
                     </button>
                   )}
                 {Number(g.allocated) > 0 && (
@@ -337,11 +338,11 @@ export default function Savings() {
                     className="secondary"
                     onClick={() => setAlloc({ goal: g, withdraw: true })}
                   >
-                    Withdraw
+                    {tr("Withdraw")}
                   </button>
                 )}
-                <button onClick={() => setEdit(g)}>Edit</button>
-                <button onClick={() => setHist(g)}>History</button>
+                <button onClick={() => setEdit(g)}>{tr("Edit")}</button>
+                <button onClick={() => setHist(g)}>{tr("History")}</button>
               </div>
             </Card>
           ))}
@@ -349,7 +350,7 @@ export default function Savings() {
       )}
       {edit && (
         <Editor
-          title={edit.id ? "Edit goal" : "New saving goal"}
+          title={edit.id ? tr("Edit goal") : tr("New saving goal")}
           path={"/saving-goals" + (edit.id ? "/" + edit.id : "")}
           method={edit.id ? "PUT" : "POST"}
           initial={edit}
@@ -360,7 +361,7 @@ export default function Savings() {
       {alloc && (
         <Editor
           title={
-            alloc.withdraw ? "Release earmarked funds" : "Add contribution"
+            alloc.withdraw ? tr("Release earmarked funds") : tr("Add contribution")
           }
           fields={[
             {
@@ -385,7 +386,7 @@ export default function Savings() {
             },
             {
               key: "amount",
-              label: "Amount (" + alloc.goal.currency + ")",
+              label: tr("Amount (") + alloc.goal.currency + ")",
               type: "number",
               min: ".0001",
               required: true,
@@ -419,13 +420,13 @@ export default function Savings() {
               </div>
             ))
           ) : (
-            <Empty title="No allocations yet" />
+            <Empty title={tr("No allocations yet")} />
           )}
         </GlassModal>
       )}
       {fund && (
         <Editor
-          title="Transfer and reserve funds"
+          title={tr("Transfer and reserve funds")}
           path={"/saving-goals/" + fund.id + "/fund-with-transfer"}
           onClose={() => setFund(null)}
           fields={[
@@ -438,7 +439,7 @@ export default function Savings() {
             },
             {
               key: "destination_wallet_id",
-              label: "Destination wallet (" + fund.currency + ")",
+              label: tr("Destination wallet (") + fund.currency + ")",
               type: "select",
               required: true,
               options: choices(

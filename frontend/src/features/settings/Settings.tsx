@@ -1,3 +1,4 @@
+import { categoryName, tr } from "../../i18n/core";
 import { useState } from "react";
 import {
   Plus,
@@ -62,7 +63,7 @@ export default function Settings() {
       label: "Default wallet",
       type: "select",
       options: [
-        { value: "", label: "Choose at entry" },
+        { value: "", label: tr("Choose at entry") },
         ...choices((wallets.data || []).filter((w) => !w.archived)),
       ],
     },
@@ -78,7 +79,7 @@ export default function Settings() {
         "Friday",
         "Saturday",
         "Sunday",
-      ].map((v, i) => ({ value: String(i + 1), label: v })),
+      ].map((v, i) => ({ value: String(i + 1), label: tr(v) })),
     },
     {
       key: "cycle_start",
@@ -98,20 +99,20 @@ export default function Settings() {
     <>
       <div className="page-head">
         <div>
-          <h1>Settings</h1>
-          <p>Your account and financial preferences.</p>
+          <h1>{tr("Settings")}</h1>
+          <p>{tr("Your account and financial preferences.")}</p>
         </div>
       </div>
       <div className="settings-grid">
         <TelegramCard />
         <Card>
-          <h2>Profile</h2>
+          <h2>{tr("Profile")}</h2>
           <div className="profile-block">
             <Avatar name={user.full_name} text={user.full_name[0]} src={ownAvatarUrl(user.avatar_version)} />
             <span>
               <strong>{user.full_name}</strong>
               <small>
-                {user.username ? "Username: " + user.username : ""}
+                {user.username ? tr("Username: ") + user.username : ""}
                 {user.telegram_username ? " · Telegram @" + user.telegram_username + " ✓" : ""}
               </small>
             </span>
@@ -119,13 +120,13 @@ export default function Settings() {
           {user.telegram_connected && (
             <label className="setting-line">
               <span>
-                Use my Telegram photo
+                {tr("Use my Telegram photo")}
                 <small className="setting-hint">
                   {user.use_telegram_photo === false
-                    ? "Off: initials are shown and no photo is stored."
+                    ? tr("Off: initials are shown and no photo is stored.")
                     : user.avatar_version
-                      ? "Copied from your Telegram profile."
-                      : "No photo found yet. Telegram may hide it under its privacy settings."}
+                      ? tr("Copied from your Telegram profile.")
+                      : tr("No photo found yet. Telegram may hide it under its privacy settings.")}
                 </small>
               </span>
               <input
@@ -145,16 +146,16 @@ export default function Settings() {
           )}
           <dl className="security-facts">
             <div>
-              <dt>Phone (optional)</dt>
+              <dt>{tr("Phone (optional)")}</dt>
               <dd>
                 {user.has_phone ? (
                   <>
                     {user.phone_masked}{" "}
-                    <small>shared from Telegram</small>{" "}
+                    <small>{tr("shared from Telegram")}</small>{" "}
                     <button
                       className="text-button"
                       onClick={async () => {
-                        if (!window.confirm("Remove your phone number from Finora?")) return;
+                        if (!window.confirm(tr("Remove your phone number from Finora?"))) return;
                         try {
                           await api("/account/phone-number", "DELETE");
                           useUI.getState().notify("Phone number removed");
@@ -164,27 +165,27 @@ export default function Settings() {
                         }
                       }}
                     >
-                      Remove
+                      {tr("Remove")}
                     </button>
                   </>
                 ) : (
-                  <small>Not added. You can share it from Finora Bot during sign-up.</small>
+                  <small>{tr("Not added. You can share it from Finora Bot during sign-up.")}</small>
                 )}
               </dd>
             </div>
           </dl>
           <div className="actions">
-            <button onClick={() => setPanel("profile")}>Edit name</button>
+            <button onClick={() => setPanel("profile")}>{tr("Edit name")}</button>
             <button onClick={() => setPanel("password")}>
               <KeyRound size={14} />
-              Change password
+              {tr("Change password")}
             </button>
             <button
-              title="Ends every other session and forgets every remembered device"
+              title={tr("Ends every other session and forgets every remembered device")}
               onClick={async () => {
                 if (
                   !window.confirm(
-                    "Sign out of every browser and device, including this one?",
+                    tr("Sign out of every browser and device, including this one?"),
                   )
                 )
                   return;
@@ -197,7 +198,7 @@ export default function Settings() {
                 }
               }}
             >
-              Sign out everywhere
+              {tr("Sign out everywhere")}
             </button>
             <button
               onClick={async () => {
@@ -210,49 +211,48 @@ export default function Settings() {
               }}
             >
               <LogOut size={14} />
-              Sign out
+              {tr("Sign out")}
             </button>
           </div>
         </Card>
         <Card className="appearance-card">
           <h2>
             <Palette size={18} />
-            Appearance
+            {tr("Appearance")}
           </h2>
           <div className="item-link">
             <span>
               <strong>{themeInfo(appearance.theme).name}</strong>
-              <small>Theme, wallpaper, glass, illustrations, motion and density.</small>
+              <small>{tr("Theme, wallpaper, glass, illustrations, motion and density.")}</small>
             </span>
             <ThemeSwitch />
           </div>
           <Link className="primary appearance-open" to="/settings/appearance">
-            <Palette size={16} /> Open Appearance Studio
+            <Palette size={16} /> {tr("Open Appearance Studio")}
           </Link>
         </Card>
         <Card>
-          <h2>Financial preferences</h2>
+          <h2>{tr("Financial preferences")}</h2>
           <dl>
             <div>
-              <dt>Base currency</dt>
+              <dt>{tr("Base currency")}</dt>
               <dd>{prefs.currency}</dd>
             </div>
             <div>
-              <dt>Time zone</dt>
+              <dt>{tr("Time zone")}</dt>
               <dd>{prefs.timezone}</dd>
             </div>
             <div>
-              <dt>Cycle begins</dt>
-              <dd>Day {prefs.cycle_start}</dd>
+              <dt>{tr("Cycle begins")}</dt>
+              <dd>{tr("Day")} {prefs.cycle_start}</dd>
             </div>
           </dl>
-          <button onClick={() => setPanel("finance")}>Edit preferences</button>
+          <button onClick={() => setPanel("finance")}>{tr("Edit preferences")}</button>
         </Card>
         <Card>
-          <h2>Exchange rates</h2>
+          <h2>{tr("Exchange rates")}</h2>
           <p>
-            Set Khmer riel per US dollar. Posted conversions retain their
-            recorded rate.
+            {tr("Set Khmer riel per US dollar. Posted conversions retain their recorded rate.")}
           </p>
           {rates.error ? (
             <ErrorBox error={rates.error} />
@@ -271,12 +271,12 @@ export default function Settings() {
                   </b>
                   <button
                     className="icon"
-                    aria-label={"Remove rate for " + shortDate(r.effective_date)}
-                    title="Remove rate"
+                    aria-label={tr("Remove rate for ") + shortDate(r.effective_date)}
+                    title={tr("Remove rate")}
                     onClick={() => {
                       if (
                         window.confirm(
-                          "Remove this rate? Posted transactions keep their recorded rate.",
+                          tr("Remove this rate? Posted transactions keep their recorded rate."),
                         )
                       )
                         save.mutate({
@@ -293,12 +293,12 @@ export default function Settings() {
           )}
           <button onClick={() => setPanel("rate")}>
             <Plus size={15} />
-            Set rate
+            {tr("Set rate")}
           </button>
         </Card>
         <Card>
           <div className="card-head">
-            <h2>Categories</h2>
+            <h2>{tr("Categories")}</h2>
             <button
               onClick={() => {
                 setCategory({});
@@ -306,7 +306,7 @@ export default function Settings() {
               }}
             >
               <Plus size={15} />
-              Add
+              {tr("Add")}
             </button>
           </div>
           <div className="category-list">
@@ -320,39 +320,39 @@ export default function Settings() {
                 .map((c) => (
                   <div className="item-link" key={String(c.id)}>
                     <span>
-                      {c.name}
+                      {categoryName(String(c.name), c.builtin_category)}
                       <small>
                         {label(c.type)}
-                        {c.favorite ? " · Favorite" : ""}
+                        {c.favorite ? tr(" · Favorite") : ""}
                         {c.is_global ? " · Finora" : ""}
                       </small>
                     </span>
                     {c.is_global ? (
-                      <span className="status-pill status-active" title="Added by Finora for everyone. Only the administrator can change it.">
-                        Global
+                      <span className="status-pill status-active" title={tr("Added by Finora for everyone. Only the administrator can change it.")}>
+                        {tr("Global")}
                       </span>
                     ) : (
                       <>
                     <button
-                      aria-label={"Edit " + c.name}
+                      aria-label={tr("Edit ") + c.name}
                       onClick={() => {
                         setCategory(c);
                         setPanel("category");
                       }}
                     >
-                      Edit
+                      {tr("Edit")}
                     </button>
                     <button
-                      aria-label={"Archive " + c.name}
+                      aria-label={tr("Archive ") + c.name}
                       onClick={() => {
-                        if (window.confirm("Archive this category?"))
+                        if (window.confirm(tr("Archive this category?")))
                           save.mutate({
                             path: "/categories/" + c.id,
                             method: "DELETE",
                           });
                       }}
                     >
-                      Archive
+                      {tr("Archive")}
                     </button>
                       </>
                     )}
@@ -364,10 +364,10 @@ export default function Settings() {
         <Card>
           <h2>
             <ShieldCheck size={18} />
-            Privacy & data
+            {tr("Privacy & data")}
           </h2>
           <label className="setting-line">
-            Hide financial balances
+            {tr("Hide financial balances")}
             <input
               type="checkbox"
               checked={appearance.hide_balances_by_default}
@@ -378,7 +378,7 @@ export default function Settings() {
             />
           </label>
           <label className="setting-line">
-            In-app notifications
+            {tr("In-app notifications")}
             <input
               type="checkbox"
               checked={prefs.notifications_enabled}
@@ -390,21 +390,21 @@ export default function Settings() {
           <div className="actions wrap">
             <a className="secondary" href="/api/v1/transactions/export">
               <Download size={14} />
-              Transactions CSV
+              {tr("Transactions CSV")}
             </a>
             <a className="secondary" href="/api/v1/users/me/export">
               <Download size={14} />
-              All records
+              {tr("All records")}
             </a>
           </div>
           <button className="danger" onClick={() => setPanel("delete")}>
-            Delete account
+            {tr("Delete account")}
           </button>
         </Card>
       </div>
       {panel === "profile" && (
         <Editor
-          title="Profile name"
+          title={tr("Profile name")}
           fields={[
             {
               key: "full_name",
@@ -420,7 +420,7 @@ export default function Settings() {
       )}
       {panel === "finance" && (
         <Editor
-          title="Financial preferences"
+          title={tr("Financial preferences")}
           fields={fields}
           initial={{ ...prefs }}
           path="/preferences"
@@ -429,7 +429,7 @@ export default function Settings() {
         />
       )}
       {panel === "password" && (
-        <GlassModal title="Change password" onClose={() => setPanel("")}>
+        <GlassModal title={tr("Change password")} onClose={() => setPanel("")}>
           <PasswordForm
             username={user.username || ""}
             onDone={() => setPanel("")}
@@ -438,7 +438,7 @@ export default function Settings() {
       )}
       {panel === "rate" && (
         <Editor
-          title="Exchange rate"
+          title={tr("Exchange rate")}
           fields={[
             {
               key: "khr_per_usd",
@@ -462,7 +462,7 @@ export default function Settings() {
       )}
       {panel === "category" && (
         <Editor
-          title={category.id ? "Edit category" : "New category"}
+          title={category.id ? tr("Edit category") : tr("New category")}
           path={"/categories" + (category.id ? "/" + category.id : "")}
           method={category.id ? "PUT" : "POST"}
           initial={category}
@@ -485,13 +485,12 @@ export default function Settings() {
       )}
       {panel === "delete" && (
         <GlassModal
-          title="Delete your Finora account"
+          title={tr("Delete your Finora account")}
           onClose={() => setPanel("")}
         >
           <p>
-            This permanently removes your profile and financial records.
-            Database backups follow your provider’s retention period.{" "}
-            Confirm with your current password.
+            {tr("This permanently removes your profile and financial records. Database backups follow your provider’s retention period.")}{" "}
+            {tr("Confirm with your current password.")}
           </p>
           <form
             className="form"
@@ -512,14 +511,14 @@ export default function Settings() {
             }}
           >
             <label>
-              Type DELETE FINORA
+              {tr("Type DELETE FINORA")}
               <input
                 value={confirmation}
                 onChange={(e) => confirm(e.target.value)}
               />
             </label>
             <label>
-              Current password
+              {tr("Current password")}
               <input
                 type="password"
                 autoComplete="current-password"
@@ -535,7 +534,7 @@ export default function Settings() {
                 !deletePassword
               }
             >
-              Permanently delete account
+              {tr("Permanently delete account")}
             </button>
           </form>
         </GlassModal>

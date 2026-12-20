@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import {
   Bar,
   BarChart,
@@ -31,7 +32,7 @@ export function SeriesChart({
   kind?: "line" | "bar";
   height?: number;
 }) {
-  if (!data?.length) return <Empty title="No data for this period">Nothing was recorded in the selected range.</Empty>;
+  if (!data?.length) return <Empty title={tr("No data for this period")}>{tr("Nothing was recorded in the selected range.")}</Empty>;
   const rows = data.map((r) => {
     const o: Row = { [x]: String(r[x]).slice(0, 10) };
     for (const s of series) o[s.key] = num(r[s.key]);
@@ -39,7 +40,7 @@ export function SeriesChart({
   });
   const Chart = kind === "bar" ? BarChart : LineChart;
   return (
-    <div className="admin-chart" role="img" aria-label={series.map((s) => s.label).join(", ") + " chart"}>
+    <div className="admin-chart" role="img" aria-label={series.map((s) => tr(s.label)).join(", ") + tr(" chart")}>
       <ResponsiveContainer width="100%" height={height}>
         <Chart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
@@ -49,9 +50,9 @@ export function SeriesChart({
           <Legend />
           {series.map((s, i) =>
             kind === "bar" ? (
-              <Bar key={s.key} dataKey={s.key} name={s.label} fill={COLORS[i % COLORS.length]} radius={[6, 6, 0, 0]} />
+              <Bar key={s.key} dataKey={s.key} name={tr(s.label)} fill={COLORS[i % COLORS.length]} radius={[6, 6, 0, 0]} />
             ) : (
-              <Line key={s.key} dataKey={s.key} name={s.label} stroke={COLORS[i % COLORS.length]} strokeWidth={2} dot={false} />
+              <Line key={s.key} dataKey={s.key} name={tr(s.label)} stroke={COLORS[i % COLORS.length]} strokeWidth={2} dot={false} />
             ),
           )}
         </Chart>

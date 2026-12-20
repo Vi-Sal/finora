@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useEffect, useMemo, useState } from "react";
 import { Send, ShieldCheck, Bell, CheckCircle2, Clock3 } from "lucide-react";
 import qrcode from "qrcode-generator";
@@ -79,7 +80,7 @@ function Qr({ value }: { value: string }) {
     <div
       className="telegram-qr"
       role="img"
-      aria-label="QR code for the Telegram connection link"
+      aria-label={tr("QR code for the Telegram connection link")}
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
@@ -127,12 +128,12 @@ export function TelegramCard() {
           <img src="/brand/icon.svg" alt="" width={32} height={32} />
           <div>
             <h2>Telegram</h2>
-            <small>Record and check your finances from Finora Bot.</small>
+            <small>{tr("Record and check your finances from Finora Bot.")}</small>
           </div>
         </div>
         {s && (
           <span className={"pill status-" + s.status.toLowerCase()}>
-            {STATUS_LABEL[s.status]}
+            {tr(STATUS_LABEL[s.status])}
           </span>
         )}
       </div>
@@ -142,28 +143,28 @@ export function TelegramCard() {
         <ErrorBox error={status.error} retry={() => status.refetch()} />
       ) : !s ? null : !s.configured ? (
         <p className="muted-note">
-          The Telegram integration isn't configured on this server yet.
-          {s.problem ? " " + s.problem : ""}
+          {tr("The Telegram integration isn't configured on this server yet.")}
+          {s.problem ? " " + tr(s.problem) : ""}
         </p>
       ) : s.status === "CONNECTED" || s.status === "BLOCKED" ? (
         <Connected status={s} busy={busy} run={run} />
       ) : s.status === "PENDING" ? (
         <div className="telegram-pending">
           <p>
-            <ShieldCheck size={16} /> Telegram account{" "}
+            <ShieldCheck size={16} /> {tr("Telegram account")}{" "}
             <b>
               {String(s.link?.pending_first_name || "")}
               {s.link?.pending_username ? " (@" + s.link.pending_username + ")" : ""}
             </b>{" "}
-            wants to connect to your Finora account.
+            {tr("wants to connect to your Finora account.")}
           </p>
           {s.link?.approval_expires_at && <Countdown until={String(s.link.approval_expires_at)} />}
           <div className="actions">
             <button className="primary" disabled={busy} onClick={() => run("/link/approve", "POST", "Telegram connected")}>
-              <CheckCircle2 size={15} /> Approve connection
+              <CheckCircle2 size={15} /> {tr("Approve connection")}
             </button>
             <button className="secondary" disabled={busy} onClick={() => run("/link/reject", "POST", "Connection declined")}>
-              Decline
+              {tr("Decline")}
             </button>
           </div>
         </div>
@@ -172,15 +173,15 @@ export function TelegramCard() {
           <Qr value={deep.deep_link} />
           <div>
             <p>
-              Open <b>@{s.bot_username}</b> and tap <b>Start</b>. Then come back here to approve.
+              {tr("Open")} <b>@{s.bot_username}</b> {tr("and tap")} <b>{tr("Start")}</b>{tr(". Then come back here to approve.")}
             </p>
             <Countdown until={deep.expires_at} />
             <div className="actions wrap">
               <a className="primary" href={deep.deep_link} target="_blank" rel="noreferrer">
-                <Send size={15} /> Open Telegram
+                <Send size={15} /> {tr("Open Telegram")}
               </a>
               <button className="secondary" disabled={busy} onClick={() => run("/link/reject", "POST")}>
-                Cancel
+                {tr("Cancel")}
               </button>
             </div>
           </div>
@@ -188,12 +189,11 @@ export function TelegramCard() {
       ) : (
         <div>
           <p>
-            Connect <b>@{s.bot_username}</b> to record expenses like <code>Lunch $3.50</code> or{" "}
-            <code>បាយ 12000 រៀល</code> straight from Telegram. Every entry asks for your confirmation.
+            {tr("Connect")} <b>@{s.bot_username}</b> {tr("to record expenses like")} <code>{tr("Lunch $3.50")}</code> {tr("or")}{" "}
+            <code>បាយ 12000 រៀល</code> {tr("straight from Telegram. Every entry asks for your confirmation.")}
           </p>
           <p className="auth-lead">
-            Telegram is connected and verified when you create or upgrade your Finora account.
-            Connecting a different Telegram account isn't available yet.
+            {tr("Telegram is connected and verified when you create or upgrade your Finora account. Connecting a different Telegram account isn't available yet.")}
           </p>
         </div>
       )}
@@ -221,47 +221,47 @@ function Connected({
   const p = prefs.data || {};
   const toggle = (key: string, label: string) => (
     <label className="check" key={key}>
-      <input type="checkbox" checked={Boolean(p[key])} onChange={(e) => patch("/preferences", { [key]: e.target.checked })} /> {label}
+      <input type="checkbox" checked={Boolean(p[key])} onChange={(e) => patch("/preferences", { [key]: e.target.checked })} /> {tr(label)}
     </label>
   );
   return (
     <>
       <dl>
         <div>
-          <dt>Telegram account</dt>
+          <dt>{tr("Telegram account")}</dt>
           <dd>
             {String(a.first_name || "")}
             {a.telegram_username ? " · @" + a.telegram_username : ""}
           </dd>
         </div>
         <div>
-          <dt>Connected</dt>
+          <dt>{tr("Connected")}</dt>
           <dd>{a.linked_at ? new Date(String(a.linked_at)).toLocaleString() : "—"}</dd>
         </div>
         <div>
-          <dt>Last active</dt>
+          <dt>{tr("Last active")}</dt>
           <dd>{a.last_active_at ? new Date(String(a.last_active_at)).toLocaleString() : "—"}</dd>
         </div>
         <div>
-          <dt>Telegram entries (30 days)</dt>
+          <dt>{tr("Telegram entries (30 days)")}</dt>
           <dd>{String(activity.data?.transactions_30d ?? "—")}</dd>
         </div>
       </dl>
       {status.status === "BLOCKED" && (
-        <p className="error">The bot is blocked in Telegram. Unblock @{status.bot_username} to receive messages again.</p>
+        <p className="error">{tr("The bot is blocked in Telegram. Unblock @")}{status.bot_username} {tr("to receive messages again.")}</p>
       )}
       <div className="actions wrap">
         <a className="secondary" href={status.bot_url} target="_blank" rel="noreferrer">
-          <Send size={15} /> Open bot
+          <Send size={15} /> {tr("Open bot")}
         </a>
         <button className="secondary" disabled={busy} onClick={() => run("/test-notification", "POST", "Test message sent")}>
-          <Bell size={15} /> Send test message
+          <Bell size={15} /> {tr("Send test message")}
         </button>
         <small className="auth-lead">
-          🔒 Telegram is your verified sign-in recovery channel, so it stays connected.
+          {tr("🔒 Telegram is your verified sign-in recovery channel, so it stays connected.")}
         </small>
       </div>
-      <h3>What Telegram may do</h3>
+      <h3>{tr("What Telegram may do")}</h3>
       {perms.isLoading ? (
         <Busy />
       ) : (
@@ -273,36 +273,36 @@ function Connected({
                 checked={Boolean(perms.data?.[key])}
                 onChange={(e) => patch("/permissions", { [key]: e.target.checked })}
               />{" "}
-              {label}
+              {tr(label)}
             </label>
           ))}
           {UNAVAILABLE.map(([key, label]) => (
-            <label className="check disabled" key={key} title="Not available yet">
-              <input type="checkbox" disabled checked={false} readOnly /> {label} · not available yet
+            <label className="check disabled" key={key} title={tr("Not available yet")}>
+              <input type="checkbox" disabled checked={false} readOnly /> {tr(label)} {tr("· not available yet")}
             </label>
           ))}
         </div>
       )}
-      <h3>Telegram preferences</h3>
+      <h3>{tr("Telegram preferences")}</h3>
       {prefs.isLoading ? (
         <Busy />
       ) : (
         <div className="form telegram-prefs">
           <div className="pair">
             <label>
-              Language
+              {tr("Language")}
               <select value={String(p.language || "en")} onChange={(e) => patch("/preferences", { language: e.target.value })}>
-                <option value="en">English</option>
-                <option value="km">ខ្មែរ (Khmer)</option>
+                <option value="en">{tr("English")}</option>
+                <option value="km">{tr("ខ្មែរ (Khmer)")}</option>
               </select>
             </label>
             <label>
-              Default expense wallet
+              {tr("Default expense wallet")}
               <select
                 value={String(p.default_expense_wallet_id || "")}
                 onChange={(e) => patch("/preferences", { default_expense_wallet_id: e.target.value || null })}
               >
-                <option value="">Finora default</option>
+                <option value="">{tr("Finora default")}</option>
                 {wallets.data?.filter((w) => !w.archived).map((w) => (
                   <option key={String(w.id)} value={String(w.id)}>
                     {w.name} · {w.currency}
@@ -311,12 +311,12 @@ function Connected({
               </select>
             </label>
             <label>
-              Default income wallet
+              {tr("Default income wallet")}
               <select
                 value={String(p.default_income_wallet_id || "")}
                 onChange={(e) => patch("/preferences", { default_income_wallet_id: e.target.value || null })}
               >
-                <option value="">Finora default</option>
+                <option value="">{tr("Finora default")}</option>
                 {wallets.data?.filter((w) => !w.archived).map((w) => (
                   <option key={String(w.id)} value={String(w.id)}>
                     {w.name} · {w.currency}
@@ -332,41 +332,40 @@ function Connected({
           <div className="pair">
             {toggle("daily_summary_enabled", "Daily summary")}
             <label>
-              at
+              {tr("at")}
               <input type="time" value={String(p.daily_summary_time || "21:00")} onChange={(e) => patch("/preferences", { daily_summary_time: e.target.value })} />
             </label>
           </div>
           <div className="pair">
             {toggle("weekly_summary_enabled", "Weekly report")}
             <label>
-              on
+              {tr("on")}
               <select value={String(p.weekly_summary_day || 7)} onChange={(e) => patch("/preferences", { weekly_summary_day: Number(e.target.value) })}>
                 {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => (
-                  <option key={d} value={i + 1}>
-                    {d}
+                  <option key={tr(d)} value={i + 1}>
+                    {tr(d)}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              at
+              {tr("at")}
               <input type="time" value={String(p.weekly_summary_time || "20:00")} onChange={(e) => patch("/preferences", { weekly_summary_time: e.target.value })} />
             </label>
           </div>
           {toggle("monthly_summary_enabled", "Monthly report on the 1st")}
           <div className="pair">
             <label>
-              Quiet hours from
+              {tr("Quiet hours from")}
               <input type="time" value={String(p.quiet_start || "")} onChange={(e) => patch("/preferences", { quiet_start: e.target.value || null })} />
             </label>
             <label>
-              until
+              {tr("until")}
               <input type="time" value={String(p.quiet_end || "")} onChange={(e) => patch("/preferences", { quiet_end: e.target.value || null })} />
             </label>
           </div>
           <small>
-            Scheduled summaries also need “Receive scheduled summaries” above. Telegram chats are not end-to-end encrypted, and
-            delivered messages stay in your chat history.
+            {tr("Scheduled summaries also need “Receive scheduled summaries” above. Telegram chats are not end-to-end encrypted, and delivered messages stay in your chat history.")}
           </small>
         </div>
       )}

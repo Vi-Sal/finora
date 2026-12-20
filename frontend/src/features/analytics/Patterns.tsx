@@ -1,3 +1,4 @@
+import { tr } from "../../i18n/core";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useData } from "../../services/api";
@@ -35,7 +36,7 @@ export function Patterns({
       {["Overview", "Trends"].includes(tab) && (
         <div className="dashboard-pair">
           <Card>
-            <h2>Monthly closing balance</h2>
+            <h2>{tr("Monthly closing balance")}</h2>
             <FinanceChart
               data={d.monthly_balance}
               kind="balance"
@@ -43,7 +44,7 @@ export function Patterns({
             />
           </Card>
           <Card>
-            <h2>Wallet allocation</h2>
+            <h2>{tr("Wallet allocation")}</h2>
             <FinanceChart
               kind="donut"
               data={d.wallets}
@@ -52,7 +53,7 @@ export function Patterns({
             />
             {picked && (
               <Link to={"/transactions?wallet=" + picked}>
-                View wallet transactions
+                {tr("View wallet transactions")}
               </Link>
             )}
           </Card>
@@ -61,7 +62,7 @@ export function Patterns({
       {["Expenses", "Overview"].includes(tab) && (
         <div className="dashboard-pair">
           <Card>
-            <h2>Largest expenses</h2>
+            <h2>{tr("Largest expenses")}</h2>
             {d.largest.length ? (
               d.largest.map((r) => (
                 <Link
@@ -74,24 +75,24 @@ export function Patterns({
                 </Link>
               ))
             ) : (
-              <Empty title="No expenses in this period" />
+              <Empty title={tr("No expenses in this period")} />
             )}
           </Card>
           <Card>
-            <h2>Spending by weekday</h2>
+            <h2>{tr("Spending by weekday")}</h2>
             <dl>
               {d.weekdays.map((r) => (
                 <div key={String(r.weekday)}>
                   <dt>
                     {
                       [
-                        "Monday",
-                        "Tuesday",
-                        "Wednesday",
-                        "Thursday",
-                        "Friday",
-                        "Saturday",
-                        "Sunday",
+                        tr("Monday"),
+                        tr("Tuesday"),
+                        tr("Wednesday"),
+                        tr("Thursday"),
+                        tr("Friday"),
+                        tr("Saturday"),
+                        tr("Sunday"),
                       ][Number(r.weekday) - 1]
                     }
                   </dt>
@@ -99,7 +100,7 @@ export function Patterns({
                 </div>
               ))}
               <div>
-                <dt>Average per calendar day</dt>
+                <dt>{tr("Average per calendar day")}</dt>
                 <dd>{money(d.daily_average, currency, hide)}</dd>
               </div>
             </dl>
@@ -108,11 +109,11 @@ export function Patterns({
       )}
       {tab === "Trends" && (
         <Card>
-          <h2>Same period last year</h2>
+          <h2>{tr("Same period last year")}</h2>
           <dl>
             {["income", "expenses", "net"].map((k) => (
               <div key={k}>
-                <dt>{k}</dt>
+                <dt>{tr(k)}</dt>
                 <dd>{money(d.prior_year[k], currency, hide)}</dd>
               </div>
             ))}
@@ -121,9 +122,9 @@ export function Patterns({
       )}
       {["Expenses", "Trends"].includes(tab) && (
         <Card>
-          <h2>Daily spending</h2>
+          <h2>{tr("Daily spending")}</h2>
           {hide ? (
-            <p>Hidden in privacy mode</p>
+            <p>{tr("Hidden in privacy mode")}</p>
           ) : (
             <SpendingHeatmap q={q} daily={d.daily} currency={currency} />
           )}
@@ -150,7 +151,7 @@ function SpendingHeatmap({
   const days = [...byDay.keys()].sort();
   const from = params.get("from") || days[0],
     to = params.get("to") || days[days.length - 1];
-  if (!from || !to) return <Empty title="No spending in this period" />;
+  if (!from || !to) return <Empty title={tr("No spending in this period")} />;
   const cells: string[] = [];
   for (let d = from; d <= to && cells.length < 400; d = dayAfter(d, 1))
     cells.push(d);
@@ -163,7 +164,7 @@ function SpendingHeatmap({
       <div
         className="calendar-heatmap"
         role="img"
-        aria-label="Daily spending heatmap"
+        aria-label={tr("Daily spending heatmap")}
       >
         {Array.from({ length: offset }, (_, i) => (
           <span key={"pad" + i} className="pad" />
@@ -184,11 +185,11 @@ function SpendingHeatmap({
         })}
       </div>
       <div className="heatmap-legend">
-        Less
+        {tr("Less")}
         {[0, 1, 2, 3, 4].map((l) => (
           <span key={l} className={"lvl" + l} />
         ))}
-        More
+        {tr("More")}
       </div>
     </>
   );

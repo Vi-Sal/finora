@@ -1,3 +1,4 @@
+import { categoryName, tr } from "../../i18n/core";
 import { GlassSheet, GlassTabs } from "../glass/Controls";
 import { uploadReceipt } from "./Receipt";
 import { useEffect, useState } from "react";
@@ -174,10 +175,10 @@ export function QuickAdd({
     <GlassSheet
       title={
         initial.id
-          ? "Edit transaction"
+          ? tr("Edit transaction")
           : isRefund
-            ? "Record refund"
-            : "Add transaction"
+            ? tr("Record refund")
+            : tr("Add transaction")
       }
       onClose={onClose}
     >
@@ -186,7 +187,7 @@ export function QuickAdd({
       ) : wallets.error || cats.error ? (
         <ErrorBox error={wallets.error || cats.error} />
       ) : !available.length ? (
-        <p>Create an active wallet in Wallets first.</p>
+        <p>{tr("Create an active wallet in Wallets first.")}</p>
       ) : (
         <form className="form" onSubmit={submit}>
           {!isRefund && (
@@ -205,17 +206,17 @@ export function QuickAdd({
                   onClick={() => setValue("type", v)}
                 >
                   <I size={15} />
-                  {v[0] + v.slice(1).toLowerCase()}
+                  {tr(v[0] + v.slice(1).toLowerCase())}
                 </button>
               ))}
             </GlassTabs>
           )}
           <label className="amount-field">
-            Amount{" "}
+            {tr("Amount")}{" "}
             <div>
               <span>{source?.currency === "KHR" ? "៛" : "$"}</span>
               <input
-                aria-label="Amount"
+                aria-label={tr("Amount")}
                 autoFocus
                 inputMode="decimal"
                 placeholder="0.00"
@@ -227,7 +228,7 @@ export function QuickAdd({
           </label>
           {!isRefund && (
             <label>
-              Currency
+              {tr("Currency")}
               <select
                 value={String(
                   source?.currency || prefs.data?.currency || "USD",
@@ -252,7 +253,7 @@ export function QuickAdd({
           )}
           <div className="pair">
             <label>
-              Wallet
+              {tr("Wallet")}
               <select {...register("wallet_id")} required>
                 {available.map((w) => (
                   <option key={String(w.id)} value={String(w.id)}>
@@ -262,7 +263,7 @@ export function QuickAdd({
               </select>
             </label>
             <label>
-              Date
+              {tr("Date")}
               <input
                 type="date"
                 max={localToday(prefs.data?.timezone)}
@@ -274,9 +275,9 @@ export function QuickAdd({
           {transfer ? (
             <>
               <label>
-                Destination wallet
+                {tr("Destination wallet")}
                 <select required {...register("destination_wallet_id")}>
-                  <option value="">Choose a wallet</option>
+                  <option value="">{tr("Choose a wallet")}</option>
                   {available
                     .filter((w) => w.id !== wallet)
                     .map((w) => (
@@ -288,7 +289,7 @@ export function QuickAdd({
               </label>
               {target && source?.currency !== target.currency && (
                 <label>
-                  Agreed rate ({target.currency} per {source?.currency})
+                  {tr("Agreed rate (")}{target.currency} {tr("per")} {source?.currency})
                   <input
                     required
                     inputMode="decimal"
@@ -297,7 +298,7 @@ export function QuickAdd({
                 </label>
               )}
               <label>
-                Transfer fee ({source?.currency})
+                {tr("Transfer fee (")}{source?.currency})
                 <input
                   type="number"
                   min="0"
@@ -309,12 +310,12 @@ export function QuickAdd({
           ) : (
             !isRefund && (
               <label>
-                Category
+                {tr("Category")}
                 <select required {...register("category_id")}>
                   {categories.map((c) => (
                     <option key={String(c.id)} value={String(c.id)}>
                       {c.favorite ? "★ " : ""}
-                      {c.name}
+                      {categoryName(String(c.name), c.builtin_category)}
                     </option>
                   ))}
                 </select>
@@ -331,15 +332,15 @@ export function QuickAdd({
                   aria-pressed={category === c.id}
                   onClick={() => setValue("category_id", String(c.id))}
                 >
-                  {c.name}
+                  {categoryName(String(c.name), c.builtin_category)}
                 </button>
               ))}
             </div>
           )}
           <label>
-            Title
+            {tr("Title")}
             <input
-              placeholder={transfer ? "Wallet transfer" : "Use category name"}
+              placeholder={transfer ? tr("Wallet transfer") : tr("Use category name")}
               maxLength={160}
               {...register("title")}
             />
@@ -349,24 +350,24 @@ export function QuickAdd({
             className="text-button"
             onClick={() => setMore(!more)}
           >
-            {more ? "Hide details" : "Add notes and tags"}
+            {more ? tr("Hide details") : tr("Add notes and tags")}
           </button>
           {more && (
             <>
               <label>
-                Notes
+                {tr("Notes")}
                 <textarea {...register("description")} />
               </label>
               <label>
-                Tags
+                {tr("Tags")}
                 <input
-                  placeholder="Separate with commas"
+                  placeholder={tr("Separate with commas")}
                   {...register("tags")}
                 />
               </label>
               {cfg.data?.enabled ? (
                 <label>
-                  Receipt (up to 5 MiB)
+                  {tr("Receipt (up to 5 MiB)")}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -375,23 +376,23 @@ export function QuickAdd({
                 </label>
               ) : (
                 <small>
-                  <Paperclip size={14} /> Receipt storage is unavailable.
+                  <Paperclip size={14} /> {tr("Receipt storage is unavailable.")}
                 </small>
               )}
             </>
           )}
           {error && (
             <p className="error" role="alert">
-              {error}
+              {tr(error)}
             </p>
           )}
           <div className="actions">
             <button className="primary" disabled={save.isPending}>
               {save.isPending
-                ? "Saving…"
+                ? tr("Saving…")
                 : initial.id
-                  ? "Save changes"
-                  : "Save transaction"}
+                  ? tr("Save changes")
+                  : tr("Save transaction")}
             </button>
             {!initial.id && (
               <button
@@ -399,7 +400,7 @@ export function QuickAdd({
                 value="another"
                 disabled={save.isPending}
               >
-                Save & add another
+                {tr("Save & add another")}
               </button>
             )}
           </div>

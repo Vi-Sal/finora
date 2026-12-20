@@ -1003,12 +1003,15 @@ class FinanceIT {
         select user_id,:d,'MONTHLY',:d,currency,version,score,coverage,status,result
         from financial_health_scores where user_id=:u and kind='DAILY' and day=:today
         ""","d",month.atEndOfMonth(),"u",user,"today",today);
+    http.perform(get(path+"/reports/"+month+"/khmer-lines").with(as(access))).andExpect(status().isOk())
+        .andExpect(jsonPath("$[0]").value("Finora | សុខភាពហិរញ្ញវត្ថុ"));
     http.perform(get(path+"/reports/"+month+"/pdf").with(as(access))).andExpect(status().isOk())
         .andExpect(content().contentType("application/pdf"))
         .andExpect(content().string(org.hamcrest.Matchers.startsWith("%PDF-1.4")));
     var outsider=principal("test@example.invalid",true);
     var reportOnly=new FinoraPrincipal(outsider.id(),outsider.username(),false,null,"USER",
         Set.of("FINANCIAL_HEALTH_REPORT_EXPORT_OWN"));
+    http.perform(get(path+"/reports/"+month+"/khmer-lines").with(as(reportOnly))).andExpect(status().isNotFound());
     http.perform(get(path+"/reports/"+month+"/pdf").with(as(reportOnly))).andExpect(status().isNotFound());
   }
 }

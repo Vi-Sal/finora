@@ -42,6 +42,16 @@ public class HealthApi {
   @PreAuthorize("hasAuthority('FINANCIAL_HEALTH_REPORT_EXPORT_OWN')")
   public JsonNode report(@PathVariable YearMonth period) { return health.month(db.user(),period); }
 
+  // The browser shapes Khmer with its bundled font before embedding it in the PDF.
+  @GetMapping("/reports/{period}/khmer-lines")
+  @PreAuthorize("hasAuthority('FINANCIAL_HEALTH_REPORT_EXPORT_OWN')")
+  public ResponseEntity<List<String>> khmerLines(@PathVariable YearMonth period) {
+    var user = db.user();
+    limits.hit("health-pdf:" + user, 15, 60);
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        .body(HealthPdf.lines(period, health.month(user, period), true));
+  }
+
   @GetMapping(value="/reports/{period}/pdf",produces=MediaType.APPLICATION_PDF_VALUE)
   @PreAuthorize("hasAuthority('FINANCIAL_HEALTH_REPORT_EXPORT_OWN')")
   public ResponseEntity<byte[]> pdf(@PathVariable YearMonth period) {
